@@ -6,8 +6,8 @@ import org.apache.logging.log4j.Logger;
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Collection;
-import thearchis.common.message.CollectionData;
+import thearchis.common.game.user.Collection;
+import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.OperationResult;
@@ -42,23 +42,23 @@ public class CollectionController {
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn(
-					"Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (utente '{}' non autenticato).",
+					"Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (utente {} non autenticato).",
 					clientId, nickname);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
 		}
 
-		if (!(msg.getData() instanceof CollectionData)) {
+		if (!(msg.getData() instanceof CollectionRequest)) {
 			logger.warn(
-					"Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (payload non di tipo CollectionData).",
+					"Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (payload non di tipo CollectionRequest).",
 					clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
 		}
 
-		CollectionData collectionData = (CollectionData) msg.getData();
+		CollectionRequest collectionData = (CollectionRequest) msg.getData();
 		int collectionRequest = collectionData.getCardId();
 
 		if (collectionRequest != 0) {
@@ -103,16 +103,16 @@ public class CollectionController {
 			return;
 		}
 
-		if (!(msg.getData() instanceof CollectionData)) {
+		if (!(msg.getData() instanceof CollectionRequest)) {
 			logger.warn(
-					"Client #{} : handleCraftRequest : Richiesta craft rifiutata (payload non di tipo CollectionData).",
+					"Client #{} : handleCraftRequest : Richiesta craft rifiutata (payload non di tipo CollectionRequest).",
 					clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
 		}
 
-		CollectionData cardToCraft = (CollectionData) msg.getData();
+		CollectionRequest cardToCraft = (CollectionRequest) msg.getData();
 		int cardId = cardToCraft.getCardId();
 
 		Card card = MasterSet.getInstance().getCardById(cardId);
@@ -171,16 +171,16 @@ public class CollectionController {
 			return;
 		}
 
-		if (!(msg.getData() instanceof CollectionData)) {
+		if (!(msg.getData() instanceof CollectionRequest)) {
 			logger.warn(
-					"Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (payload non di tipo CollectionData).",
+					"Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (payload non di tipo CollectionRequest).",
 					clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
 
-		CollectionData cardToDisenchant = (CollectionData) msg.getData();
+		CollectionRequest cardToDisenchant = (CollectionRequest) msg.getData();
 		int cardId = cardToDisenchant.getCardId();
 
 		Card card = MasterSet.getInstance().getCardById(cardId);

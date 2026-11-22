@@ -18,10 +18,10 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Player;
-import thearchis.common.message.BackNavigationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Player;
+import thearchis.common.message.BackNavigationRequest;
+import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.OperationResult;
@@ -82,7 +82,7 @@ class CollectionControllerTest {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockClientHandler.getPlayer()).thenReturn(null);
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionData());
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
@@ -104,7 +104,7 @@ class CollectionControllerTest {
 		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionData());
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
@@ -142,7 +142,7 @@ class CollectionControllerTest {
 	void testHandleCollectionRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new BackNavigationData(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
@@ -161,7 +161,7 @@ class CollectionControllerTest {
 	void testHandleCollectionRequestWrongPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
@@ -182,7 +182,7 @@ class CollectionControllerTest {
 		when(mockCollectionRepository.getUserCollection("AuthenticatedUser"))
 				.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionData());
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
 		verify(mockPlayer, never()).setCollection(any());
@@ -200,7 +200,7 @@ class CollectionControllerTest {
 		when(mockCollectionRepository.getUserCollection("AuthenticatedUser"))
 				.thenReturn(new OperationResult<>(OperationStatus.COLLECTION_OK, fakeCollection));
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionData());
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
@@ -224,7 +224,7 @@ class CollectionControllerTest {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockClientHandler.getPlayer()).thenReturn(null);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -246,7 +246,7 @@ class CollectionControllerTest {
 		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -284,7 +284,7 @@ class CollectionControllerTest {
 	void testHandleCraftRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new BackNavigationData(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -304,7 +304,7 @@ class CollectionControllerTest {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(1)).thenReturn(null);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -326,7 +326,7 @@ class CollectionControllerTest {
 				HeroName.AETHELGARD, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -355,7 +355,7 @@ class CollectionControllerTest {
 		when(mockCollectionRepository.craftCard("AuthenticatedUser", 101, validCard.getCraftCost()))
 				.thenReturn(new OperationResult<>(OperationStatus.CRAFT_OK, updatedCollection));
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionData(101));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(101));
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -378,7 +378,7 @@ class CollectionControllerTest {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockClientHandler.getPlayer()).thenReturn(null);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 
@@ -400,7 +400,7 @@ class CollectionControllerTest {
 		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 
@@ -438,7 +438,7 @@ class CollectionControllerTest {
 	void testHandleDisenchantRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new BackNavigationData(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 
@@ -458,7 +458,7 @@ class CollectionControllerTest {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(1)).thenReturn(null);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 
@@ -480,7 +480,7 @@ class CollectionControllerTest {
 				HeroName.AETHELGARD, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(1));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 
@@ -508,7 +508,7 @@ class CollectionControllerTest {
 		when(mockCollectionRepository.disenchantCard("AuthenticatedUser", 101, validCard.getDisenchantValue()))
 				.thenReturn(new OperationResult<>(OperationStatus.DISENCHANT_OK, updatedCollection));
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(101));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(101));
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 

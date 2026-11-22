@@ -1,10 +1,10 @@
-package thearchis.common.game.state;
+package thearchis.common.game.user;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.state.Deck;
+import thearchis.common.game.user.Deck;
 
 import java.util.HashMap;
 import java.util.Map;

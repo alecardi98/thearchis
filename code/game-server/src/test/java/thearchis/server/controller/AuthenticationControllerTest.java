@@ -11,10 +11,10 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Player;
-import thearchis.common.message.AuthenticationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Player;
+import thearchis.common.message.AuthenticationRequest;
+import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.OperationResult;
@@ -48,7 +48,7 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta registrazione per payload nullo")
+	@DisplayName("Rifiuta REGISTER_REQUEST per payload nullo")
 	void testHandleRegisterNullPayload() {
 		Message message = new Message(MessageType.REGISTER_REQUEST, null);
 
@@ -65,9 +65,9 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta registrazione per payload errato")
+	@DisplayName("Rifiuta REGISTER_REQUEST per payload errato")
 	void testHandleRegisterBadPayload() {
-		Message message = new Message(MessageType.REGISTER_REQUEST, new CollectionData(2));
+		Message message = new Message(MessageType.REGISTER_REQUEST, new CollectionRequest(2));
 
 		authenticationController.handleRegister(clientHandler, message);
 
@@ -82,9 +82,9 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta registrazione per credenziali nulle")
+	@DisplayName("Rifiuta REGISTER_REQUEST per credenziali nulle")
 	void testHandleRegisterNullCredentials() {
-		AuthenticationData nullCredentials = mock(AuthenticationData.class);
+		AuthenticationRequest nullCredentials = mock(AuthenticationRequest.class);
 
 		Message message = new Message(MessageType.REGISTER_REQUEST, nullCredentials);
 
@@ -101,9 +101,9 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta registrazione per credenziali vuote")
+	@DisplayName("Rifiuta REGISTER_REQUEST per credenziali vuote")
 	void testHandleRegisterEmptyCredentials() {
-		AuthenticationData emptyCredentials = mock(AuthenticationData.class);
+		AuthenticationRequest emptyCredentials = mock(AuthenticationRequest.class);
 		when(emptyCredentials.getNickname()).thenReturn("");
 		when(emptyCredentials.getPassword()).thenReturn("");
 
@@ -127,7 +127,7 @@ class AuthenticationControllerTest {
 		when(mockAuthenticationRepository.registerUser("NewUser", "Pass123"))
 				.thenReturn(new OperationResult<>(OperationStatus.REGISTER_OK, null));
 
-		AuthenticationData credentials = new AuthenticationData("NewUser", "Pass123");
+		AuthenticationRequest credentials = new AuthenticationRequest("NewUser", "Pass123");
 		Message message = new Message(MessageType.REGISTER_REQUEST, credentials);
 
 		authenticationController.handleRegister(clientHandler, message);
@@ -144,7 +144,7 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta login per payload nullo")
+	@DisplayName("Rifiuta LOGIN_REQUEST per payload nullo")
 	void testHandleLoginBadMessage() {
 		Message message = new Message(MessageType.LOGIN_REQUEST, null);
 
@@ -161,9 +161,9 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta login per payload errato")
+	@DisplayName("Rifiuta LOGIN_REQUEST per payload errato")
 	void testHandleLoginBadPayload() {
-		Message message = new Message(MessageType.LOGIN_REQUEST, new CollectionData(2));
+		Message message = new Message(MessageType.LOGIN_REQUEST, new CollectionRequest(2));
 
 		authenticationController.handleLogin(clientHandler, message);
 
@@ -178,9 +178,9 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta login per credenziali nulle")
+	@DisplayName("Rifiuta LOGIN_REQUEST per credenziali nulle")
 	void testHandleLoginNullCredentials() {
-		AuthenticationData nullCredentials = mock(AuthenticationData.class);
+		AuthenticationRequest nullCredentials = mock(AuthenticationRequest.class);
 
 		Message message = new Message(MessageType.LOGIN_REQUEST, nullCredentials);
 
@@ -197,9 +197,9 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta login per credenziali vuote")
+	@DisplayName("Rifiuta LOGIN_REQUEST per credenziali vuote")
 	void testHandleLoginEmptyCredentials() {
-		AuthenticationData emptyCredentials = mock(AuthenticationData.class);
+		AuthenticationRequest emptyCredentials = mock(AuthenticationRequest.class);
 		when(emptyCredentials.getNickname()).thenReturn("");
 		when(emptyCredentials.getPassword()).thenReturn("");
 
@@ -218,13 +218,13 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta login di un utente già loggato")
+	@DisplayName("Rifiuta LOGIN_REQUEST di un utente già loggato")
 	void testHandleLoginAlreadyLoggedIn() {
 		try (MockedStatic<Server> mockedServer = mockStatic(Server.class)) {
 			mockedServer.when(Server::getInstance).thenReturn(mockServer);
 			when(mockServer.isUserAuthenticated("alreadyLoggedUser")).thenReturn(true);
 
-			AuthenticationData credentials = new AuthenticationData("alreadyLoggedUser", "password123");
+			AuthenticationRequest credentials = new AuthenticationRequest("alreadyLoggedUser", "password123");
 			Message message = new Message(MessageType.LOGIN_REQUEST, credentials);
 
 			authenticationController.handleLogin(clientHandler, message);
@@ -252,7 +252,7 @@ class AuthenticationControllerTest {
 			when(mockAuthenticationRepository.loginUser("ValidUser", "Pass123"))
 					.thenReturn(new OperationResult<>(OperationStatus.LOGIN_OK, fakePlayer));
 
-			AuthenticationData credentials = new AuthenticationData("ValidUser", "Pass123");
+			AuthenticationRequest credentials = new AuthenticationRequest("ValidUser", "Pass123");
 			Message message = new Message(MessageType.LOGIN_REQUEST, credentials);
 
 			authenticationController.handleLogin(clientHandler, message);

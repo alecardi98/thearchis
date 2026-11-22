@@ -10,9 +10,9 @@ import org.apache.logging.log4j.Logger;
 import org.bson.Document;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Deck;
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Deck;
+import thearchis.common.game.user.Player;
 
 public class DocumentMapper {
 

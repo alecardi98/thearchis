@@ -6,8 +6,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Player;
 
 import java.util.ArrayList;
 import java.util.List;

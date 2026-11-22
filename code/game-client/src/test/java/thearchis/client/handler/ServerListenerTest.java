@@ -8,8 +8,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Player;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.OperationResult;
@@ -329,6 +329,52 @@ class ServerListenerTest {
 		serverListener.run();
 
 		verify(mockClient, never()).setPlayer(any());
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleShopResponse: gestisce SHOP_OK valido, BAD_REQUEST, DB_ERROR e status sconosciuto")
+	void testHandleShopResponseSuccess() throws Exception {
+		Message okMsg = new Message(MessageType.SHOP_RESPONSE, new OperationResult<>(OperationStatus.SHOP_OK, 150));
+		Message badReqMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.BAD_REQUEST, null));
+		Message dbErrMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.DB_ERROR, null));
+		Message unknownStatusMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.LOGIN_OK, null));
+
+		ObjectInputStream in = createInputStream(okMsg, badReqMsg, dbErrMsg, unknownStatusMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+
+		assertDoesNotThrow(() -> serverListener.run());
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleShopResponse: disconnette il client se SHOP_OK ha payload coins null o negativo")
+	void testHandleShopResponseInvalidPayload() throws Exception {
+		Message nullCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.SHOP_OK, null));
+
+		ObjectInputStream in1 = createInputStream(nullCoinsMsg, null);
+		serverListener = new ServerListener(in1, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+
+		reset(mockClient);
+		doAnswer(inv -> {
+			serverListener.stopListener();
+			return null;
+		}).when(mockClient).serverDisconnection();
+
+		Message negativeCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.SHOP_OK, -1));
+
+		ObjectInputStream in2 = createInputStream(negativeCoinsMsg, null);
+		serverListener = new ServerListener(in2, mockClient);
+		serverListener.run();
+
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 

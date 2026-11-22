@@ -8,8 +8,8 @@ import thearchis.common.message.MessageType;
 import thearchis.common.message.OperationResult;
 import thearchis.common.message.OperationStatus;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Player;
-import thearchis.common.message.AuthenticationData;
+import thearchis.common.game.user.Player;
+import thearchis.common.message.AuthenticationRequest;
 import thearchis.server.db.AuthenticationRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -28,16 +28,16 @@ public class AuthenticationController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleRegister : Ricevuta richiesta di registrazione.", clientId);
 
-		if (!(msg.getData() instanceof AuthenticationData)) {
+		if (!(msg.getData() instanceof AuthenticationRequest)) {
 			logger.warn(
-					"Client #{} : handleRegister : Richiesta registrazione rifiutata (payload non di tipo AuthenticationData).",
+					"Client #{} : handleRegister : Richiesta registrazione rifiutata (payload non di tipo AuthenticationRequest).",
 					clientId);
 			OperationResult<Void> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.REGISTER_RESPONSE, result));
 			return;
 		}
 
-		AuthenticationData userData = (AuthenticationData) msg.getData();
+		AuthenticationRequest userData = (AuthenticationRequest) msg.getData();
 		String nickname = userData.getNickname();
 		String password = userData.getPassword();
 
@@ -60,16 +60,16 @@ public class AuthenticationController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleLogin : Ricevuta richiesta di login.", clientId);
 
-		if (!(msg.getData() instanceof AuthenticationData)) {
+		if (!(msg.getData() instanceof AuthenticationRequest)) {
 			logger.warn(
-					"Client #{} : handleLogin : Richiesta login rifiutata (payload non di tipo AuthenticationData).",
+					"Client #{} : handleLogin : Richiesta login rifiutata (payload non di tipo AuthenticationRequest).",
 					clientId);
 			OperationResult<Player> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.LOGIN_RESPONSE, result));
 			return;
 		}
 
-		AuthenticationData userData = (AuthenticationData) msg.getData();
+		AuthenticationRequest userData = (AuthenticationRequest) msg.getData();
 		String nickname = userData.getNickname();
 		String password = userData.getPassword();
 

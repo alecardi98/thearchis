@@ -28,14 +28,13 @@ public class MessageDispatcher {
 	private static MessageDispatcher instance;
 
 	private final AuthenticationController authenticationController;
-	private final ShopController shopController;
 	private final CollectionController collectionController;
+	private final ShopController shopController;
 	private final DeckBuilderController deckBuilderController;
 	private final GameController gameController;
 	private final BackNavigationController backNavigationController;
 
 	private MessageDispatcher() {
-
 		MongoDBManager mongoDBManager = Server.getInstance().getMongoDBManager();
 		DocumentMapper documentMapper = new DocumentMapper();
 
@@ -88,8 +87,10 @@ public class MessageDispatcher {
 		case CRAFT_REQUEST -> collectionController.handleCraftRequest(clientHandler, msg);
 		case DISENCHANT_REQUEST -> collectionController.handleDisenchantRequest(clientHandler, msg);
 		case BACKNAVIGATION_REQUEST -> backNavigationController.handleBackNavigationRequest(clientHandler, msg);
+		case SHOP_REQUEST -> shopController.handleShopRequest(clientHandler, msg);
+		case BUY_REQUEST -> shopController.handleBuyRequest(clientHandler, msg);
 
-		default -> logger.error("Client #{} : dispatch : tipo di messaggio ({}) sconosciuto.", clientId, type);
+		default -> logger.error("Client #{} : dispatch : tipo di messaggio {} sconosciuto.", clientId, type);
 		}
 	}
 
@@ -100,13 +101,13 @@ public class MessageDispatcher {
 	private boolean isAllowedInState(MessageType type, ClientState state) {
 		return switch (state) {
 		case NOT_AUTHENTICATED -> type == MessageType.REGISTER_REQUEST || type == MessageType.LOGIN_REQUEST;
-		case MAIN_MENU -> type == MessageType.COLLECTION_REQUEST || type == MessageType.BACKNAVIGATION_REQUEST;
+		case MAIN_MENU -> type == MessageType.COLLECTION_REQUEST || type == MessageType.SHOP_REQUEST;
 		case IN_COLLECTION -> type == MessageType.CRAFT_REQUEST || type == MessageType.DISENCHANT_REQUEST
 				|| type == MessageType.BACKNAVIGATION_REQUEST;
-		case IN_SHOP -> type == MessageType.BACKNAVIGATION_REQUEST;
+		case IN_SHOP -> type == MessageType.BUY_REQUEST || type == MessageType.BACKNAVIGATION_REQUEST;
 
 		// TODO aggiungere BACKNAVIGATION_REQUEST ai menu che lo consentono, aggiungere
-		// IN_DECK_BUILDER, IN_QUEUE, IN_GAME, IN_SHOP
+		// IN_DECK_BUILDER, IN_QUEUE, IN_GAME
 
 		default -> false;
 		};
@@ -119,6 +120,8 @@ public class MessageDispatcher {
 		case COLLECTION_REQUEST -> MessageType.COLLECTION_RESPONSE;
 		case CRAFT_REQUEST -> MessageType.CRAFT_RESPONSE;
 		case DISENCHANT_REQUEST -> MessageType.DISENCHANT_RESPONSE;
+		case SHOP_REQUEST -> MessageType.SHOP_RESPONSE;
+		case BUY_REQUEST -> MessageType.BUY_RESPONSE;
 
 		case BACKNAVIGATION_REQUEST -> MessageType.BACKNAVIGATION_RESPONSE;
 

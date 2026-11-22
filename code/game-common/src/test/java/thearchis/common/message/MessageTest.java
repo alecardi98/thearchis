@@ -11,8 +11,9 @@ class MessageTest {
 	@DisplayName("Costruttore: inizializza correttamente type e data")
 	void testConstructor() {
 
-		AuthenticationData data = new AuthenticationData("user", "psw");
+		AuthenticationRequest data = new AuthenticationRequest("user", "psw");
 		Message message = new Message(MessageType.LOGIN_REQUEST, data);
+		assertNotNull(message);
 		assertEquals(MessageType.LOGIN_REQUEST, message.getType());
 		assertEquals(data, message.getData());
 	}

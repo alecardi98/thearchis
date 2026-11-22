@@ -2,20 +2,20 @@ package thearchis.common.message;
 
 import java.io.Serializable;
 
-public class CollectionData implements Serializable {
+public class CollectionRequest implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
 	private int cardId;
 
-	public CollectionData(int cardId) {
+	public CollectionRequest(int cardId) {
 		if (cardId <= 0) {
-			throw new IllegalArgumentException("CollectionData : cardId non può essere <= 0.");
+			throw new IllegalArgumentException("CollectionRequest : cardId non può essere <= 0.");
 		}
 		this.cardId = cardId;
 	}
 
-	public CollectionData() {
+	public CollectionRequest() {
 		this.cardId = 0;
 	}
 

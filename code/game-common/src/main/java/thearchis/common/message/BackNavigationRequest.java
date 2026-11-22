@@ -4,15 +4,15 @@ import java.io.Serializable;
 
 import thearchis.common.game.state.ClientState;
 
-public class BackNavigationData implements Serializable {
+public class BackNavigationRequest implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
 	private ClientState destination;
 
-	public BackNavigationData(ClientState destination) {
+	public BackNavigationRequest(ClientState destination) {
 		if (destination == null) {
-			throw new IllegalArgumentException("BackNavigationData : destination non può essere null.");
+			throw new IllegalArgumentException("BackNavigationRequest : destination non può essere null.");
 		}
 		this.destination = destination;
 	}

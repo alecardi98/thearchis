@@ -13,10 +13,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.message.AuthenticationData;
-import thearchis.common.message.BackNavigationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.message.AuthenticationRequest;
+import thearchis.common.message.BackNavigationRequest;
+import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 
@@ -45,6 +46,8 @@ class ClientTest {
 			client.sendCraftRequest(1);
 			client.sendDisenchantRequest(1);
 			client.sendBackNavigationRequest(ClientState.MAIN_MENU);
+			client.sendShopRequest();
+			client.sendBuyRequest(CardSet.CLASSIC_SET);
 		});
 	}
 
@@ -83,7 +86,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.REGISTER_REQUEST, sent.getType());
-		assertInstanceOf(AuthenticationData.class, sent.getData());
+		assertInstanceOf(AuthenticationRequest.class, sent.getData());
 	}
 
 	@Test
@@ -114,7 +117,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.LOGIN_REQUEST, sent.getType());
-		assertInstanceOf(AuthenticationData.class, sent.getData());
+		assertInstanceOf(AuthenticationRequest.class, sent.getData());
 	}
 
 	@Test
@@ -141,7 +144,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.CRAFT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionData.class, sent.getData());
+		assertInstanceOf(CollectionRequest.class, sent.getData());
 	}
 
 	@Test
@@ -168,11 +171,11 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.DISENCHANT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionData.class, sent.getData());
+		assertInstanceOf(CollectionRequest.class, sent.getData());
 	}
 
 	@Test
-	@DisplayName("sendBackNavigatioRequests con destination null non chiama sendMessage")
+	@DisplayName("sendBackNavigationRequests con destination null non chiama sendMessage")
 	void testSendBackNavigatioRequestsNullDestination() {
 		Client spyClient = spy(new Client());
 
@@ -194,7 +197,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.BACKNAVIGATION_REQUEST, sent.getType());
-		assertInstanceOf(BackNavigationData.class, sent.getData());
+		assertInstanceOf(BackNavigationRequest.class, sent.getData());
 	}
 
 }

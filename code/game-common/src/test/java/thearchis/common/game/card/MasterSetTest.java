@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,7 +22,7 @@ class MasterSetTest {
 	@DisplayName("Tutti i file JSON dei CardSet devono esistere nel classpath")
 	void testAllCardSetFilesExist() {
 		for (CardSet set : CardSet.values()) {
-			String filePath = "/" + set.name() + ".json";
+			String filePath = "/cards/" + set.name() + ".json";
 			assertNotNull(MasterSet.class.getResourceAsStream(filePath),
 					"Il file JSON per il set " + set + " (" + filePath + ") deve esistere nel classpath");
 		}
@@ -33,6 +34,26 @@ class MasterSetTest {
 		assertNotNull(masterSet, "L'istanza del MasterSet non deve essere null");
 		Map<Integer, Card> cards = masterSet.getAllCards();
 		assertFalse(cards.isEmpty(), "La mappa delle carte non deve essere vuota");
+	}
+
+	@Test
+	@DisplayName("getCardsBySet: restituisce carte valide per ogni CardSet e lista vuota per null")
+	void testGetCardsBySet() {
+		int totalFromSets = 0;
+
+		for (CardSet set : CardSet.values()) {
+			List<Card> setCards = masterSet.getCardsBySet(set);
+			assertNotNull(setCards, "La lista per il set " + set + " non deve essere null");
+			assertFalse(setCards.isEmpty(), "La lista per il set " + set + " non deve essere vuota");
+			assertThrows(UnsupportedOperationException.class, () -> setCards.remove(0),
+					"La lista restituita per " + set + " deve essere non modificabile");
+			totalFromSets += setCards.size();
+		}
+
+		assertEquals(masterSet.getAllCards().size(), totalFromSets,
+				"La somma delle carte nei singoli set deve coincidere con il totale in getAllCards()");
+		assertTrue(masterSet.getCardsBySet(null).isEmpty(),
+				"Passare null a getCardsBySet deve restituire una lista vuota");
 	}
 
 	@Test

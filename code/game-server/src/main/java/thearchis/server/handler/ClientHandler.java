@@ -9,7 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Player;
 import thearchis.common.message.Message;
 
 public class ClientHandler implements Runnable {

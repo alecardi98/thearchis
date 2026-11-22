@@ -11,13 +11,13 @@ class OperationResultTest {
 	@DisplayName("Costruttore: inizializza correttamente status e data")
 	void testConstructor() {
 		OperationResult<Void> operationResult = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+		assertNotNull(operationResult);
 		assertEquals(OperationStatus.BAD_REQUEST, operationResult.getStatus());
 	}
 
 	@Test
 	@DisplayName("Costruttore: lancia IllegalArgumentException se status è null")
 	void testConstructorInvalidFields() {
-		assertDoesNotThrow(() -> new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 		assertThrows(IllegalArgumentException.class, () -> new OperationResult<>(null, null));
 	}
 

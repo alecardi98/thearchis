@@ -4,25 +4,26 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-
-import thearchis.common.game.hero.HeroName;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import thearchis.common.game.hero.HeroName;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class MasterSet {
 
 	private static final Logger logger = LogManager.getLogger("[MasterSet]");
 	private static MasterSet instance;
-	private final Map<Integer, Card> cardsMap = new HashMap<>();
+	private final Map<CardSet, List<Card>> cardsBySet = new EnumMap<>(CardSet.class);
 
 	private MasterSet() {
 		loadAllSetsFromJson();
@@ -36,15 +37,20 @@ public class MasterSet {
 	}
 
 	private void loadAllSetsFromJson() {
+		int totalCards = 0;
 		for (CardSet set : CardSet.values()) {
-			String filePath = "/" + set.name() + ".json";
-			loadCardsFromFile(set, filePath);
+			String filePath = "/cards/" + set.name() + ".json";
+			List<Card> setCards = loadCardsFromFile(set, filePath);
+			cardsBySet.put(set, Collections.unmodifiableList(setCards));
+			totalCards += setCards.size();
 		}
-		logger.info("loadAllSetsFromJson : MasterSet caricato con successo ({} carte totali da {} set).",
-				cardsMap.size(), CardSet.values().length);
+		logger.info("loadAllSetsFromJson : MasterSet caricato con successo ({} carte totali da {} set).", totalCards,
+				CardSet.values().length);
 	}
 
-	private void loadCardsFromFile(CardSet set, String filePath) {
+	private List<Card> loadCardsFromFile(CardSet set, String filePath) {
+		List<Card> setCards = new ArrayList<>();
+
 		try (InputStream inputStream = getClass().getResourceAsStream(filePath)) {
 			if (inputStream == null) {
 				logger.fatal("loadCardsFromFile : Impossibile trovare il file delle carte {}.", filePath);
@@ -53,7 +59,6 @@ public class MasterSet {
 
 			try (Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
 				JsonArray jsonArray = JsonParser.parseReader(reader).getAsJsonArray();
-				int countBefore = cardsMap.size();
 
 				for (JsonElement element : jsonArray) {
 					JsonObject obj = element.getAsJsonObject();
@@ -110,19 +115,18 @@ public class MasterSet {
 							break;
 						}
 
-						if (cardsMap.containsKey(card.getId())) {
+						if (containsCardId(card.getId(), setCards)) {
 							throw new IllegalArgumentException("ID carta duplicato: " + card.getId() + ".");
 						}
 
-						cardsMap.put(card.getId(), card);
+						setCards.add(card);
 
 					} catch (Exception e) {
 						throw new IllegalArgumentException("Errore nel parsing della carta con id " + id + " nel file "
 								+ filePath + ": " + e.getMessage(), e);
 					}
 				}
-				logger.info("loadCardsFromFile : Set {} caricato con successo ({} carte).", set,
-						cardsMap.size() - countBefore);
+				logger.info("loadCardsFromFile : Set {} caricato con successo ({} carte).", set, setCards.size());
 			}
 		} catch (Exception e) {
 			logger.fatal("loadCardsFromFile : Errore critico durante la lettura del file {} ({}).", filePath,
@@ -130,13 +134,48 @@ public class MasterSet {
 			throw new RuntimeException(
 					"Impossibile caricare il catalogo carte da " + filePath + " (" + e.getMessage() + ").", e);
 		}
+
+		return setCards;
+	}
+
+	private boolean containsCardId(int id, List<Card> currentSetCards) {
+		if (getCardById(id) != null) {
+			return true;
+		}
+		for (Card c : currentSetCards) {
+			if (c.getId() == id) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public Card getCardById(int id) {
-		return cardsMap.get(id);
+		for (List<Card> setCards : cardsBySet.values()) {
+			for (Card card : setCards) {
+				if (card.getId() == id) {
+					return card;
+				}
+			}
+		}
+		return null;
+	}
+
+	public List<Card> getCardsBySet(CardSet set) {
+		if (set == null) {
+			return Collections.emptyList();
+		}
+		return cardsBySet.getOrDefault(set, Collections.emptyList());
 	}
 
 	public Map<Integer, Card> getAllCards() {
-		return Collections.unmodifiableMap(cardsMap);
+		Map<Integer, Card> allCards = new HashMap<>();
+		for (List<Card> setCards : cardsBySet.values()) {
+			for (Card card : setCards) {
+				allCards.put(card.getId(), card);
+			}
+		}
+		return Collections.unmodifiableMap(allCards);
 	}
+
 }

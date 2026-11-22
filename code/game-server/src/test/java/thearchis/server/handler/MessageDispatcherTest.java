@@ -12,13 +12,14 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.message.AuthenticationData;
-import thearchis.common.message.BackNavigationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.message.AuthenticationRequest;
+import thearchis.common.message.BackNavigationRequest;
+import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.OperationResult;
 import thearchis.common.message.OperationStatus;
+import thearchis.common.message.ShopRequest;
 import thearchis.server.controller.AuthenticationController;
 import thearchis.server.controller.BackNavigationController;
 import thearchis.server.controller.CollectionController;
@@ -123,7 +124,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidLoginRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
 
-		AuthenticationData credentials = new AuthenticationData("nickname", "password");
+		AuthenticationRequest credentials = new AuthenticationRequest("nickname", "password");
 		Message loginMsg = new Message(MessageType.LOGIN_REQUEST, credentials);
 		messageDispatcher.dispatch(mockClientHandler, loginMsg);
 
@@ -142,7 +143,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidCollectionRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message collectionMsg = new Message(MessageType.COLLECTION_REQUEST, new CollectionData());
+		Message collectionMsg = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 		messageDispatcher.dispatch(mockClientHandler, collectionMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -160,7 +161,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidCraftRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message craftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionData(2));
+		Message craftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, craftMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -178,7 +179,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidDisenchantRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message disenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(2));
+		Message disenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, disenchantMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -192,11 +193,29 @@ class MessageDispatcherTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta SHOP_REQUEST per utente non MAIN_MENU")
+	void testDispatchInvalidShopRequest() {
+		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+
+		Message shopMsg = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
+		messageDispatcher.dispatch(mockClientHandler, shopMsg);
+
+		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler, times(1)).sendMessage(messageCaptor.capture());
+
+		Message response = messageCaptor.getValue();
+		assertEquals(MessageType.SHOP_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+	}
+
+	@Test
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente in stato non valido")
 	void testDispatchInvalidBackNavigationRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message backMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new CollectionData(2));
+		Message backMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new CollectionRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, backMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -214,7 +233,7 @@ class MessageDispatcherTest {
 	void testDispatchValidRegisterRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		AuthenticationData data = new AuthenticationData("NewUser", "Pass123");
+		AuthenticationRequest data = new AuthenticationRequest("NewUser", "Pass123");
 		Message validRegisterMsg = new Message(MessageType.REGISTER_REQUEST, data);
 
 		messageDispatcher.dispatch(mockClientHandler, validRegisterMsg);
@@ -228,7 +247,7 @@ class MessageDispatcherTest {
 	void testDispatchValidLoginRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		AuthenticationData data = new AuthenticationData("ValidUser", "Pass123");
+		AuthenticationRequest data = new AuthenticationRequest("ValidUser", "Pass123");
 		Message validLoginMsg = new Message(MessageType.LOGIN_REQUEST, data);
 
 		messageDispatcher.dispatch(mockClientHandler, validLoginMsg);
@@ -242,7 +261,7 @@ class MessageDispatcherTest {
 	void testDispatchValidCollectionRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
 
-		Message validCollectionMsg = new Message(MessageType.COLLECTION_REQUEST, new CollectionData());
+		Message validCollectionMsg = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 
 		messageDispatcher.dispatch(mockClientHandler, validCollectionMsg);
 
@@ -255,7 +274,7 @@ class MessageDispatcherTest {
 	void testDispatchValidCraftRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
 
-		Message validCraftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionData(101));
+		Message validCraftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(101));
 
 		messageDispatcher.dispatch(mockClientHandler, validCraftMsg);
 
@@ -268,7 +287,7 @@ class MessageDispatcherTest {
 	void testDispatchValidDisenchantRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
 
-		Message validDisenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionData(101));
+		Message validDisenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(101));
 
 		messageDispatcher.dispatch(mockClientHandler, validDisenchantMsg);
 
@@ -277,12 +296,25 @@ class MessageDispatcherTest {
 	}
 
 	@Test
+	@DisplayName("Inoltra SHOP_REQUEST a ShopController")
+	void testDispatchValidShopRequest() {
+		when(mockClientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
+
+		Message validShopMsg = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
+
+		messageDispatcher.dispatch(mockClientHandler, validShopMsg);
+
+		ShopController shopController = mockedShopController.constructed().get(0);
+		verify(shopController).handleShopRequest(mockClientHandler, validShopMsg);
+	}
+
+	@Test
 	@DisplayName("Inoltra BACKNAVIGATION_REQUEST a BackNavigationController")
 	void testDispatchValidBackNavigationRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
 
 		Message validBackMsg = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationData(ClientState.MAIN_MENU));
+				new BackNavigationRequest(ClientState.MAIN_MENU));
 
 		messageDispatcher.dispatch(mockClientHandler, validBackMsg);
 

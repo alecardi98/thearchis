@@ -1,11 +1,11 @@
-package thearchis.common.game.state;
+package thearchis.common.game.user;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Deck;
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Deck;
+import thearchis.common.game.user.Player;
 
 import java.util.ArrayList;
 import java.util.Collections;

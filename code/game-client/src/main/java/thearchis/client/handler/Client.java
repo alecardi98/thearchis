@@ -11,11 +11,13 @@ import org.apache.logging.log4j.Logger;
 
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.BackNavigationData;
+import thearchis.common.message.ShopRequest;
+import thearchis.common.message.BackNavigationRequest;
+import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Player;
-import thearchis.common.message.AuthenticationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.game.user.Player;
+import thearchis.common.message.AuthenticationRequest;
+import thearchis.common.message.CollectionRequest;
 
 public class Client {
 	private static final Logger logger = LogManager.getLogger("[Client]");
@@ -115,7 +117,7 @@ public class Client {
 					"sendRegisterRequest : Errore nell'invio della richiesta di registrazione (credenziali non valide).");
 			return;
 		}
-		AuthenticationData authenticationData = new AuthenticationData(nickname, password);
+		AuthenticationRequest authenticationData = new AuthenticationRequest(nickname, password);
 		Message msg = new Message(MessageType.REGISTER_REQUEST, authenticationData);
 		sendMessage(msg);
 	}
@@ -125,13 +127,13 @@ public class Client {
 			logger.error("sendLoginRequest : Errore nell'invio della richiesta di login (credenziali non valide).");
 			return;
 		}
-		AuthenticationData authenticationData = new AuthenticationData(nickname, password);
+		AuthenticationRequest authenticationData = new AuthenticationRequest(nickname, password);
 		Message msg = new Message(MessageType.LOGIN_REQUEST, authenticationData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendCollectionRequest() {
-		CollectionData collectionData = new CollectionData();
+		CollectionRequest collectionData = new CollectionRequest();
 		Message msg = new Message(MessageType.COLLECTION_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -141,7 +143,7 @@ public class Client {
 			logger.error("sendCraftRequest : Errore nell'invio della richiesta di craft (cardId non valido).");
 			return;
 		}
-		CollectionData collectionData = new CollectionData(cardId);
+		CollectionRequest collectionData = new CollectionRequest(cardId);
 		Message msg = new Message(MessageType.CRAFT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -152,7 +154,7 @@ public class Client {
 					"sendDisenchantRequest : Errore nell'invio della richiesta di disenchant (cardId non valido).");
 			return;
 		}
-		CollectionData collectionData = new CollectionData(cardId);
+		CollectionRequest collectionData = new CollectionRequest(cardId);
 		Message msg = new Message(MessageType.DISENCHANT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -163,8 +165,24 @@ public class Client {
 					"sendBackNavigatioRequest : Errore nell'invio della richiesta di backnavigation (destination null).");
 			return;
 		}
-		BackNavigationData backNavigationData = new BackNavigationData(destination);
+		BackNavigationRequest backNavigationData = new BackNavigationRequest(destination);
 		Message msg = new Message(MessageType.BACKNAVIGATION_REQUEST, backNavigationData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendShopRequest() {
+		ShopRequest shopData = new ShopRequest();
+		Message msg = new Message(MessageType.SHOP_REQUEST, shopData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendBuyRequest(CardSet set) {
+		if (set == CardSet.BASE_SET || set == null) {
+			logger.error("sendBuyRequest : Errore nell'invio della richiesta di buy (set null o BASE_SET).");
+			return;
+		}
+		ShopRequest shopData = new ShopRequest(set);
+		Message msg = new Message(MessageType.BUY_REQUEST, shopData);
 		sendMessage(msg);
 	}
 

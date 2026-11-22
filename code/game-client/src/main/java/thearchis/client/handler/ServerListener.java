@@ -7,8 +7,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.Collection;
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.Player;
 import thearchis.common.message.Message;
 import thearchis.common.message.OperationResult;
 import thearchis.common.message.OperationStatus;
@@ -78,6 +78,8 @@ public class ServerListener implements Runnable {
 		case COLLECTION_RESPONSE -> handleCollectionResponse(msg);
 		case CRAFT_RESPONSE -> handleCraftResponse(msg);
 		case DISENCHANT_RESPONSE -> handleDisenchantResponse(msg);
+		case SHOP_RESPONSE -> handleShopResponse(msg);
+		case BUY_RESPONSE -> handleBuyResponse(msg);
 
 		case BACKNAVIGATION_RESPONSE -> handleBackNavigationResponse(msg);
 
@@ -120,7 +122,7 @@ public class ServerListener implements Runnable {
 				client.setPlayer(player);
 			} else {
 				logger.fatal(
-						"[GUI] ERRORE FATALE : Login : Login dichiarato OK ma il payload ricevuto non contiene un oggetto Player valido. Disconnesione.");
+						"[GUI] ERRORE FATALE : Login : Login OK ma il payload ricevuto non contiene un oggetto Player valido. Disconnesione.");
 				client.serverDisconnection();
 				return;
 			}
@@ -221,6 +223,36 @@ public class ServerListener implements Runnable {
 		case DB_ERROR -> System.out.println("[GUI] Disenchant : errore del server/database.");
 		default -> System.out.println("[GUI] Disenchant : risposta sconosciuta.");
 		}
+	}
+
+	private void handleShopResponse(Message msg) {
+		OperationResult<Integer> result = extractAndValidateResult(msg);
+		if (result == null) {
+			return;
+		}
+		OperationStatus status = result.getStatus();
+
+		logger.info("handleShopResponse : Esito SHOP_REQUEST -> {}.", status);
+
+		switch (status) {
+		case SHOP_OK -> {
+			if (result.getData() != null && result.getData() >= 0) {
+				System.out.println("[GUI] Shop : shop caricato con successo (" + result.getData() + " monete).");
+			} else {
+				logger.fatal(
+						"[GUI] ERRORE FATALE : Shop : Shop OK ma il payload ricevuto non contiene un valore coins valido. Disconnesione.");
+				client.serverDisconnection();
+				return;
+			}
+		}
+		case BAD_REQUEST -> System.out.println("[GUI] Shop : richiesta non valida.");
+		case DB_ERROR -> System.out.println("[GUI] Shop : errore del server/database.");
+		default -> System.out.println("[GUI] Shop : risposta sconosciuta.");
+		}
+	}
+
+	private void handleBuyResponse(Message msg) {
+		// TODO Auto-generated method stub
 	}
 
 	private void handleBackNavigationResponse(Message msg) {

@@ -8,7 +8,7 @@ import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import thearchis.common.game.state.Player;
+import thearchis.common.game.user.Player;
 import thearchis.server.db.MongoDBManager;
 
 import java.lang.reflect.Field;
