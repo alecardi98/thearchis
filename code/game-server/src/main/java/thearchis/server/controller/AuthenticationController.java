@@ -9,7 +9,7 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.server.db.AuthenticationRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -63,7 +63,7 @@ public class AuthenticationController {
 		if (!(msg.getData() instanceof AuthenticationRequest)) {
 			logger.warn("Client #{} : handleLogin : Richiesta login rifiutata (payload non di tipo "
 					+ AuthenticationRequest.class.getSimpleName() + ").", clientId);
-			OperationResult<Player> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.LOGIN_RESPONSE, result));
 			return;
 		}
@@ -74,7 +74,7 @@ public class AuthenticationController {
 
 		if (nickname == null || nickname.isBlank() || password == null || password.isBlank()) {
 			logger.warn("Client #{} : handleLogin : Richiesta login rifiutata (credenziali null o vuote).", clientId);
-			OperationResult<Player> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.LOGIN_RESPONSE, result));
 			return;
 		}
@@ -82,17 +82,17 @@ public class AuthenticationController {
 		Server server = Server.getInstance();
 		if (server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleLogin : Utente {} già autenticato.", clientId, nickname);
-			OperationResult<Player> result = new OperationResult<>(OperationStatus.ALREADY_LOGGED_IN, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.ALREADY_LOGGED_IN, null);
 			clientHandler.sendMessage(new Message(MessageType.LOGIN_RESPONSE, result));
 			return;
 		}
 
-		OperationResult<Player> result = authenticationRepository.loginUser(nickname, password);
+		OperationResult<User> result = authenticationRepository.loginUser(nickname, password);
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.LOGIN_OK) {
-			Player player = result.getData();
-			clientHandler.setPlayer(player);
+			User user = result.getData();
+			clientHandler.setUser(user);
 			clientHandler.setClientState(ClientState.MAIN_MENU);
 			server.registerLoggedUser(nickname, clientId);
 		}

@@ -12,7 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
@@ -248,16 +248,16 @@ class AuthenticationControllerTest {
 			when(mockServer.isUserAuthenticated("ValidUser")).thenReturn(false);
 
 			Map<Integer, Integer> cards = new HashMap<>();
-			Player fakePlayer = new Player("ValidUser", 100, new Collection(cards, 50), new ArrayList<>(), 0, 0);
+			User fakeuser = new User("ValidUser", 100, new Collection(cards, 50), new ArrayList<>(), 0, 0);
 			when(mockAuthenticationRepository.loginUser("ValidUser", "Pass123"))
-					.thenReturn(new OperationResult<>(OperationStatus.LOGIN_OK, fakePlayer));
+					.thenReturn(new OperationResult<>(OperationStatus.LOGIN_OK, fakeuser));
 
 			AuthenticationRequest credentials = new AuthenticationRequest("ValidUser", "Pass123");
 			Message message = new Message(MessageType.LOGIN_REQUEST, credentials);
 
 			authenticationController.handleLogin(clientHandler, message);
 
-			verify(clientHandler).setPlayer(fakePlayer);
+			verify(clientHandler).setUser(fakeuser);
 			verify(clientHandler).setClientState(ClientState.MAIN_MENU);
 			verify(mockServer).registerLoggedUser("ValidUser", 1);
 

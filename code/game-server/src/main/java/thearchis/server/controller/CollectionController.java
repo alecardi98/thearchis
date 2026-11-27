@@ -30,15 +30,15 @@ public class CollectionController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleCollectionRequest : Ricevuta richiesta di collezione.", clientId);
 
-		if (clientHandler.getPlayer() == null) {
-			logger.warn("Client #{} : handleCollectionRequest: Richiesta collezione rifiutata (player null).",
+		if (clientHandler.getUser() == null) {
+			logger.warn("Client #{} : handleCollectionRequest: Richiesta collezione rifiutata (user null).",
 					clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn(
@@ -73,7 +73,7 @@ public class CollectionController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.COLLECTION_OK && result.getData() != null) {
-			clientHandler.getPlayer().setCollection(result.getData());
+			clientHandler.getUser().setCollection(result.getData());
 			clientHandler.setClientState(ClientState.IN_COLLECTION);
 		}
 
@@ -85,14 +85,14 @@ public class CollectionController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleCraftRequest : Ricevuta richiesta di craft.", clientId);
 
-		if (clientHandler.getPlayer() == null) {
-			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (player null).", clientId);
+		if (clientHandler.getUser() == null) {
+			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (user null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (utente {} non autenticato).",
@@ -134,7 +134,7 @@ public class CollectionController {
 
 		OperationResult<Collection> result = collectionRepository.craftCard(nickname, cardId, craftCost);
 		if (result.getStatus() == OperationStatus.CRAFT_OK && result.getData() != null) {
-			clientHandler.getPlayer().setCollection(result.getData());
+			clientHandler.getUser().setCollection(result.getData());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
@@ -148,7 +148,7 @@ public class CollectionController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleDisenchantRequest : Ricevuta richiesta di disenchant.", clientId);
 
-		if (clientHandler.getPlayer() == null) {
+		if (clientHandler.getUser() == null) {
 			logger.warn(
 					"Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (utente non autenticato).",
 					clientId);
@@ -157,7 +157,7 @@ public class CollectionController {
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn(
@@ -202,7 +202,7 @@ public class CollectionController {
 
 		OperationResult<Collection> result = collectionRepository.disenchantCard(nickname, cardId, disenchantValue);
 		if (result.getStatus() == OperationStatus.DISENCHANT_OK && result.getData() != null) {
-			clientHandler.getPlayer().setCollection(result.getData());
+			clientHandler.getUser().setCollection(result.getData());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));

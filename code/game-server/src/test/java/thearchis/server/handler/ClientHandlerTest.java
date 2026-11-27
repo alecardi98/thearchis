@@ -60,7 +60,7 @@ class ClientHandlerTest {
 	void testConstructor() {
 		assertEquals(CLIENT_ID, clientHandler.getClientId());
 		assertEquals(ClientState.NOT_AUTHENTICATED, clientHandler.getClientState());
-		assertNull(clientHandler.getPlayer());
+		assertNull(clientHandler.getUser());
 	}
 
 	@Test

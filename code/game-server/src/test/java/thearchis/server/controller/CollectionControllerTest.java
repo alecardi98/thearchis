@@ -19,13 +19,14 @@ import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
+import thearchis.server.controller.CollectionController;
 import thearchis.server.db.CollectionRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -44,7 +45,7 @@ class CollectionControllerTest {
 	@Mock
 	private Server mockServer;
 	@Mock
-	private Player mockPlayer;
+	private User mockuser;
 	@Mock
 	private CollectionRepository mockCollectionRepository;
 	@Mock
@@ -71,16 +72,16 @@ class CollectionControllerTest {
 
 	private void setupAuthenticatedUser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("AuthenticatedUser");
+		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("AuthenticatedUser");
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
 	@Test
-	@DisplayName("Rifiuta COLLECTION_REQUEST per player null")
-	void testHandleCollectionRequestNullPlayer() {
+	@DisplayName("Rifiuta COLLECTION_REQUEST per user null")
+	void testHandleCollectionRequestNulluser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(null);
+		when(mockClientHandler.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 
@@ -100,8 +101,8 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta COLLECTION_REQUEST per utente non autenticato")
 	void testHandleCollectionRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
@@ -185,7 +186,7 @@ class CollectionControllerTest {
 		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
-		verify(mockPlayer, never()).setCollection(any());
+		verify(mockuser, never()).setCollection(any());
 		verify(mockClientHandler, never()).setClientState(ClientState.IN_COLLECTION);
 		verify(mockClientHandler).sendMessage(any(Message.class));
 	}
@@ -204,7 +205,7 @@ class CollectionControllerTest {
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
-		verify(mockPlayer).setCollection(fakeCollection);
+		verify(mockuser).setCollection(fakeCollection);
 		verify(mockClientHandler).setClientState(ClientState.IN_COLLECTION);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -219,10 +220,10 @@ class CollectionControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta CRAFT_REQUEST per player null")
-	void testHandleCraftRequestNullPlayer() {
+	@DisplayName("Rifiuta CRAFT_REQUEST per user null")
+	void testHandleCraftRequestNulluser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(null);
+		when(mockClientHandler.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
 
@@ -242,8 +243,8 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta CRAFT_REQUEST per utente non autenticato")
 	void testHandleCraftRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
@@ -359,7 +360,7 @@ class CollectionControllerTest {
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
-		verify(mockPlayer).setCollection(updatedCollection);
+		verify(mockuser).setCollection(updatedCollection);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(captor.capture());
@@ -373,10 +374,10 @@ class CollectionControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta DISENCHANT_REQUEST per player null")
-	void testHandleDisenchantRequestNullPlayer() {
+	@DisplayName("Rifiuta DISENCHANT_REQUEST per user null")
+	void testHandleDisenchantRequestNulluser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(null);
+		when(mockClientHandler.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
 
@@ -396,8 +397,8 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per utente non autenticato")
 	void testHandleDisenchantRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
@@ -512,7 +513,7 @@ class CollectionControllerTest {
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 
-		verify(mockPlayer).setCollection(updatedCollection);
+		verify(mockuser).setCollection(updatedCollection);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(captor.capture());

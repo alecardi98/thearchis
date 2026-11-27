@@ -17,7 +17,7 @@ import thearchis.common.message.request.CollectionRequest;
 import thearchis.common.message.request.ShopRequest;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 
 public class Client {
 	private static final Logger logger = LogManager.getLogger("[" + Client.class.getSimpleName() + "]");
@@ -27,7 +27,7 @@ public class Client {
 	private ServerListener serverListener;
 	private final AtomicBoolean isDisconnecting = new AtomicBoolean(false);
 
-	private Player player;
+	private User user;
 
 	private static final String HOST = "localhost";
 //	private static final String HOST = "204.216.208.188";
@@ -134,9 +134,9 @@ public class Client {
 	}
 
 	public synchronized void sendCollectionRequest() {
-		if (player == null) {
+		if (user == null) {
 			logger.error("sendCollectionRequest : Errore nell'invio della " + MessageType.COLLECTION_REQUEST
-					+ " (player null).");
+					+ " (user null).");
 			return;
 		}
 		CollectionRequest collectionData = new CollectionRequest();
@@ -145,8 +145,8 @@ public class Client {
 	}
 
 	public synchronized void sendCraftRequest(int cardId) {
-		if (player == null) {
-			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " (player null).");
+		if (user == null) {
+			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " (user null).");
 			return;
 		}
 		if (cardId <= 0) {
@@ -160,9 +160,9 @@ public class Client {
 	}
 
 	public synchronized void sendDisenchantRequest(int cardId) {
-		if (player == null) {
+		if (user == null) {
 			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST
-					+ " (player null).");
+					+ " (user null).");
 			return;
 		}
 		if (cardId <= 0) {
@@ -176,13 +176,13 @@ public class Client {
 	}
 
 	public synchronized void sendBackNavigationRequest(ClientState destination) {
-		if (player == null) {
+		if (user == null) {
 			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
-					+ " (player null).");
+					+ " (user null).");
 			return;
 		}
 		if (destination == null) {
-			logger.error("sendBackNavigatioRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
+			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
 					+ " (destination null).");
 			return;
 		}
@@ -192,8 +192,8 @@ public class Client {
 	}
 
 	public synchronized void sendShopRequest() {
-		if (player == null) {
-			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " (player null).");
+		if (user == null) {
+			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " (user null).");
 			return;
 		}
 		ShopRequest shopData = new ShopRequest();
@@ -202,8 +202,8 @@ public class Client {
 	}
 
 	public synchronized void sendBuyRequest(CardSet set) {
-		if (player == null) {
-			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (player null).");
+		if (user == null) {
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (user null).");
 			return;
 		}
 		if (set == CardSet.BASE_SET || set == null) {
@@ -219,11 +219,11 @@ public class Client {
 	/*
 	 * Getter & Setter
 	 */
-	public void setPlayer(Player player) {
-		this.player = player;
+	public void setUser(User user) {
+		this.user = user;
 	}
 
-	public Player getPlayer() {
-		return this.player;
+	public User getUser() {
+		return this.user;
 	}
 }

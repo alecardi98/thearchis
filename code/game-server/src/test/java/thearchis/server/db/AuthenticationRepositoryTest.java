@@ -18,7 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -82,13 +82,13 @@ class AuthenticationRepositoryTest {
 	@DisplayName("registerUser: rifiuta un nickname già esistente (Errore 11000)")
 	void testRegisterUserNicknameAlreadyUsed() {
 		WriteError writeError = new WriteError(11000, "DuplicateKey", new BsonDocument());
-		
+
 		@SuppressWarnings("deprecation")
 		MongoWriteException duplicateException = new MongoWriteException(writeError, null);
 
 		doThrow(duplicateException).when(mockUsersCollection).insertOne(any(Document.class));
 
-		OperationResult<Void> result = authenticationRepository.registerUser("existingPlayer", "psw");
+		OperationResult<Void> result = authenticationRepository.registerUser("existinguser", "psw");
 
 		assertEquals(OperationStatus.NICKNAME_ALREADY_EXISTS, result.getStatus());
 		assertNull(result.getData());
@@ -97,7 +97,7 @@ class AuthenticationRepositoryTest {
 	@Test
 	@DisplayName("registerUser: popola correttamente dust e carte vincolate nel sotto-documento collection")
 	void testRegisterUserInitialCollection() {
-		OperationResult<Void> result = authenticationRepository.registerUser("newPlayer", "psw");
+		OperationResult<Void> result = authenticationRepository.registerUser("newuser", "psw");
 
 		assertEquals(OperationStatus.REGISTER_OK, result.getStatus());
 
@@ -105,7 +105,7 @@ class AuthenticationRepositoryTest {
 		verify(mockUsersCollection).insertOne(docCaptor.capture());
 
 		Document createdDoc = docCaptor.getValue();
-		assertEquals("newPlayer", createdDoc.getString("nickname"));
+		assertEquals("newuser", createdDoc.getString("nickname"));
 
 		Document initialCollection = createdDoc.get("collection", Document.class);
 		assertNotNull(initialCollection, "La collezione iniziale non deve essere null");
@@ -119,27 +119,27 @@ class AuthenticationRepositoryTest {
 	@Test
 	@DisplayName("loginUser: rifiuta le credenziali null/vuote senza toccare il DB")
 	void testLoginUserNullCredentials() {
-		OperationResult<Player> resultBothNull = authenticationRepository.loginUser(null, null);
+		OperationResult<User> resultBothNull = authenticationRepository.loginUser(null, null);
 		assertEquals(OperationStatus.BAD_REQUEST, resultBothNull.getStatus());
 		assertNull(resultBothNull.getData());
 
-		OperationResult<Player> resultNullNick = authenticationRepository.loginUser(null, "psw");
+		OperationResult<User> resultNullNick = authenticationRepository.loginUser(null, "psw");
 		assertEquals(OperationStatus.BAD_REQUEST, resultNullNick.getStatus());
 		assertNull(resultNullNick.getData());
 
-		OperationResult<Player> resultNullPass = authenticationRepository.loginUser("nick", null);
+		OperationResult<User> resultNullPass = authenticationRepository.loginUser("nick", null);
 		assertEquals(OperationStatus.BAD_REQUEST, resultNullPass.getStatus());
 		assertNull(resultNullPass.getData());
 
-		OperationResult<Player> resultBothEmpty = authenticationRepository.loginUser("", "");
+		OperationResult<User> resultBothEmpty = authenticationRepository.loginUser("", "");
 		assertEquals(OperationStatus.BAD_REQUEST, resultBothEmpty.getStatus());
 		assertNull(resultBothEmpty.getData());
 
-		OperationResult<Player> resultEmptyNick = authenticationRepository.loginUser("   ", "psw");
+		OperationResult<User> resultEmptyNick = authenticationRepository.loginUser("   ", "psw");
 		assertEquals(OperationStatus.BAD_REQUEST, resultEmptyNick.getStatus());
 		assertNull(resultEmptyNick.getData());
 
-		OperationResult<Player> resultEmptyPass = authenticationRepository.loginUser("nick", "   ");
+		OperationResult<User> resultEmptyPass = authenticationRepository.loginUser("nick", "   ");
 		assertEquals(OperationStatus.BAD_REQUEST, resultEmptyPass.getStatus());
 		assertNull(resultEmptyPass.getData());
 
@@ -151,7 +151,7 @@ class AuthenticationRepositoryTest {
 	void testLoginUserNotFound() {
 		when(mockFindIterable.first()).thenReturn(null);
 
-		OperationResult<Player> result = authenticationRepository.loginUser("unknownUser", "psw");
+		OperationResult<User> result = authenticationRepository.loginUser("unknownUser", "psw");
 
 		assertEquals(OperationStatus.INVALID_CREDENTIALS, result.getStatus());
 		assertNull(result.getData());
@@ -160,12 +160,11 @@ class AuthenticationRepositoryTest {
 	@Test
 	@DisplayName("loginUser: rifiuta login per password errata")
 	void testLoginUserWrongPassword() {
-		Document fakeUserDoc = new Document().append("nickname", "existingPlayer").append("password",
-				"correctPassword");
+		Document fakeUserDoc = new Document().append("nickname", "existinguser").append("password", "correctPassword");
 
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
-		OperationResult<Player> result = authenticationRepository.loginUser("existingPlayer", "wrongPassword");
+		OperationResult<User> result = authenticationRepository.loginUser("existinguser", "wrongPassword");
 
 		assertEquals(OperationStatus.INVALID_CREDENTIALS, result.getStatus());
 		assertNull(result.getData());
@@ -206,23 +205,23 @@ class AuthenticationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("loginUser: eseguito con successo con parsing del Player")
+	@DisplayName("loginUser: eseguito con successo con parsing del user")
 	void testLoginUserSuccess() {
 		Document fakeCollection = new Document().append("dust", 50).append("cards", new Document().append("101", 2));
 		Document fakeDeckCards = new Document().append("101", 2);
 		Document fakeDeck = new Document().append("hero", HeroName.values()[0].name()).append("cards", fakeDeckCards);
 
-		Document fakeUserDoc = new Document().append("nickname", "ExistingPlayer").append("password", "CorrectPass")
+		Document fakeUserDoc = new Document().append("nickname", "Existinguser").append("password", "CorrectPass")
 				.append("coins", 150).append("wins", 5).append("losses", 2).append("collection", fakeCollection)
 				.append("decks", List.of(fakeDeck));
 
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
-		OperationResult<Player> result = authenticationRepository.loginUser("ExistingPlayer", "CorrectPass");
+		OperationResult<User> result = authenticationRepository.loginUser("Existinguser", "CorrectPass");
 
 		assertEquals(OperationStatus.LOGIN_OK, result.getStatus());
 		assertNotNull(result.getData());
-		assertEquals("ExistingPlayer", result.getData().getNickname());
+		assertEquals("Existinguser", result.getData().getNickname());
 		assertEquals(150, result.getData().getCoins());
 		assertEquals(50, result.getData().getCollection().getDust());
 		assertEquals(2, result.getData().getCollection().getCardQuantity(101));
@@ -234,9 +233,8 @@ class AuthenticationRepositoryTest {
 		doThrow(new MongoException("Write failed")).when(mockUsersCollection).insertOne(any(Document.class));
 		when(mockUsersCollection.find(any(Bson.class))).thenThrow(new MongoException("Connection lost"));
 
-		assertEquals(OperationStatus.DB_ERROR,
-				authenticationRepository.registerUser("PlayerOne", "Pass123").getStatus());
-		assertEquals(OperationStatus.DB_ERROR, authenticationRepository.loginUser("PlayerOne", "Pass123").getStatus());
+		assertEquals(OperationStatus.DB_ERROR, authenticationRepository.registerUser("userOne", "Pass123").getStatus());
+		assertEquals(OperationStatus.DB_ERROR, authenticationRepository.loginUser("userOne", "Pass123").getStatus());
 	}
 
 }

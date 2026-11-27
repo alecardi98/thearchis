@@ -24,15 +24,15 @@ public class BackNavigationController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta richiesta di navigazione.", clientId);
 
-		if (clientHandler.getPlayer() == null) {
-			logger.warn("Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (player null).",
+		if (clientHandler.getUser() == null) {
+			logger.warn("Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (user null).",
 					clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn(

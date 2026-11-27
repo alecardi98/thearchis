@@ -16,7 +16,7 @@ import org.mockito.ArgumentCaptor;
 
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
@@ -35,7 +35,7 @@ class ClientTest {
 
 	private Client createAuthenticatedSpyClient() {
 		Client spyClient = spy(new Client());
-		spyClient.setPlayer(mock(Player.class));
+		spyClient.setUser(mock(User.class));
 		return spyClient;
 	}
 
@@ -48,7 +48,7 @@ class ClientTest {
 	@Test
 	@DisplayName("Tutti i metodi sendRequest: non sollevano eccezioni anche senza connessione attiva")
 	void testSendRequestsNotConnected() {
-		client.setPlayer(mock(Player.class));
+		client.setUser(mock(User.class));
 		assertDoesNotThrow(() -> {
 			client.sendRegisterRequest("user", "pass");
 			client.sendLoginRequest("user", "pass");
@@ -69,8 +69,8 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("Richieste post-login: con player null non chiamano sendMessage")
-	void testPostLoginRequestsWithNullPlayer() {
+	@DisplayName("Richieste post-login: con user null non chiamano sendMessage")
+	void testPostLoginRequestsWithNulluser() {
 		Client spyClient = spy(new Client());
 
 		spyClient.sendCollectionRequest();
@@ -150,7 +150,7 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendCollectionRequest: con player autenticato costruisce il Message COLLECTION_REQUEST corretto")
+	@DisplayName("sendCollectionRequest: con user autenticato costruisce il Message COLLECTION_REQUEST corretto")
 	void testSendCollectionRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
@@ -220,7 +220,7 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendShopRequest: con player autenticato costruisce il Message SHOP_REQUEST corretto")
+	@DisplayName("sendShopRequest: con user autenticato costruisce il Message SHOP_REQUEST corretto")
 	void testSendShopRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);

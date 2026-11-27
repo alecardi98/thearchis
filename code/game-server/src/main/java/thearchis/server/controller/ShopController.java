@@ -41,14 +41,14 @@ public class ShopController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleShopRequest : Ricevuta richiesta di shop.", clientId);
 
-		if (clientHandler.getPlayer() == null) {
-			logger.warn("Client #{} : handleShopRequest: Richiesta shop rifiutata (player null).", clientId);
+		if (clientHandler.getUser() == null) {
+			logger.warn("Client #{} : handleShopRequest: Richiesta shop rifiutata (user null).", clientId);
 			OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleShopRequest : Richiesta shop rifiutata (utente {} non autenticato).",
@@ -71,7 +71,7 @@ public class ShopController {
 
 		if (status == OperationStatus.SHOP_OK && result.getData() != null) {
 			clientHandler.setClientState(ClientState.IN_SHOP);
-			clientHandler.getPlayer().setCoins(result.getData());
+			clientHandler.getUser().setCoins(result.getData());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
@@ -83,14 +83,14 @@ public class ShopController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleBuyRequest : Ricevuta richiesta di buy.", clientId);
 
-		if (clientHandler.getPlayer() == null) {
-			logger.warn("Client #{} : handleBuyRequest: Richiesta buy rifiutata (player null).", clientId);
+		if (clientHandler.getUser() == null) {
+			logger.warn("Client #{} : handleBuyRequest: Richiesta buy rifiutata (user null).", clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (utente {} non autenticato).",
@@ -136,8 +136,8 @@ public class ShopController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.BUY_OK && result.getData() != null) {
-			clientHandler.getPlayer().setCoins(result.getData().getCoins());
-			clientHandler.getPlayer().setCollection(result.getData().getCollection());
+			clientHandler.getUser().setCoins(result.getData().getCoins());
+			clientHandler.getUser().setCollection(result.getData().getCollection());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));

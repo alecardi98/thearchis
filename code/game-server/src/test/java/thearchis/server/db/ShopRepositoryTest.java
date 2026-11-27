@@ -91,17 +91,17 @@ class ShopRepositoryTest {
 	@Test
 	@DisplayName("getShopData: recupera con successo le monete dell'utente (incluso 0)")
 	void testGetShopDataSuccess() {
-		Document zeroCoinsDoc = new Document().append("nickname", "NewPlayer").append("coins", 0);
+		Document zeroCoinsDoc = new Document().append("nickname", "Newuser").append("coins", 0);
 		when(mockFindIterable.first()).thenReturn(zeroCoinsDoc);
 
-		OperationResult<Integer> zeroResult = shopRepository.getShopData("NewPlayer");
+		OperationResult<Integer> zeroResult = shopRepository.getShopData("Newuser");
 		assertEquals(OperationStatus.SHOP_OK, zeroResult.getStatus());
 		assertEquals(0, zeroResult.getData());
 
-		Document richUserDoc = new Document().append("nickname", "ExistingPlayer").append("coins", 350);
+		Document richUserDoc = new Document().append("nickname", "Existinguser").append("coins", 350);
 		when(mockFindIterable.first()).thenReturn(richUserDoc);
 
-		OperationResult<Integer> richResult = shopRepository.getShopData("ExistingPlayer");
+		OperationResult<Integer> richResult = shopRepository.getShopData("Existinguser");
 		assertEquals(OperationStatus.SHOP_OK, richResult.getStatus());
 		assertEquals(350, richResult.getData());
 	}

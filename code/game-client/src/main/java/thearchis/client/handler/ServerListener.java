@@ -8,7 +8,7 @@ import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.response.BuyResponse;
@@ -123,13 +123,13 @@ public class ServerListener implements Runnable {
 
 		switch (status) {
 		case LOGIN_OK -> {
-			if (result.getData() instanceof Player player) {
+			if (result.getData() instanceof User user) {
 				System.out.println("[GUI] Login : login riuscito.");
-				client.setPlayer(player);
+				client.setUser(user);
 			} else {
 				logger.fatal("[GUI] ERRORE FATALE : Login : " + OperationStatus.LOGIN_OK
-						+ " ma il payload ricevuto non contiene un oggetto " + Player.class.getSimpleName()
-						+ " valido. Disconnesione.");
+						+ " ma il payload ricevuto non contiene un oggetto " + User.class.getSimpleName()
+						+ " valido. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
@@ -161,14 +161,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getPlayer() == null) {
+			if (client.getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Collezione : " + Collection.class.getSimpleName()
-						+ " valida ma l'oggetto " + Player.class.getSimpleName() + " locale è null. Disconnessione.");
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getPlayer().setCollection(collection);
+			client.getUser().setCollection(collection);
 			System.out.println("[GUI] Collezione : collezione caricata con successo.");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Collezione : richiesta non valida.");
@@ -196,14 +196,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getPlayer() == null) {
+			if (client.getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Craft : " + Collection.class.getSimpleName()
-						+ " valida ma l'oggetto " + Player.class.getSimpleName() + " locale è null. Disconnessione.");
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getPlayer().setCollection(collection);
+			client.getUser().setCollection(collection);
 			System.out.println("[GUI] Craft : carta creata con successo.");
 		}
 		case NOT_ENOUGH_DUST -> System.out.println("[GUI] Craft : polvere insufficiente.");
@@ -232,14 +232,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getPlayer() == null) {
+			if (client.getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Disenchant : " + Collection.class.getSimpleName()
-						+ " valida ma l'oggetto " + Player.class.getSimpleName() + " locale è null. Disconnessione.");
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getPlayer().setCollection(collection);
+			client.getUser().setCollection(collection);
 			System.out.println("[GUI] Disenchant : carta disincantata con successo.");
 		}
 		case CARD_NOT_OWNED -> System.out.println("[GUI] Disenchant : carta non posseduta.");
@@ -267,14 +267,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getPlayer() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Shop : Coins validi ma l'oggetto " + Player.class.getSimpleName()
+			if (client.getUser() == null) {
+				logger.fatal("[GUI] ERRORE FATALE : Shop : Coins validi ma l'oggetto " + User.class.getSimpleName()
 						+ " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getPlayer().setCoins(coins);
+			client.getUser().setCoins(coins);
 			System.out.println("[GUI] Shop : shop caricato con successo (" + coins + " monete).");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Shop : richiesta non valida.");
@@ -302,18 +302,18 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getPlayer() == null) {
+			if (client.getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Buy : " + BuyResponse.class.getSimpleName()
-						+ " valida ma l'oggetto " + Player.class.getSimpleName() + " locale è null. Disconnessione.");
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getPlayer().setCoins(data.getCoins());
-			client.getPlayer().setCollection(data.getCollection());
+			client.getUser().setCoins(data.getCoins());
+			client.getUser().setCollection(data.getCollection());
 			System.out.println("[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete).");
 		}
-		case NOT_ENOUGH_COINS -> System.out.println("[GUI] Buy : monete insufficenti.");
+		case NOT_ENOUGH_COINS -> System.out.println("[GUI] Buy : monete insufficienti.");
 		case BAD_REQUEST -> System.out.println("[GUI] Buy : richiesta non valida.");
 		case DB_ERROR -> System.out.println("[GUI] Buy : errore del server/database.");
 		default -> System.out.println("[GUI] Buy : risposta sconosciuta.");
@@ -336,7 +336,7 @@ public class ServerListener implements Runnable {
 			} else {
 				logger.fatal("[GUI] ERRORE FATALE : BackNavigation : " + OperationStatus.BACKNAVIGATION_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + ClientState.class.getSimpleName()
-						+ " valido. Disconnesione.");
+						+ " valido. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}

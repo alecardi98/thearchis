@@ -15,7 +15,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.BackNavigationRequest;
@@ -31,7 +31,7 @@ class BackNavigationControllerTest {
 	@Mock
 	private ClientHandler clientHandler;
 	@Mock
-	private Player mockPlayer;
+	private User mockuser;
 	@Mock
 	private Server mockServer;
 	@InjectMocks
@@ -52,16 +52,16 @@ class BackNavigationControllerTest {
 
 	private void setupAuthenticatedUser() {
 		lenient().when(clientHandler.getClientId()).thenReturn(1);
-		when(clientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("AuthenticatedUser");
+		when(clientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("AuthenticatedUser");
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
 	@Test
-	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per player null")
-	void testHandleBackNavigationNullPlayer() {
+	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per user null")
+	void testHandleBackNavigationNulluser() {
 		when(clientHandler.getClientId()).thenReturn(1);
-		when(clientHandler.getPlayer()).thenReturn(null);
+		when(clientHandler.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
 				new BackNavigationRequest(ClientState.MAIN_MENU));
@@ -81,8 +81,8 @@ class BackNavigationControllerTest {
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente non autenticato")
 	void testHandleBackNavigationUserNotAuthenticated() {
 		when(clientHandler.getClientId()).thenReturn(1);
-		when(clientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(clientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,

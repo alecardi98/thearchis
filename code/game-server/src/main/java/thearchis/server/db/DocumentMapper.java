@@ -12,7 +12,7 @@ import org.bson.Document;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.user.Collection;
 import thearchis.common.game.user.Deck;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 
 public class DocumentMapper {
 
@@ -21,28 +21,28 @@ public class DocumentMapper {
 	public DocumentMapper() {
 	}
 
-	public Player parsePlayerFromDocument(Document userDoc) {
+	public User parseUserFromDocument(Document userDoc) {
 		try {
 			String nickname = userDoc.getString("nickname");
 			if (nickname == null || nickname.isBlank()) {
-				logger.error("parsePlayer : Documento corrotto ('nickname' mancante o vuoto).");
+				logger.error("parseuser : Documento corrotto ('nickname' mancante o vuoto).");
 				return null;
 			}
 
 			Document collectionDoc = userDoc.get("collection", Document.class);
 			if (collectionDoc == null) {
-				logger.error("Utente {} : parsePlayer : Documento corrotto ('collection' mancante).", nickname);
+				logger.error("Utente {} : parseuser : Documento corrotto ('collection' mancante).", nickname);
 				return null;
 			}
 			Collection collection = parseCollectionFromDocument(collectionDoc);
 			if (collection == null) {
-				logger.error("Utente {} : parsePlayer : Sotto-documento 'collection' corrotto.", nickname);
+				logger.error("Utente {} : parseuser : Sotto-documento 'collection' corrotto.", nickname);
 				return null;
 			}
 
 			List<Document> decksDocList = userDoc.getList("decks", Document.class);
 			if (decksDocList == null) {
-				logger.error("Utente {} : parsePlayer : Documento corrotto ('decks' mancante).", nickname);
+				logger.error("Utente {} : parseuser : Documento corrotto ('decks' mancante).", nickname);
 				return null;
 			}
 			List<Deck> decks = parseDecksFromDocumentList(decksDocList);
@@ -51,11 +51,11 @@ public class DocumentMapper {
 			int wins = userDoc.getInteger("wins", 0);
 			int losses = userDoc.getInteger("losses", 0);
 
-			Player result = new Player(nickname, coins, collection, decks, wins, losses);
+			User result = new User(nickname, coins, collection, decks, wins, losses);
 			return result;
 
 		} catch (ClassCastException | IllegalArgumentException e) {
-			logger.error("parsePlayer : Errore di parsing/tipo nel documento utente ({}).", e.getMessage());
+			logger.error("parseuser : Errore di parsing/tipo nel documento utente ({}).", e.getMessage());
 			return null;
 		}
 	}

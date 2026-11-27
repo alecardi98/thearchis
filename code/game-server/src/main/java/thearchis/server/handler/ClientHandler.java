@@ -9,7 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.Player;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 
 public class ClientHandler implements Runnable {
@@ -22,7 +22,7 @@ public class ClientHandler implements Runnable {
 
 	private final int clientId;
 	private ClientState clientState;
-	private Player player;
+	private User user;
 
 	public ClientHandler(Socket socket, int clientId) {
 		if (socket == null) {
@@ -100,16 +100,16 @@ public class ClientHandler implements Runnable {
 		return clientId;
 	}
 
-	public Player getPlayer() {
-		return player;
+	public User getUser() {
+		return user;
 	}
 
-	public void setPlayer(Player player) {
-		if (player == null) {
-			logger.error("Client #{} : setPlayer : Non può settare player null.", clientId);
+	public void setUser(User user) {
+		if (user == null) {
+			logger.error("Client #{} : setuser : Non può settare user null.", clientId);
 			return;
 		} else {
-			this.player = player;
+			this.user = user;
 		}
 	}
 

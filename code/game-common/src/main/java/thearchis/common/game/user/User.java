@@ -3,7 +3,7 @@ package thearchis.common.game.user;
 import java.io.Serializable;
 import java.util.List;
 
-public class Player implements Serializable {
+public class User implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
@@ -14,7 +14,7 @@ public class Player implements Serializable {
 	private int wins;
 	private int losses;
 
-	public Player(String nickname, int coins, Collection collection, List<Deck> decks, int wins, int losses) {
+	public User(String nickname, int coins, Collection collection, List<Deck> decks, int wins, int losses) {
 		if (nickname == null || nickname.isBlank()) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : nickname non può essere null o vuoto.");
