@@ -22,10 +22,10 @@ public class BackNavigationController {
 
 	public void handleBackNavigationRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta richiesta di navigazione.", clientId);
+		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (user null).",
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType() + " rifiutata (user null).",
 					clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
@@ -35,18 +35,16 @@ public class BackNavigationController {
 		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn(
-					"Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (utente {} non autenticato).",
-					clientId, nickname);
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType()
+					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
 		}
 
 		if (!(msg.getData() instanceof BackNavigationRequest)) {
-			logger.warn(
-					"Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (payload non di tipo "
-							+ BackNavigationRequest.class.getSimpleName() + ").",
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType()
+					+ " rifiutata (payload non di tipo " + BackNavigationRequest.class.getSimpleName() + ").",
 					clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));

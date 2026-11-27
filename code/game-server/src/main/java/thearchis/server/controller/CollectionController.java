@@ -28,11 +28,10 @@ public class CollectionController {
 
 	public void handleCollectionRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleCollectionRequest : Ricevuta richiesta di collezione.", clientId);
+		logger.info("Client #{} : handleCollectionRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleCollectionRequest: Richiesta collezione rifiutata (user null).",
-					clientId);
+			logger.warn("Client #{} : handleCollectionRequest: " + msg.getType() + " rifiutata (user null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
@@ -41,16 +40,15 @@ public class CollectionController {
 		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn(
-					"Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (utente {} non autenticato).",
-					clientId, nickname);
+			logger.warn("Client #{} : handleCollectionRequest : " + msg.getType()
+					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
 		}
 
 		if (!(msg.getData() instanceof CollectionRequest)) {
-			logger.warn("Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (payload non di tipo "
+			logger.warn("Client #{} : handleCollectionRequest : " + msg.getType() + " rifiutata (payload non di tipo "
 					+ CollectionRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
@@ -61,7 +59,7 @@ public class CollectionController {
 		int collectionRequest = collectionData.getCardId();
 
 		if (collectionRequest != 0) {
-			logger.warn("Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (payload non valido).",
+			logger.warn("Client #{} : handleCollectionRequest : " + msg.getType() + " rifiutata (payload non valido).",
 					clientId);
 
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -78,15 +76,16 @@ public class CollectionController {
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
-		logger.info("Client #{} : handleCollectionRequest : Esito collezione inviato (status {}).", clientId, status);
+		logger.info("Client #{} : handleCollectionRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
+				status);
 	}
 
 	public void handleCraftRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleCraftRequest : Ricevuta richiesta di craft.", clientId);
+		logger.info("Client #{} : handleCraftRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata (user null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
@@ -95,7 +94,8 @@ public class CollectionController {
 		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (utente {} non autenticato).",
+			logger.warn(
+					"Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata (utente {} non autenticato).",
 					clientId, nickname);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
@@ -103,7 +103,7 @@ public class CollectionController {
 		}
 
 		if (!(msg.getData() instanceof CollectionRequest)) {
-			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (payload non di tipo "
+			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata (payload non di tipo "
 					+ CollectionRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
@@ -115,7 +115,7 @@ public class CollectionController {
 
 		Card card = MasterSet.getInstance().getCardById(cardId);
 		if (card == null) {
-			logger.warn("Client #{} : handleCraftRequest : Richiesta craft fallita (carta #{} non trovata nel "
+			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " fallita (carta #{} non trovata nel "
 					+ MasterSet.class.getSimpleName() + ").", clientId, cardId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
@@ -123,8 +123,8 @@ public class CollectionController {
 		}
 
 		if (card.isConstrained()) {
-			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (carta #{} vincolata).", clientId,
-					cardId);
+			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata (carta #{} vincolata).",
+					clientId, cardId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
@@ -140,17 +140,17 @@ public class CollectionController {
 		clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 
 		OperationStatus status = result.getStatus();
-		logger.info("Client #{} : handleCraftRequest : Esito craft per carta #{} inviato (status {}).", clientId,
-				cardId, status);
+		logger.info("Client #{} : handleCraftRequest : Esito " + msg.getType() + " per carta #{} inviato (status {}).",
+				clientId, cardId, status);
 	}
 
 	public void handleDisenchantRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleDisenchantRequest : Ricevuta richiesta di disenchant.", clientId);
+		logger.info("Client #{} : handleDisenchantRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
 			logger.warn(
-					"Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (utente non autenticato).",
+					"Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata (utente non autenticato).",
 					clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
@@ -160,16 +160,15 @@ public class CollectionController {
 		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn(
-					"Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (utente {} non autenticato).",
-					clientId, nickname);
+			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType()
+					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
 
 		if (!(msg.getData() instanceof CollectionRequest)) {
-			logger.warn("Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (payload non di tipo "
+			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata (payload non di tipo "
 					+ CollectionRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
@@ -181,17 +180,16 @@ public class CollectionController {
 
 		Card card = MasterSet.getInstance().getCardById(cardId);
 		if (card == null) {
-			logger.warn(
-					"Client #{} : handleDisenchantRequest : Richiesta disenchant fallita (carta #{} non trovata nel "
-							+ MasterSet.class.getSimpleName() + ").",
-					clientId, cardId);
+			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType()
+					+ " fallita (carta #{} non trovata nel " + MasterSet.class.getSimpleName() + ").", clientId,
+					cardId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
 
 		if (card.isConstrained()) {
-			logger.warn("Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (carta #{} vincolata).",
+			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata (carta #{} vincolata).",
 					clientId, cardId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
@@ -208,7 +206,8 @@ public class CollectionController {
 		clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 
 		OperationStatus status = result.getStatus();
-		logger.info("Client #{} : handleDisenchantRequest : Esito disenchant per carta #{} inviato (status {}).",
+		logger.info(
+				"Client #{} : handleDisenchantRequest : Esito " + msg.getType() + " per carta #{} inviato (status {}).",
 				clientId, cardId, status);
 	}
 

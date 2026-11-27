@@ -39,10 +39,10 @@ public class ShopController {
 
 	public void handleShopRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleShopRequest : Ricevuta richiesta di shop.", clientId);
+		logger.info("Client #{} : handleShopRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleShopRequest: Richiesta shop rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleShopRequest: " + msg.getType() + " rifiutata (user null).", clientId);
 			OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
 			return;
@@ -51,7 +51,7 @@ public class ShopController {
 		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn("Client #{} : handleShopRequest : Richiesta shop rifiutata (utente {} non autenticato).",
+			logger.warn("Client #{} : handleShopRequest : " + msg.getType() + " rifiutata (utente {} non autenticato).",
 					clientId, nickname);
 			OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
@@ -59,7 +59,7 @@ public class ShopController {
 		}
 
 		if (!(msg.getData() instanceof ShopRequest)) {
-			logger.warn("Client #{} : handleShopRequest : Richiesta shop rifiutata (payload non di tipo "
+			logger.warn("Client #{} : handleShopRequest : " + msg.getType() + " rifiutata (payload non di tipo "
 					+ ShopRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
@@ -75,16 +75,17 @@ public class ShopController {
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
-		logger.info("Client #{} : handleShopRequest : Esito shop inviato (status {}).", clientId, status);
+		logger.info("Client #{} : handleShopRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
+				status);
 
 	}
 
 	public void handleBuyRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleBuyRequest : Ricevuta richiesta di buy.", clientId);
+		logger.info("Client #{} : handleBuyRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleBuyRequest: Richiesta buy rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleBuyRequest: " + msg.getType() + " rifiutata (user null).", clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
 			return;
@@ -93,7 +94,7 @@ public class ShopController {
 		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (utente {} non autenticato).",
+			logger.warn("Client #{} : handleBuyRequest : " + msg.getType() + " rifiutata (utente {} non autenticato).",
 					clientId, nickname);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
@@ -101,7 +102,7 @@ public class ShopController {
 		}
 
 		if (!(msg.getData() instanceof ShopRequest)) {
-			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (payload non di tipo "
+			logger.warn("Client #{} : handleBuyRequest : " + msg.getType() + " rifiutata (payload non di tipo "
 					+ ShopRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
@@ -111,7 +112,7 @@ public class ShopController {
 		ShopRequest shopRequest = (ShopRequest) msg.getData();
 		CardSet set = shopRequest.getSet();
 		if (!shopRequest.validSetToBuy(set)) {
-			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (set richiesto non valido).",
+			logger.warn("Client #{} : handleBuyRequest : " + msg.getType() + " rifiutata (set richiesto non valido).",
 					clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
@@ -121,9 +122,8 @@ public class ShopController {
 		ShopCatalog catalog = ShopCatalog.getInstance();
 		Pack pack = catalog.getPackBySet(set);
 		if (pack == null) {
-			logger.warn(
-					"Client #{} : handleBuyRequest : Richiesta buy rifiutata (pacchetto non trovato per il set {}).",
-					clientId, set);
+			logger.warn("Client #{} : handleBuyRequest : " + msg.getType()
+					+ " rifiutata (pacchetto non trovato per il set {}).", clientId, set);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
 			return;
@@ -141,7 +141,8 @@ public class ShopController {
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
-		logger.info("Client #{} : handleBuyRequest : Esito buy inviato (status {}).", clientId, status);
+		logger.info("Client #{} : handleBuyRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
+				status);
 	}
 
 	private List<Card> generatePack(int clientId, Pack pack) {
