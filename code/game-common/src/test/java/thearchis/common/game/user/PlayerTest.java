@@ -3,10 +3,6 @@ package thearchis.common.game.user;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.Deck;
-import thearchis.common.game.user.Player;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

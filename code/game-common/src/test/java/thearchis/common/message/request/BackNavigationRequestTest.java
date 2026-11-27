@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.message.request.BackNavigationRequest;
 
 class BackNavigationRequestTest {
 

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.card.CardSet;
-import thearchis.common.message.request.ShopRequest;
 
 class ShopRequestTest {
 

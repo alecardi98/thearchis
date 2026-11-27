@@ -4,7 +4,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.user.Deck;
 
 import java.util.HashMap;
 import java.util.Map;

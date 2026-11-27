@@ -3,8 +3,6 @@ package thearchis.common.message.request;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import thearchis.common.message.request.AuthenticationRequest;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class AuthenticationRequestTest {
