@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class Server implements Runnable {
 
-	private static final Logger logger = LogManager.getLogger("[Server]");
+	private static final Logger logger = LogManager.getLogger("[" + Server.class.getSimpleName() + "]");
 	private static Server instance;
 	private final int port = 443;
 	private ServerSocket serverSocket;

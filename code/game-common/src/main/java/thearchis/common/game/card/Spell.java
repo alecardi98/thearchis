@@ -11,8 +11,8 @@ public class Spell extends Card {
 		super(id, name, manaCost, type, rarity, hero, description, constrained);
 
 		if (type != CardType.SPELL) {
-			throw new IllegalArgumentException(
-					"Card : type atteso " + CardType.SPELL + " per un'istanza di " + this.getClass() + ".");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : type atteso " + CardType.SPELL
+					+ " per un'istanza di " + this.getClass().getSimpleName() + ".");
 		}
 	}
 

@@ -20,7 +20,7 @@ import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Player;
 
 public class Client {
-	private static final Logger logger = LogManager.getLogger("[Client]");
+	private static final Logger logger = LogManager.getLogger("[" + Client.class.getSimpleName() + "]");
 	private ObjectOutputStream out;
 	private ObjectInputStream in;
 	private Socket socket;
@@ -43,18 +43,17 @@ public class Client {
 	private void serverConnection() {
 		try {
 			socket = new Socket(HOST, PORT);
-			logger.info("serverConnection : Client connesso al server.");
+			logger.info("serverConnection : " + this.getClass().getSimpleName() + " connesso al server.");
 
 			out = new ObjectOutputStream(socket.getOutputStream());
 			out.flush();
 			in = new ObjectInputStream(socket.getInputStream());
 
 			serverListener = new ServerListener(in, this);
-			new Thread(serverListener, "ServerListener-Thread").start();
+			new Thread(serverListener, ServerListener.class.getSimpleName() + "-Thread").start();
 		} catch (IOException e) {
 			logger.error("serverConnection : Impossibile connettersi al server, chiusura risorse ({}).",
 					e.getMessage());
-			// Chiusura di sicurezza se il socket si era aperto ma gli stream sono falliti
 			if (socket != null && !socket.isClosed()) {
 				try {
 					socket.close();
@@ -84,7 +83,8 @@ public class Client {
 			if (socket != null && !socket.isClosed())
 				socket.close();
 
-			logger.info("serverDisconnection : Client disconnesso dal server con successo.");
+			logger.info("serverDisconnection : " + this.getClass().getSimpleName()
+					+ " disconnesso dal server con successo.");
 		} catch (IOException e) {
 			logger.error("serverDisconnection : Errore durante la chiusura delle risorse di rete ({}).",
 					e.getMessage());
@@ -93,7 +93,7 @@ public class Client {
 
 	public synchronized void sendMessage(Object msg) {
 		if (msg == null) {
-			logger.warn("sendMessage : Impossibile inviare il messaggio (messaggio null).");
+			logger.warn("sendMessage : Impossibile inviare il messaggio (" + Message.class.getSimpleName() + " null).");
 			return;
 		}
 
@@ -178,7 +178,8 @@ public class Client {
 
 	public synchronized void sendBuyRequest(CardSet set) {
 		if (set == CardSet.BASE_SET || set == null) {
-			logger.error("sendBuyRequest : Errore nell'invio della richiesta di buy (set null o BASE_SET).");
+			logger.error(
+					"sendBuyRequest : Errore nell'invio della richiesta di buy (set null o " + CardSet.BASE_SET + ").");
 			return;
 		}
 		ShopRequest shopData = new ShopRequest(set);

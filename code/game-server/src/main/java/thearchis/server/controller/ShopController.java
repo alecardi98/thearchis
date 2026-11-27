@@ -29,7 +29,7 @@ import thearchis.server.handler.Server;
 
 public class ShopController {
 
-	private static final Logger logger = LogManager.getLogger("[ShopController]");
+	private static final Logger logger = LogManager.getLogger("[" + ShopController.class.getSimpleName() + "]");
 
 	private final ShopRepository shopRepository;
 
@@ -111,7 +111,7 @@ public class ShopController {
 		ShopRequest shopRequest = (ShopRequest) msg.getData();
 		CardSet set = shopRequest.getSet();
 		if (!shopRequest.validSetToBuy(set)) {
-			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (Set richiesto non valido).",
+			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (set richiesto non valido).",
 					clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
@@ -122,7 +122,7 @@ public class ShopController {
 		Pack pack = catalog.getPackBySet(set);
 		if (pack == null) {
 			logger.warn(
-					"Client #{} : handleBuyRequest : Richiesta buy rifiutata (Pacchetto non trovato per il set {}).",
+					"Client #{} : handleBuyRequest : Richiesta buy rifiutata (pacchetto non trovato per il set {}).",
 					clientId, set);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));

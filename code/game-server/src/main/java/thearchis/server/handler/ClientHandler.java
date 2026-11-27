@@ -14,7 +14,7 @@ import thearchis.common.message.Message;
 
 public class ClientHandler implements Runnable {
 
-	private static final Logger logger = LogManager.getLogger("[ClientHandler]");
+	private static final Logger logger = LogManager.getLogger("[" + ClientHandler.class.getSimpleName() + "]");
 
 	private final Socket socket;
 	private ObjectOutputStream out;
@@ -26,7 +26,7 @@ public class ClientHandler implements Runnable {
 
 	public ClientHandler(Socket socket, int clientId) {
 		if (socket == null) {
-			throw new IllegalArgumentException("ClientHandler : socket non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : socket non può essere null.");
 		}
 		this.socket = socket;
 
@@ -80,7 +80,7 @@ public class ClientHandler implements Runnable {
 		}
 		if (out == null) {
 			logger.error(
-					"Client #{} : sendMessage : Impossibile inviare messaggio al client (ObjectOutputStream non inizializzato).",
+					"Client #{} : sendMessage : Impossibile inviare messaggio al client (objectOutputStream non inizializzato).",
 					clientId);
 			return;
 		}

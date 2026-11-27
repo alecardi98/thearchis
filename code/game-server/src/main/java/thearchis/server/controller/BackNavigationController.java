@@ -14,7 +14,8 @@ import thearchis.server.handler.Server;
 
 public class BackNavigationController {
 
-	private static final Logger logger = LogManager.getLogger("[BackNavigationController]");
+	private static final Logger logger = LogManager
+			.getLogger("[" + BackNavigationController.class.getSimpleName() + "]");
 
 	public BackNavigationController() {
 	}

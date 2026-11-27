@@ -23,7 +23,7 @@ import thearchis.server.db.ShopRepository;
 
 public class MessageDispatcher {
 
-	private static final Logger logger = LogManager.getLogger("[MessageDispatcher]");
+	private static final Logger logger = LogManager.getLogger("[" + MessageDispatcher.class.getSimpleName() + "]");
 
 	private static MessageDispatcher instance;
 

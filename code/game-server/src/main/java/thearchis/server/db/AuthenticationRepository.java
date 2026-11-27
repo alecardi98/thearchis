@@ -19,7 +19,8 @@ import thearchis.common.message.response.OperationStatus;
 
 public class AuthenticationRepository {
 
-	private static final Logger logger = LogManager.getLogger("[AuthenticationRepository]");
+	private static final Logger logger = LogManager
+			.getLogger("[" + AuthenticationRepository.class.getSimpleName() + "]");
 
 	private final MongoDBManager mongoDBManager;
 	private final DocumentMapper documentMapper;

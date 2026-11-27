@@ -16,7 +16,8 @@ import thearchis.server.handler.Server;
 
 public class AuthenticationController {
 
-	private static final Logger logger = LogManager.getLogger("[AuthenticationController]");
+	private static final Logger logger = LogManager
+			.getLogger("[" + AuthenticationController.class.getSimpleName() + "]");
 
 	private AuthenticationRepository authenticationRepository;
 

@@ -17,7 +17,7 @@ import io.github.cdimascio.dotenv.Dotenv;
 
 public class MongoDBManager {
 
-	private static final Logger logger = LogManager.getLogger("[MongoDBManager]");
+	private static final Logger logger = LogManager.getLogger("[" + MongoDBManager.class.getSimpleName() + "]");
 
 	private static final String DB_NAME = "thearchis_db";
 	private static final String USERS_COLLECTION = "users";

@@ -13,7 +13,8 @@ public class ShopRequest implements Serializable {
 	public ShopRequest(CardSet set) {
 		// Costruttore della BUY_REQUEST
 		if (!validSetToBuy(set)) {
-			throw new IllegalArgumentException("ShopRequest : set non può essere BASE_SET o null.");
+			throw new IllegalArgumentException(
+					this.getClass().getPackageName() + " : set non può essere BASE_SET o null.");
 		}
 		this.set = set;
 	}

@@ -15,17 +15,18 @@ public class Pack implements Serializable {
 
 	public Pack(CardSet set, String description, int cost) {
 		if (set == null || set == CardSet.BASE_SET) {
-			throw new IllegalArgumentException("Pack : cardSet non può essere null o BASE_SET.");
+			throw new IllegalArgumentException(
+					this.getClass().getSimpleName() + " : cardSet non può essere null o " + CardSet.BASE_SET + ".");
 		}
 		this.set = set;
 
 		if (description == null) {
-			throw new IllegalArgumentException("Pack : description non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : description non può essere null.");
 		}
 		this.description = description;
 
 		if (cost <= 0) {
-			throw new IllegalArgumentException("Pack : cost non può essere <= 0.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cost non può essere <= 0.");
 		}
 		this.cost = cost;
 	}

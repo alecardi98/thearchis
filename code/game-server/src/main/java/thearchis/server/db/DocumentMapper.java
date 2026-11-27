@@ -16,11 +16,11 @@ import thearchis.common.game.user.Player;
 
 public class DocumentMapper {
 
-	private static final Logger logger = LogManager.getLogger("[DocumentMapper]");
+	private static final Logger logger = LogManager.getLogger("[" + DocumentMapper.class.getSimpleName() + "]");
 
 	public DocumentMapper() {
 	}
-	
+
 	public Player parsePlayerFromDocument(Document userDoc) {
 		try {
 			String nickname = userDoc.getString("nickname");
@@ -108,7 +108,7 @@ public class DocumentMapper {
 			try {
 				String heroStr = deckDoc.getString("hero");
 				if (heroStr == null || heroStr.isBlank()) {
-					logger.warn("parseDeck : Errore HeroName del mazzo non specificato.");
+					logger.warn("parseDeck : Errore " + HeroName.class.getSimpleName() + " del mazzo non specificato.");
 					continue;
 				}
 
@@ -140,7 +140,8 @@ public class DocumentMapper {
 				decks.add(deck);
 
 			} catch (IllegalArgumentException e) {
-				logger.warn("parseDeck : Errore HeroName {} non valido.", deckDoc.getString("hero"));
+				logger.warn("parseDeck : Errore " + HeroName.class.getSimpleName() + " {} non valido.",
+						deckDoc.getString("hero"));
 			} catch (Exception e) {
 				logger.error("parseDeck : Errore imprevisto durante il parsing di un mazzo ({}).", e.getMessage());
 			}

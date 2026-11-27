@@ -26,7 +26,7 @@ import thearchis.common.message.response.OperationStatus;
 
 public class ShopRepository {
 
-	private static final Logger logger = LogManager.getLogger("[ShopRepository]");
+	private static final Logger logger = LogManager.getLogger("[" + ShopRepository.class.getSimpleName() + "]");
 
 	private final MongoDBManager mongoDBManager;
 	private final DocumentMapper documentMapper;

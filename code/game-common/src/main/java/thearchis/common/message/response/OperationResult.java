@@ -11,7 +11,7 @@ public class OperationResult<T> implements Serializable {
 
 	public OperationResult(OperationStatus status, T data) {
 		if (status == null) {
-			throw new IllegalArgumentException("OperationResult : status non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getPackageName() + " : status non può essere null.");
 		}
 
 		this.status = status;

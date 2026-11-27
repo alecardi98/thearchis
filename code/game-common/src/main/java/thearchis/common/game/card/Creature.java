@@ -19,24 +19,26 @@ public class Creature extends Card {
 		super(id, name, manaCost, type, rarity, hero, description, constrained);
 
 		if (type != CardType.CREATURE) {
-			throw new IllegalArgumentException(
-					"Card : type atteso " + CardType.CREATURE + " per un'istanza di " + this.getClass() + ".");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : type atteso " + CardType.CREATURE
+					+ " per un'istanza di " + this.getClass().getSimpleName() + ".");
 		}
 
 		if (subtype == null) {
-			throw new IllegalArgumentException("Card : subtype non può essere null.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : subtype non può essere null.");
 		}
 		this.subtype = subtype;
 
 		summoningSickness = true;
 
 		if (atk < MINIMUM_ATK) {
-			throw new IllegalArgumentException("Card : atk non può essere < " + MINIMUM_ATK + ".");
+			throw new IllegalArgumentException(
+					Card.class.getSimpleName() + " : atk non può essere < " + MINIMUM_ATK + ".");
 		}
 		this.atk = atk;
 
 		if (def < MINIMUM_DEF) {
-			throw new IllegalArgumentException("Card : def non può essere < " + MINIMUM_DEF + ".");
+			throw new IllegalArgumentException(
+					Card.class.getSimpleName() + " : def non può essere < " + MINIMUM_DEF + ".");
 		}
 		this.def = def;
 	}

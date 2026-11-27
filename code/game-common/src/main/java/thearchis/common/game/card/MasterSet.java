@@ -44,8 +44,8 @@ public class MasterSet {
 			cardsBySet.put(set, Collections.unmodifiableList(setCards));
 			totalCards += setCards.size();
 		}
-		logger.info("loadAllSetsFromJson : MasterSet caricato con successo ({} carte totali da {} set).", totalCards,
-				CardSet.values().length);
+		logger.info("loadAllSetsFromJson : " + this.getClass().getSimpleName()
+				+ " caricato con successo ({} carte totali da {} set).", totalCards, CardSet.values().length);
 	}
 
 	private List<Card> loadCardsFromFile(CardSet set, String filePath) {
@@ -93,7 +93,8 @@ public class MasterSet {
 						}
 
 						if (type == null) {
-							throw new IllegalArgumentException("Card : type non può essere null.");
+							throw new IllegalArgumentException(
+									Card.class.getSimpleName() + " : type non può essere null.");
 						}
 
 						Card card = null;

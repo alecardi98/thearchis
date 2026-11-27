@@ -24,43 +24,44 @@ public abstract class Card implements Serializable {
 	public Card(int id, String name, int manaCost, CardType type, CardRarity rarity, HeroName hero, String description,
 			Boolean constrained) {
 		if (id < MINIMUM_ID) {
-			throw new IllegalArgumentException("Card : id non può essere < " + MINIMUM_ID + " (id : " + id + ").");
+			throw new IllegalArgumentException(
+					Card.class.getSimpleName() + " : id non può essere < " + MINIMUM_ID + " (id : " + id + ").");
 		}
 		this.id = id;
 
 		if (name == null || name.isBlank()) {
-			throw new IllegalArgumentException("Card : name non può essere null o vuoto.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : name non può essere null o vuoto.");
 		}
 		this.name = name;
 
 		if (manaCost < MINIMUM_MANA_COST || manaCost > MAXIMUM_MANA_COST) {
-			throw new IllegalArgumentException("Card : manaCost non può essere < " + MINIMUM_MANA_COST + " o > "
-					+ MAXIMUM_MANA_COST + " (manaCost : " + manaCost + ").");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : manaCost non può essere < "
+					+ MINIMUM_MANA_COST + " o > " + MAXIMUM_MANA_COST + " (manaCost : " + manaCost + ").");
 		}
 		this.manaCost = manaCost;
 
 		if (type == null) {
-			throw new IllegalArgumentException("Card : type non può essere null.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : type non può essere null.");
 		}
 		this.type = type;
 
 		if (rarity == null) {
-			throw new IllegalArgumentException("Card : rarity non può essere null.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : rarity non può essere null.");
 		}
 		this.rarity = rarity;
 
 		if (hero == null) {
-			throw new IllegalArgumentException("Card : hero non può essere null.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : hero non può essere null.");
 		}
 		this.hero = hero;
 
 		if (description == null) {
-			throw new IllegalArgumentException("Card : description non può essere null.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : description non può essere null.");
 		}
 		this.description = description;
 
 		if (constrained == null) {
-			throw new IllegalArgumentException("Card : constrained non può essere null.");
+			throw new IllegalArgumentException(Card.class.getSimpleName() + " : constrained non può essere null.");
 		}
 		this.constrained = constrained;
 	}

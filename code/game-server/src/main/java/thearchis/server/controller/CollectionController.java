@@ -18,7 +18,7 @@ import thearchis.server.handler.Server;
 
 public class CollectionController {
 
-	private static final Logger logger = LogManager.getLogger("[CollectionController]");
+	private static final Logger logger = LogManager.getLogger("[" + CollectionController.class.getSimpleName() + "]");
 
 	private CollectionRepository collectionRepository;
 
@@ -115,9 +115,8 @@ public class CollectionController {
 
 		Card card = MasterSet.getInstance().getCardById(cardId);
 		if (card == null) {
-			logger.warn(
-					"Client #{} : handleCraftRequest : Richiesta craft fallita (carta #{} non trovata nel MasterSet).",
-					clientId, cardId);
+			logger.warn("Client #{} : handleCraftRequest : Richiesta craft fallita (carta #{} non trovata nel "
+					+ MasterSet.class.getSimpleName() + ").", clientId, cardId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
@@ -183,7 +182,8 @@ public class CollectionController {
 		Card card = MasterSet.getInstance().getCardById(cardId);
 		if (card == null) {
 			logger.warn(
-					"Client #{} : handleDisenchantRequest : Richiesta disenchant fallita (carta #{} non trovata nel MasterSet).",
+					"Client #{} : handleDisenchantRequest : Richiesta disenchant fallita (carta #{} non trovata nel "
+							+ MasterSet.class.getSimpleName() + ").",
 					clientId, cardId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));

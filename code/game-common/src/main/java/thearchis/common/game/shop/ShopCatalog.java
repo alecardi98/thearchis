@@ -74,7 +74,8 @@ public class ShopCatalog {
 					}
 				}
 
-				logger.info("loadPacksFromJson : ShopCatalog caricato con successo ({} pacchetti).", packsMap.size());
+				logger.info("loadPacksFromJson : " + this.getClass().getSimpleName()
+						+ " caricato con successo ({} pacchetti).", packsMap.size());
 			}
 		} catch (Exception e) {
 			logger.fatal("loadPacksFromJson : Errore critico durante il caricamento dello shop ({}).", e.getMessage(),

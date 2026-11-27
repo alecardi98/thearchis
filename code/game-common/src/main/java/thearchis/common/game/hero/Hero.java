@@ -7,12 +7,12 @@ public class Hero {
 
 	public Hero(HeroName name, HeroPower power) {
 		if (name == null) {
-			throw new IllegalArgumentException("Hero : name non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : name non può essere null.");
 		}
 		this.name = name;
 
 		if (power == null) {
-			throw new IllegalArgumentException("Hero : power non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : power non può essere null.");
 		}
 		this.power = power;
 	}
