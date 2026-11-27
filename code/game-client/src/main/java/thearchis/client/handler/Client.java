@@ -113,8 +113,8 @@ public class Client {
 
 	public synchronized void sendRegisterRequest(String nickname, String password) {
 		if (nickname == null || password == null || nickname.isBlank() || password.isBlank()) {
-			logger.error(
-					"sendRegisterRequest : Errore nell'invio della richiesta di registrazione (credenziali non valide).");
+			logger.error("sendRegisterRequest : Errore nell'invio della " + MessageType.REGISTER_REQUEST
+					+ " (credenziali non valide).");
 			return;
 		}
 		AuthenticationRequest authenticationData = new AuthenticationRequest(nickname, password);
@@ -124,7 +124,8 @@ public class Client {
 
 	public synchronized void sendLoginRequest(String nickname, String password) {
 		if (nickname == null || password == null || nickname.isBlank() || password.isBlank()) {
-			logger.error("sendLoginRequest : Errore nell'invio della richiesta di login (credenziali non valide).");
+			logger.error("sendLoginRequest : Errore nell'invio della " + MessageType.LOGIN_REQUEST
+					+ " (credenziali non valide).");
 			return;
 		}
 		AuthenticationRequest authenticationData = new AuthenticationRequest(nickname, password);
@@ -133,14 +134,24 @@ public class Client {
 	}
 
 	public synchronized void sendCollectionRequest() {
+		if (player == null) {
+			logger.error("sendCollectionRequest : Errore nell'invio della " + MessageType.COLLECTION_REQUEST
+					+ " (player null).");
+			return;
+		}
 		CollectionRequest collectionData = new CollectionRequest();
 		Message msg = new Message(MessageType.COLLECTION_REQUEST, collectionData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendCraftRequest(int cardId) {
+		if (player == null) {
+			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " (player null).");
+			return;
+		}
 		if (cardId <= 0) {
-			logger.error("sendCraftRequest : Errore nell'invio della richiesta di craft (cardId non valido).");
+			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST
+					+ " (cardId non valido).");
 			return;
 		}
 		CollectionRequest collectionData = new CollectionRequest(cardId);
@@ -149,9 +160,14 @@ public class Client {
 	}
 
 	public synchronized void sendDisenchantRequest(int cardId) {
+		if (player == null) {
+			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST
+					+ " (player null).");
+			return;
+		}
 		if (cardId <= 0) {
-			logger.error(
-					"sendDisenchantRequest : Errore nell'invio della richiesta di disenchant (cardId non valido).");
+			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST
+					+ " (cardId non valido).");
 			return;
 		}
 		CollectionRequest collectionData = new CollectionRequest(cardId);
@@ -160,9 +176,14 @@ public class Client {
 	}
 
 	public synchronized void sendBackNavigationRequest(ClientState destination) {
+		if (player == null) {
+			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
+					+ " (player null).");
+			return;
+		}
 		if (destination == null) {
-			logger.error(
-					"sendBackNavigatioRequest : Errore nell'invio della richiesta di backnavigation (destination null).");
+			logger.error("sendBackNavigatioRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
+					+ " (destination null).");
 			return;
 		}
 		BackNavigationRequest backNavigationData = new BackNavigationRequest(destination);
@@ -171,15 +192,23 @@ public class Client {
 	}
 
 	public synchronized void sendShopRequest() {
+		if (player == null) {
+			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " (player null).");
+			return;
+		}
 		ShopRequest shopData = new ShopRequest();
 		Message msg = new Message(MessageType.SHOP_REQUEST, shopData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendBuyRequest(CardSet set) {
+		if (player == null) {
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (player null).");
+			return;
+		}
 		if (set == CardSet.BASE_SET || set == null) {
-			logger.error(
-					"sendBuyRequest : Errore nell'invio della richiesta di buy (set null o " + CardSet.BASE_SET + ").");
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (set null o "
+					+ CardSet.BASE_SET + ").");
 			return;
 		}
 		ShopRequest shopData = new ShopRequest(set);
