@@ -1,14 +1,28 @@
 package thearchis.server.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import thearchis.common.game.card.Card;
+import thearchis.common.game.card.CardRarity;
+import thearchis.common.game.card.CardSet;
+import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.shop.Pack;
+import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
-import thearchis.common.message.ShopRequest;
+import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.response.BuyResponse;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.db.ShopRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -45,8 +59,8 @@ public class ShopController {
 		}
 
 		if (!(msg.getData() instanceof ShopRequest)) {
-			logger.warn("Client #{} : handleShopRequest : Richiesta shop rifiutata (payload non di tipo ShopRequest).",
-					clientId);
+			logger.warn("Client #{} : handleShopRequest : Richiesta shop rifiutata (payload non di tipo "
+					+ ShopRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
 			return;
@@ -66,7 +80,133 @@ public class ShopController {
 	}
 
 	public void handleBuyRequest(ClientHandler clientHandler, Message msg) {
-		// TODO
+		int clientId = clientHandler.getClientId();
+		logger.info("Client #{} : handleBuyRequest : Ricevuta richiesta di buy.", clientId);
+
+		if (clientHandler.getPlayer() == null) {
+			logger.warn("Client #{} : handleBuyRequest: Richiesta buy rifiutata (player null).", clientId);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
+			return;
+		}
+
+		String nickname = clientHandler.getPlayer().getNickname();
+		Server server = Server.getInstance();
+		if (!server.isUserAuthenticated(nickname)) {
+			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (utente {} non autenticato).",
+					clientId, nickname);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
+			return;
+		}
+
+		if (!(msg.getData() instanceof ShopRequest)) {
+			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (payload non di tipo "
+					+ ShopRequest.class.getSimpleName() + ").", clientId);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
+			return;
+		}
+
+		ShopRequest shopRequest = (ShopRequest) msg.getData();
+		CardSet set = shopRequest.getSet();
+		if (!shopRequest.validSetToBuy(set)) {
+			logger.warn("Client #{} : handleBuyRequest : Richiesta buy rifiutata (Set richiesto non valido).",
+					clientId);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
+			return;
+		}
+
+		ShopCatalog catalog = ShopCatalog.getInstance();
+		Pack pack = catalog.getPackBySet(set);
+		if (pack == null) {
+			logger.warn(
+					"Client #{} : handleBuyRequest : Richiesta buy rifiutata (Pacchetto non trovato per il set {}).",
+					clientId, set);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
+			return;
+		}
+
+		int cost = pack.getCost();
+		List<Card> drawnCards = generatePack(clientId, pack);
+
+		OperationResult<BuyResponse> result = shopRepository.buyPack(nickname, cost, drawnCards);
+		OperationStatus status = result.getStatus();
+
+		if (status == OperationStatus.BUY_OK && result.getData() != null) {
+			clientHandler.getPlayer().setCoins(result.getData().getCoins());
+			clientHandler.getPlayer().setCollection(result.getData().getCollection());
+		}
+
+		clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
+		logger.info("Client #{} : handleBuyRequest : Esito buy inviato (status {}).", clientId, status);
+	}
+
+	private List<Card> generatePack(int clientId, Pack pack) {
+		CardSet set = pack.getSet();
+		int cardsPerPack = pack.getCardsPerPack();
+
+		Map<CardRarity, List<Card>> pool = MasterSet.getInstance().getCardsBySet(set).stream()
+				.filter(card -> !card.isConstrained()).collect(Collectors.groupingBy(Card::getRarity));
+
+		Random random = ThreadLocalRandom.current();
+		List<Card> drawnCards = new ArrayList<>(cardsPerPack);
+		boolean hasRareOrHigher = false;
+
+		for (int i = 0; i < cardsPerPack; i++) {
+			CardRarity rarity = rollRarity(random, false);
+			if (rarity != CardRarity.COMMON) {
+				hasRareOrHigher = true;
+			}
+			Card drawn = pickCardFromPool(pool, rarity, set, random);
+			drawnCards.add(drawn);
+		}
+
+		if (!hasRareOrHigher) {
+			CardRarity guaranteedRarity = rollRarity(random, true);
+			Card guaranteedCard = pickCardFromPool(pool, guaranteedRarity, set, random);
+			drawnCards.set(cardsPerPack - 1, guaranteedCard);
+		}
+
+		List<Integer> cardIds = drawnCards.stream().map(Card::getId).toList();
+		logger.info("Client #{} : generatePack : generate carte {} del set {}.", clientId, cardIds, set);
+		return drawnCards;
+	}
+
+	private CardRarity rollRarity(Random random, boolean guaranteedRareOrHigher) {
+		double roll = random.nextDouble() * 100.0;
+		double cumulative = 0.0;
+
+		for (CardRarity rarity : CardRarity.values()) {
+			double chance = guaranteedRareOrHigher ? rarity.getGuaranteedDropChance() : rarity.getStandardDropChance();
+			cumulative += chance;
+			if (roll < cumulative) {
+				return rarity;
+			}
+		}
+
+		CardRarity fallback = guaranteedRareOrHigher ? CardRarity.RARE : CardRarity.COMMON;
+		return fallback;
+	}
+
+	private Card pickCardFromPool(Map<CardRarity, List<Card>> pool, CardRarity targetRarity, CardSet set,
+			Random random) {
+		List<Card> candidates = pool.get(targetRarity);
+
+		if (candidates == null || candidates.isEmpty()) {
+			candidates = pool.get(CardRarity.RARE);
+		}
+		if (candidates == null || candidates.isEmpty()) {
+			candidates = pool.get(CardRarity.COMMON);
+		}
+		if (candidates == null || candidates.isEmpty()) {
+			throw new IllegalStateException("Nessuna carta sbustabile disponibile per il set " + set);
+		}
+
+		Card selected = candidates.get(random.nextInt(candidates.size()));
+		return selected;
 	}
 
 }

@@ -1,4 +1,4 @@
-package thearchis.common.message;
+package thearchis.common.message.response;
 
 import java.io.Serializable;
 

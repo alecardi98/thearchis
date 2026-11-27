@@ -5,11 +5,11 @@ import org.apache.logging.log4j.Logger;
 
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.request.AuthenticationRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Player;
-import thearchis.common.message.AuthenticationRequest;
 import thearchis.server.db.AuthenticationRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -29,9 +29,8 @@ public class AuthenticationController {
 		logger.info("Client #{} : handleRegister : Ricevuta richiesta di registrazione.", clientId);
 
 		if (!(msg.getData() instanceof AuthenticationRequest)) {
-			logger.warn(
-					"Client #{} : handleRegister : Richiesta registrazione rifiutata (payload non di tipo AuthenticationRequest).",
-					clientId);
+			logger.warn("Client #{} : handleRegister : Richiesta registrazione rifiutata (payload non di tipo "
+					+ AuthenticationRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Void> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.REGISTER_RESPONSE, result));
 			return;
@@ -61,9 +60,8 @@ public class AuthenticationController {
 		logger.info("Client #{} : handleLogin : Ricevuta richiesta di login.", clientId);
 
 		if (!(msg.getData() instanceof AuthenticationRequest)) {
-			logger.warn(
-					"Client #{} : handleLogin : Richiesta login rifiutata (payload non di tipo AuthenticationRequest).",
-					clientId);
+			logger.warn("Client #{} : handleLogin : Richiesta login rifiutata (payload non di tipo "
+					+ AuthenticationRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Player> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.LOGIN_RESPONSE, result));
 			return;

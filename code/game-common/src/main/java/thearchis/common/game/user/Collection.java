@@ -46,6 +46,10 @@ public class Collection implements Serializable {
 		return cards.getOrDefault(cardId, 0);
 	}
 
+	public Map<Integer, Integer> getCards() {
+		return cards;
+	}
+
 	public int getDust() {
 		return dust;
 	}

@@ -10,8 +10,9 @@ import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
 import thearchis.common.game.user.Player;
 import thearchis.common.message.Message;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.response.BuyResponse;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 public class ServerListener implements Runnable {
 
@@ -89,7 +90,7 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleRegisterResponse(Message msg) {
-		OperationResult<Void> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -107,7 +108,7 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleLoginResponse(Message msg) {
-		OperationResult<Player> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -136,7 +137,7 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleCollectionResponse(Message msg) {
-		OperationResult<Collection> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -170,7 +171,7 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleCraftResponse(Message msg) {
-		OperationResult<Player> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -180,15 +181,22 @@ public class ServerListener implements Runnable {
 
 		switch (status) {
 		case CRAFT_OK -> {
-			if (result.getData() instanceof Player player) {
-				System.out.println("[GUI] Craft : carta creata con successo.");
-				client.setPlayer(player);
-			} else {
+			if (!(result.getData() instanceof Collection collection)) {
 				logger.fatal(
-						"[GUI] ERRORE FATALE : Craft : Craft OK ma il payload ricevuto non contiene un oggetto Player valido. Disconnessione.");
+						"[GUI] ERRORE FATALE : Craft : Craft OK ma il payload ricevuto non contiene una Collection valida. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
+
+			if (client.getPlayer() == null) {
+				logger.fatal(
+						"[GUI] ERRORE FATALE : Craft : Collection valida ma l'oggetto Player locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			client.getPlayer().setCollection(collection);
+			System.out.println("[GUI] Craft : carta creata con successo.");
 		}
 		case NOT_ENOUGH_DUST -> System.out.println("[GUI] Craft : polvere insufficiente.");
 		case BAD_REQUEST -> System.out.println("[GUI] Craft : richiesta non valida.");
@@ -198,7 +206,7 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleDisenchantResponse(Message msg) {
-		OperationResult<Player> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -208,15 +216,22 @@ public class ServerListener implements Runnable {
 
 		switch (status) {
 		case DISENCHANT_OK -> {
-			if (result.getData() instanceof Player player) {
-				System.out.println("[GUI] Disenchant : carta disincantata con successo.");
-				client.setPlayer(player);
-			} else {
+			if (!(result.getData() instanceof Collection collection)) {
 				logger.fatal(
-						"[GUI] ERRORE FATALE : Disenchant : Disenchant OK ma il payload ricevuto non contiene un oggetto Player valido. Disconnessione.");
+						"[GUI] ERRORE FATALE : Disenchant : Disenchant OK ma il payload ricevuto non contiene una Collection valida. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
+
+			if (client.getPlayer() == null) {
+				logger.fatal(
+						"[GUI] ERRORE FATALE : Disenchant : Collection valida ma l'oggetto Player locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			client.getPlayer().setCollection(collection);
+			System.out.println("[GUI] Disenchant : carta disincantata con successo.");
 		}
 		case CARD_NOT_OWNED -> System.out.println("[GUI] Disenchant : carta non posseduta.");
 		case BAD_REQUEST -> System.out.println("[GUI] Disenchant : richiesta non valida.");
@@ -226,7 +241,7 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleShopResponse(Message msg) {
-		OperationResult<Integer> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -236,14 +251,22 @@ public class ServerListener implements Runnable {
 
 		switch (status) {
 		case SHOP_OK -> {
-			if (result.getData() != null && result.getData() >= 0) {
-				System.out.println("[GUI] Shop : shop caricato con successo (" + result.getData() + " monete).");
-			} else {
+			if (!(result.getData() instanceof Integer coins) || coins < 0) {
 				logger.fatal(
-						"[GUI] ERRORE FATALE : Shop : Shop OK ma il payload ricevuto non contiene un valore coins valido. Disconnesione.");
+						"[GUI] ERRORE FATALE : Shop : Shop OK ma il payload ricevuto non contiene un valore coins valido. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
+
+			if (client.getPlayer() == null) {
+				logger.fatal(
+						"[GUI] ERRORE FATALE : Shop : Coins validi ma l'oggetto Player locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			client.getPlayer().setCoins(coins);
+			System.out.println("[GUI] Shop : shop caricato con successo (" + coins + " monete).");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Shop : richiesta non valida.");
 		case DB_ERROR -> System.out.println("[GUI] Shop : errore del server/database.");
@@ -252,11 +275,43 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleBuyResponse(Message msg) {
-		// TODO Auto-generated method stub
+		OperationResult<?> result = extractAndValidateResult(msg);
+		if (result == null) {
+			return;
+		}
+		OperationStatus status = result.getStatus();
+
+		logger.info("handleBuyResponse : Esito BUY_REQUEST -> {}.", status);
+
+		switch (status) {
+		case BUY_OK -> {
+			if (!(result.getData() instanceof BuyResponse data) || data.getCoins() < 0 || data.getCollection() == null
+					|| data.getCards() == null) {
+				logger.fatal("[GUI] ERRORE FATALE : Buy : Buy OK ma il payload ricevuto non è valido. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			if (client.getPlayer() == null) {
+				logger.fatal(
+						"[GUI] ERRORE FATALE : Buy : BuyResponse valida ma l'oggetto Player locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			client.getPlayer().setCoins(data.getCoins());
+			client.getPlayer().setCollection(data.getCollection());
+			System.out.println("[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete).");
+		}
+		case NOT_ENOUGH_COINS -> System.out.println("[GUI] Buy : monete insufficenti.");
+		case BAD_REQUEST -> System.out.println("[GUI] Buy : richiesta non valida.");
+		case DB_ERROR -> System.out.println("[GUI] Buy : errore del server/database.");
+		default -> System.out.println("[GUI] Buy : risposta sconosciuta.");
+		}
 	}
 
 	private void handleBackNavigationResponse(Message msg) {
-		OperationResult<ClientState> result = extractAndValidateResult(msg);
+		OperationResult<?> result = extractAndValidateResult(msg);
 		if (result == null) {
 			return;
 		}
@@ -283,16 +338,15 @@ public class ServerListener implements Runnable {
 	/*
 	 * Helper per il controllo della correttezza dei messaggi del Server
 	 */
-	@SuppressWarnings("unchecked")
-	private <T> OperationResult<T> extractAndValidateResult(Message msg) {
+	private OperationResult<?> extractAndValidateResult(Message msg) {
 		if (msg.getData() == null) {
 			logger.warn("extractAndValidateResult : Message con payload null ricevuto dal server, non processato.");
 			return null;
 		}
 
 		if (!(msg.getData() instanceof OperationResult<?> result)) {
-			logger.warn(
-					"extractAndValidateResult : Message con payload non di tipo OperationResult<> ricevuto dal server, non processato.");
+			logger.warn("extractAndValidateResult : Message con payload non di tipo "
+					+ OperationResult.class.getSimpleName() + " ricevuto dal server, non processato.");
 			return null;
 		}
 
@@ -302,7 +356,7 @@ public class ServerListener implements Runnable {
 			return null;
 		}
 
-		return (OperationResult<T>) result;
+		return result;
 	}
 
 }

@@ -15,8 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.user.Collection;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;

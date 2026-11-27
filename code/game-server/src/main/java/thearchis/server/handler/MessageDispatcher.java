@@ -6,8 +6,8 @@ import org.apache.logging.log4j.Logger;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.controller.AuthenticationController;
 import thearchis.server.controller.CollectionController;
 import thearchis.server.controller.DeckBuilderController;
@@ -67,7 +67,9 @@ public class MessageDispatcher {
 		ClientState currentClientState = clientHandler.getClientState();
 
 		if (!(msg.getType() instanceof MessageType type)) {
-			logger.warn("Client #{} : dispatch : Messaggio non di tipo MessageType ricevuto.", clientId);
+			logger.warn(
+					"Client #{} : dispatch : Messaggio non di tipo " + MessageType.class.getSimpleName() + "ricevuto.",
+					clientId);
 			sendBadRequestResponse(clientHandler, null);
 			return;
 		}

@@ -11,13 +11,13 @@ import org.apache.logging.log4j.Logger;
 
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.ShopRequest;
-import thearchis.common.message.BackNavigationRequest;
+import thearchis.common.message.request.AuthenticationRequest;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.ShopRequest;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Player;
-import thearchis.common.message.AuthenticationRequest;
-import thearchis.common.message.CollectionRequest;
 
 public class Client {
 	private static final Logger logger = LogManager.getLogger("[Client]");

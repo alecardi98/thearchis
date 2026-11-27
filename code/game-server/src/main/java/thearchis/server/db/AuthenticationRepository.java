@@ -14,8 +14,8 @@ import com.mongodb.client.model.Filters;
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.user.Player;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 public class AuthenticationRepository {
 

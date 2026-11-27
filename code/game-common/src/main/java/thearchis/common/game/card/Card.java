@@ -80,6 +80,10 @@ public abstract class Card implements Serializable {
 		return id;
 	}
 
+	public CardRarity getRarity() {
+		return rarity;
+	}
+
 	public boolean isConstrained() {
 		return constrained;
 	}

@@ -7,11 +7,11 @@ import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
-import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.db.CollectionRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -50,9 +50,8 @@ public class CollectionController {
 		}
 
 		if (!(msg.getData() instanceof CollectionRequest)) {
-			logger.warn(
-					"Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (payload non di tipo CollectionRequest).",
-					clientId);
+			logger.warn("Client #{} : handleCollectionRequest : Richiesta collezione rifiutata (payload non di tipo "
+					+ CollectionRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
@@ -104,9 +103,8 @@ public class CollectionController {
 		}
 
 		if (!(msg.getData() instanceof CollectionRequest)) {
-			logger.warn(
-					"Client #{} : handleCraftRequest : Richiesta craft rifiutata (payload non di tipo CollectionRequest).",
-					clientId);
+			logger.warn("Client #{} : handleCraftRequest : Richiesta craft rifiutata (payload non di tipo "
+					+ CollectionRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
@@ -172,9 +170,8 @@ public class CollectionController {
 		}
 
 		if (!(msg.getData() instanceof CollectionRequest)) {
-			logger.warn(
-					"Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (payload non di tipo CollectionRequest).",
-					clientId);
+			logger.warn("Client #{} : handleDisenchantRequest : Richiesta disenchant rifiutata (payload non di tipo "
+					+ CollectionRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;

@@ -4,11 +4,11 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.message.BackNavigationRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
 
@@ -44,7 +44,8 @@ public class BackNavigationController {
 
 		if (!(msg.getData() instanceof BackNavigationRequest)) {
 			logger.warn(
-					"Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (payload non di tipo BackNavigationRequest).",
+					"Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (payload non di tipo "
+							+ BackNavigationRequest.class.getSimpleName() + ").",
 					clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));

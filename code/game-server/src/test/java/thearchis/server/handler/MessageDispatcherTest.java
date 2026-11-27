@@ -11,15 +11,16 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.message.AuthenticationRequest;
-import thearchis.common.message.BackNavigationRequest;
-import thearchis.common.message.CollectionRequest;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
-import thearchis.common.message.ShopRequest;
+import thearchis.common.message.request.AuthenticationRequest;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.controller.AuthenticationController;
 import thearchis.server.controller.BackNavigationController;
 import thearchis.server.controller.CollectionController;
@@ -211,6 +212,24 @@ class MessageDispatcherTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta BUY_REQUEST per utente non IN_SHOP")
+	void testDispatchInvalidBuyRequest() {
+		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+
+		Message buyMsg = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
+		messageDispatcher.dispatch(mockClientHandler, buyMsg);
+
+		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler, times(1)).sendMessage(messageCaptor.capture());
+
+		Message response = messageCaptor.getValue();
+		assertEquals(MessageType.BUY_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+	}
+
+	@Test
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente in stato non valido")
 	void testDispatchInvalidBackNavigationRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
@@ -306,6 +325,19 @@ class MessageDispatcherTest {
 
 		ShopController shopController = mockedShopController.constructed().get(0);
 		verify(shopController).handleShopRequest(mockClientHandler, validShopMsg);
+	}
+
+	@Test
+	@DisplayName("Inoltra BUY_REQUEST a ShopController")
+	void testDispatchValidBuyRequest() {
+		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_SHOP);
+
+		Message validBuyMsg = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
+
+		messageDispatcher.dispatch(mockClientHandler, validBuyMsg);
+
+		ShopController shopController = mockedShopController.constructed().get(0);
+		verify(shopController).handleBuyRequest(mockClientHandler, validBuyMsg);
 	}
 
 	@Test

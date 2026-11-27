@@ -1,4 +1,4 @@
-package thearchis.common.message;
+package thearchis.common.message.request;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.card.CardSet;
+import thearchis.common.message.request.ShopRequest;
 
 class ShopRequestTest {
 

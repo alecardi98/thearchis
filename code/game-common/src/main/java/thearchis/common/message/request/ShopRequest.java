@@ -1,4 +1,4 @@
-package thearchis.common.message;
+package thearchis.common.message.request;
 
 import java.io.Serializable;
 
@@ -11,16 +11,26 @@ public class ShopRequest implements Serializable {
 	private CardSet set;
 
 	public ShopRequest(CardSet set) {
-		if (set == CardSet.BASE_SET || set == null) {
+		// Costruttore della BUY_REQUEST
+		if (!validSetToBuy(set)) {
 			throw new IllegalArgumentException("ShopRequest : set non può essere BASE_SET o null.");
 		}
 		this.set = set;
 	}
 
 	public ShopRequest() {
+		// Costruttore della SHOP_REQUEST
 	}
 
 	public CardSet getSet() {
 		return set;
 	}
+
+	public boolean validSetToBuy(CardSet set) {
+		if (set == CardSet.BASE_SET || set == null) {
+			return false;
+		}
+		return true;
+	}
+
 }
