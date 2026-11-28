@@ -8,6 +8,8 @@ public class CollectionRequest implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
+	public static final int COLLECTION_REQUEST_VALUE = 0;
+	
 	private int cardId;
 
 	public CollectionRequest(int cardId) {
@@ -19,7 +21,7 @@ public class CollectionRequest implements Serializable {
 	}
 
 	public CollectionRequest() {
-		this.cardId = 0;
+		this.cardId = COLLECTION_REQUEST_VALUE;
 	}
 
 	/*
@@ -27,5 +29,9 @@ public class CollectionRequest implements Serializable {
 	 */
 	public int getCardId() {
 		return cardId;
+	}
+
+	public static int getCollectionRequestValue() {
+		return COLLECTION_REQUEST_VALUE;
 	}
 }

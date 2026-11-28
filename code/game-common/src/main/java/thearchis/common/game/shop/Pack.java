@@ -31,6 +31,9 @@ public class Pack implements Serializable {
 		this.cost = cost;
 	}
 
+	/*
+	 * Getter & Setter
+	 */
 	public int getCardsPerPack() {
 		return CARDS_PER_PACK;
 	}

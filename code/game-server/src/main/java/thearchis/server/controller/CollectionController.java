@@ -60,7 +60,7 @@ public class CollectionController {
 		CollectionRequest collectionData = (CollectionRequest) msg.getData();
 		int collectionRequest = collectionData.getCardId();
 
-		if (collectionRequest != 0) {
+		if (collectionRequest != CollectionRequest.COLLECTION_REQUEST_VALUE) {
 			logger.warn("Client #{} : handleCollectionRequest : " + msg.getType() + " rifiutata (payload non valido).",
 					clientId);
 
