@@ -13,7 +13,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
-import thearchis.common.game.card.CardType;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;

@@ -15,12 +15,12 @@ public class Deck implements Serializable {
 
 	public Deck(HeroName hero, Map<Integer, Integer> cards) {
 		if (hero == null) {
-			throw new IllegalArgumentException(this.getClass().getPackageName() + " : hero non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : hero non può essere null.");
 		}
 		this.hero = hero;
 
 		if (cards == null) {
-			throw new IllegalArgumentException(this.getClass().getPackageName() + " : cards non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cards non può essere null.");
 		}
 		this.cards = cards;
 	}

@@ -12,11 +12,11 @@ public class AuthenticationRequest implements Serializable {
 	public AuthenticationRequest(String nickname, String password) {
 		if (nickname == null || nickname.isBlank()) {
 			throw new IllegalArgumentException(
-					this.getClass().getPackageName() + " : nickname non può essere null o vuoto.");
+					this.getClass().getSimpleName() + " : nickname non può essere null o vuoto.");
 		}
 		if (password == null || password.isBlank()) {
 			throw new IllegalArgumentException(
-					this.getClass().getPackageName() + " : password non può essere null o vuota.");
+					this.getClass().getSimpleName() + " : password non può essere null o vuota.");
 		}
 
 		this.nickname = nickname;

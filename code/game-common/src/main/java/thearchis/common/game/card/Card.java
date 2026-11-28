@@ -8,11 +8,11 @@ public abstract class Card implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
-	private static final int MINIMUM_ID = 1;
+	public static final int MINIMUM_ID = 1;
 	private static final int MINIMUM_MANA_COST = 0;
 	private static final int MAXIMUM_MANA_COST = 10;
 
-	private final int id;	
+	private final int id;
 	private final String name;
 	private final int manaCost;
 	private final CardType type;

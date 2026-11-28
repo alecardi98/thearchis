@@ -13,7 +13,7 @@ public class BackNavigationRequest implements Serializable {
 	public BackNavigationRequest(ClientState destination) {
 		if (destination == null) {
 			throw new IllegalArgumentException(
-					this.getClass().getPackageName() + " : destination non può essere null.");
+					this.getClass().getSimpleName() + " : destination non può essere null.");
 		}
 		this.destination = destination;
 	}

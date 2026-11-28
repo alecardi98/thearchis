@@ -12,12 +12,12 @@ public class Collection implements Serializable {
 
 	public Collection(Map<Integer, Integer> cards, int dust) {
 		if (cards == null) {
-			throw new IllegalArgumentException(this.getClass().getPackageName() + " : cards non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cards non può essere null.");
 		}
 		this.cards = cards;
 
 		if (dust < 0) {
-			throw new IllegalArgumentException(this.getClass().getPackageName() + " : dust non può essere < 0.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : dust non può essere < 0.");
 		}
 		this.dust = dust;
 	}

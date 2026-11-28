@@ -2,6 +2,8 @@ package thearchis.common.message.request;
 
 import java.io.Serializable;
 
+import thearchis.common.game.card.Card;
+
 public class CollectionRequest implements Serializable {
 
 	private static final long serialVersionUID = 1L;
@@ -9,8 +11,9 @@ public class CollectionRequest implements Serializable {
 	private int cardId;
 
 	public CollectionRequest(int cardId) {
-		if (cardId < 1) {
-			throw new IllegalArgumentException(this.getClass().getPackageName() + " : cardId non può essere < 1.");
+		if (cardId < Card.MINIMUM_ID) {
+			throw new IllegalArgumentException(
+					this.getClass().getSimpleName() + " : cardId non può essere < " + Card.MINIMUM_ID + ".");
 		}
 		this.cardId = cardId;
 	}
