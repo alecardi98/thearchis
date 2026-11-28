@@ -17,6 +17,7 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.ShopRequest;
@@ -42,7 +43,8 @@ public class ShopController {
 		logger.info("Client #{} : handleShopRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleShopRequest: " + msg.getType() + " rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleShopRequest: " + msg.getType() + " rifiutata (" + User.class.getSimpleName()
+					+ " locale null).", clientId);
 			OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
 			return;
@@ -85,7 +87,8 @@ public class ShopController {
 		logger.info("Client #{} : handleBuyRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleBuyRequest: " + msg.getType() + " rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleBuyRequest: " + msg.getType() + " rifiutata (" + User.class.getSimpleName()
+					+ " locale null).", clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
 			return;

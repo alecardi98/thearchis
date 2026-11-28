@@ -135,8 +135,8 @@ public class Client {
 
 	public synchronized void sendCollectionRequest() {
 		if (user == null) {
-			logger.error("sendCollectionRequest : Errore nell'invio della " + MessageType.COLLECTION_REQUEST
-					+ " (user null).");
+			logger.error("sendCollectionRequest : Errore nell'invio della " + MessageType.COLLECTION_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
 		CollectionRequest collectionData = new CollectionRequest();
@@ -146,7 +146,8 @@ public class Client {
 
 	public synchronized void sendCraftRequest(int cardId) {
 		if (user == null) {
-			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " (user null).");
+			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
 		if (cardId <= 0) {
@@ -161,8 +162,8 @@ public class Client {
 
 	public synchronized void sendDisenchantRequest(int cardId) {
 		if (user == null) {
-			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST
-					+ " (user null).");
+			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
 		if (cardId <= 0) {
@@ -178,7 +179,7 @@ public class Client {
 	public synchronized void sendBackNavigationRequest(ClientState destination) {
 		if (user == null) {
 			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
-					+ " (user null).");
+					+ " (" + User.class.getSimpleName() + " locale null).");
 			return;
 		}
 		if (destination == null) {
@@ -193,7 +194,8 @@ public class Client {
 
 	public synchronized void sendShopRequest() {
 		if (user == null) {
-			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " (user null).");
+			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
 		ShopRequest shopData = new ShopRequest();
@@ -203,7 +205,8 @@ public class Client {
 
 	public synchronized void sendBuyRequest(CardSet set) {
 		if (user == null) {
-			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (user null).");
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
 		if (set == CardSet.BASE_SET || set == null) {

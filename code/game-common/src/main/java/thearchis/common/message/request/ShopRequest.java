@@ -23,15 +23,18 @@ public class ShopRequest implements Serializable {
 		// Costruttore della SHOP_REQUEST
 	}
 
-	public CardSet getSet() {
-		return set;
-	}
-
 	public boolean validSetToBuy(CardSet set) {
 		if (set == CardSet.BASE_SET || set == null) {
 			return false;
 		}
 		return true;
+	}
+
+	/*
+	 * Getter & Setter
+	 */
+	public CardSet getSet() {
+		return set;
 	}
 
 }

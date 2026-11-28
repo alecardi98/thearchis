@@ -18,6 +18,9 @@ public class BackNavigationRequest implements Serializable {
 		this.destination = destination;
 	}
 
+	/*
+	 * Getter & Setter
+	 */
 	public ClientState getDestination() {
 		return destination;
 	}

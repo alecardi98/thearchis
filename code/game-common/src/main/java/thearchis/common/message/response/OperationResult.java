@@ -13,15 +13,14 @@ public class OperationResult<T> implements Serializable {
 		if (status == null) {
 			throw new IllegalArgumentException(this.getClass().getPackageName() + " : status non può essere null.");
 		}
-
 		this.status = status;
+
 		this.data = data;
 	}
 
 	/*
 	 * Getter & Setter
 	 */
-
 	public OperationStatus getStatus() {
 		return status;
 	}

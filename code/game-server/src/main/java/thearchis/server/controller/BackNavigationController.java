@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.BackNavigationRequest;
@@ -25,8 +26,8 @@ public class BackNavigationController {
 		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType() + " rifiutata (user null).",
-					clientId);
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;

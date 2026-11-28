@@ -42,6 +42,9 @@ public class Collection implements Serializable {
 		return true;
 	}
 
+	/*
+	 * Getter & Setter
+	 */
 	public int getCardQuantity(int cardId) {
 		return cards.getOrDefault(cardId, 0);
 	}

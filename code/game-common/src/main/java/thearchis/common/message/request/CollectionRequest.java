@@ -9,8 +9,8 @@ public class CollectionRequest implements Serializable {
 	private int cardId;
 
 	public CollectionRequest(int cardId) {
-		if (cardId <= 0) {
-			throw new IllegalArgumentException(this.getClass().getPackageName() + " : cardId non può essere <= 0.");
+		if (cardId < 1) {
+			throw new IllegalArgumentException(this.getClass().getPackageName() + " : cardId non può essere < 1.");
 		}
 		this.cardId = cardId;
 	}
@@ -19,6 +19,9 @@ public class CollectionRequest implements Serializable {
 		this.cardId = 0;
 	}
 
+	/*
+	 * Getter & Setter
+	 */
 	public int getCardId() {
 		return cardId;
 	}

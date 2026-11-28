@@ -23,6 +23,9 @@ public class AuthenticationRequest implements Serializable {
 		this.password = password;
 	}
 
+	/*
+	 * Getter & Setter
+	 */
 	public String getNickname() {
 		return nickname;
 	}

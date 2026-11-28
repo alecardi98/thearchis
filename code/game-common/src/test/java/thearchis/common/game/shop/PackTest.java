@@ -56,10 +56,10 @@ class PackTest {
 	}
 
 	@Test
-	@DisplayName("Costruttore: lancia IllegalArgumentException se cost <= 0")
+	@DisplayName("Costruttore: lancia IllegalArgumentException se cost < 0")
 	void testInvalidCost() {
 		CardSet validSet = getValidPackSet();
-		assertThrows(IllegalArgumentException.class, () -> new Pack(validSet, "Descrizione", 0));
+		assertDoesNotThrow(() -> new Pack(validSet, "Descrizione", 0));
 		assertThrows(IllegalArgumentException.class, () -> new Pack(validSet, "Descrizione", -50));
 	}
 

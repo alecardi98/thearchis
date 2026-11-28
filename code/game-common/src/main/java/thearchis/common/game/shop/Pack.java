@@ -16,7 +16,7 @@ public class Pack implements Serializable {
 	public Pack(CardSet set, String description, int cost) {
 		if (set == null || set == CardSet.BASE_SET) {
 			throw new IllegalArgumentException(
-					this.getClass().getSimpleName() + " : cardSet non può essere null o " + CardSet.BASE_SET + ".");
+					this.getClass().getSimpleName() + " : set non può essere null o " + CardSet.BASE_SET + ".");
 		}
 		this.set = set;
 
@@ -25,8 +25,8 @@ public class Pack implements Serializable {
 		}
 		this.description = description;
 
-		if (cost <= 0) {
-			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cost non può essere <= 0.");
+		if (cost < 0) {
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cost non può essere < 0.");
 		}
 		this.cost = cost;
 	}

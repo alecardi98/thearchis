@@ -13,8 +13,8 @@ public class Message implements Serializable {
 		if (type == null) {
 			throw new IllegalArgumentException(this.getClass().getPackageName() + " : type non può essere null.");
 		}
-
 		this.type = type;
+		
 		this.data = data;
 	}
 

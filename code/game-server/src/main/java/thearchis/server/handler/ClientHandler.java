@@ -48,7 +48,8 @@ public class ClientHandler implements Runnable {
 				if (obj instanceof Message msg) {
 					MessageDispatcher.getInstance().dispatch(this, msg);
 				} else {
-					logger.warn("Client #{} : run : Oggetto non riconosciuto ricevuto dal socket.", clientId);
+					logger.warn("Client #{} : run : Oggetto {} non riconosciuto ricevuto dal socket.", clientId,
+							obj.getClass().getSimpleName());
 				}
 			}
 		} catch (IOException | ClassNotFoundException e) {
@@ -75,7 +76,8 @@ public class ClientHandler implements Runnable {
 
 	public synchronized void sendMessage(Object msg) {
 		if (msg == null) {
-			logger.error("Client #{} : sendMessage : Il messaggio da inviare al client è null.", clientId);
+			logger.error("Client #{} : sendMessage : Impossibile inviare messaggio al client ("
+					+ Message.class.getSimpleName() + " null).", clientId);
 			return;
 		}
 		if (out == null) {

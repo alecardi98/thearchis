@@ -32,6 +32,9 @@ public class BuyResponse implements Serializable {
 		this.cards = cards;
 	}
 
+	/*
+	 * Getter & Setter
+	 */
 	public int getCoins() {
 		return coins;
 	}

@@ -26,7 +26,6 @@ import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
-import thearchis.server.controller.CollectionController;
 import thearchis.server.db.CollectionRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
@@ -323,7 +322,7 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta CRAFT_REQUEST per carta vincolata")
 	void testHandleCraftRequestConstrainedCard() {
 		setupAuthenticatedUser();
-		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardType.SPELL, CardRarity.COMMON,
+		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardRarity.COMMON,
 				HeroName.AETHELGARD, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
@@ -346,7 +345,7 @@ class CollectionControllerTest {
 	void testHandleCraftRequestSuccess() {
 		setupAuthenticatedUser();
 
-		Card validCard = new Spell(101, "Fireball", 3, CardType.SPELL, CardRarity.RARE, HeroName.AETHELGARD,
+		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD,
 				"Deal damage", false);
 		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
 
@@ -477,7 +476,7 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per carta vincolata")
 	void testHandleDisenchantRequestConstrainedCard() {
 		setupAuthenticatedUser();
-		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardType.SPELL, CardRarity.COMMON,
+		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardRarity.COMMON,
 				HeroName.AETHELGARD, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
@@ -500,7 +499,7 @@ class CollectionControllerTest {
 	void testHandleDisenchantRequestSuccess() {
 		setupAuthenticatedUser();
 
-		Card validCard = new Spell(101, "Fireball", 3, CardType.SPELL, CardRarity.RARE, HeroName.AETHELGARD,
+		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD,
 				"Deal damage", false);
 		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
 

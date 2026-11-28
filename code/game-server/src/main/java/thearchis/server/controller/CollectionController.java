@@ -7,6 +7,7 @@ import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.CollectionRequest;
@@ -31,7 +32,8 @@ public class CollectionController {
 		logger.info("Client #{} : handleCollectionRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleCollectionRequest: " + msg.getType() + " rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleCollectionRequest: " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
 			return;
@@ -85,7 +87,8 @@ public class CollectionController {
 		logger.info("Client #{} : handleCraftRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata (user null).", clientId);
+			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
 			return;
@@ -149,9 +152,8 @@ public class CollectionController {
 		logger.info("Client #{} : handleDisenchantRequest : Ricevuta " + msg.getType() + ".", clientId);
 
 		if (clientHandler.getUser() == null) {
-			logger.warn(
-					"Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata (utente non autenticato).",
-					clientId);
+			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;

@@ -67,16 +67,16 @@ public class MessageDispatcher {
 		ClientState currentClientState = clientHandler.getClientState();
 
 		if (!(msg.getType() instanceof MessageType type)) {
-			logger.warn(
-					"Client #{} : dispatch : Messaggio non di tipo " + MessageType.class.getSimpleName() + "ricevuto.",
-					clientId);
+			logger.warn("Client #{} : dispatch : Messaggio non di tipo " + MessageType.class.getSimpleName()
+					+ "ricevuto. Non Processato.", clientId);
 			sendBadRequestResponse(clientHandler, null);
 			return;
 		}
 
 		if (!isAllowedInState(type, currentClientState)) {
-			logger.warn("Client #{} : dispatch : Tentativo non autorizzato di inviare {} nello stato {}.", clientId,
-					type, currentClientState);
+			logger.warn(
+					"Client #{} : dispatch : Tentativo non autorizzato di inviare {} nello stato {}. Non processato.",
+					clientId, type, currentClientState);
 
 			sendBadRequestResponse(clientHandler, type);
 			return;
@@ -92,7 +92,8 @@ public class MessageDispatcher {
 		case SHOP_REQUEST -> shopController.handleShopRequest(clientHandler, msg);
 		case BUY_REQUEST -> shopController.handleBuyRequest(clientHandler, msg);
 
-		default -> logger.error("Client #{} : dispatch : tipo di messaggio {} sconosciuto.", clientId, type);
+		default ->
+			logger.error("Client #{} : dispatch : tipo di messaggio {} sconosciuto. Non processato.", clientId, type);
 		}
 	}
 

@@ -43,7 +43,7 @@ public class ServerListener implements Runnable {
 				if (obj instanceof Message msg) {
 					processMessage(msg);
 				} else {
-					logger.warn("run : Oggetto ricevuto non riconosciuto ({}).", obj.getClass().getName());
+					logger.warn("run : Oggetto {} ricevuto non riconosciuto.", obj.getClass().getSimpleName());
 				}
 			}
 		} catch (IOException | ClassNotFoundException e) {
@@ -275,7 +275,7 @@ public class ServerListener implements Runnable {
 			}
 
 			client.getUser().setCoins(coins);
-			System.out.println("[GUI] Shop : shop caricato con successo (" + coins + " monete).");
+			System.out.println("[GUI] Shop : shop caricato con successo (" + coins + " monete possedute).");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Shop : richiesta non valida.");
 		case DB_ERROR -> System.out.println("[GUI] Shop : errore del server/database.");
@@ -311,7 +311,7 @@ public class ServerListener implements Runnable {
 
 			client.getUser().setCoins(data.getCoins());
 			client.getUser().setCollection(data.getCollection());
-			System.out.println("[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete).");
+			System.out.println("[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete rimanenti).");
 		}
 		case NOT_ENOUGH_COINS -> System.out.println("[GUI] Buy : monete insufficienti.");
 		case BAD_REQUEST -> System.out.println("[GUI] Buy : richiesta non valida.");

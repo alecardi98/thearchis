@@ -20,7 +20,7 @@ import java.util.Map;
 
 public class ShopCatalog {
 
-	private static final Logger logger = LogManager.getLogger("[ShopCatalog]");
+	private static final Logger logger = LogManager.getLogger("[" + ShopCatalog.class.getSimpleName() + "]");
 
 	private static final String SHOP_PACKS_FILE_PATH = "/packs/PACKS.json";
 
@@ -42,7 +42,7 @@ public class ShopCatalog {
 		try (InputStream inputStream = getClass().getResourceAsStream(SHOP_PACKS_FILE_PATH)) {
 			if (inputStream == null) {
 				logger.fatal("loadPacksFromJson : Impossibile trovare il file {}.", SHOP_PACKS_FILE_PATH);
-				throw new RuntimeException("File " + SHOP_PACKS_FILE_PATH + " non trovato nel classpath.");
+				throw new RuntimeException("File " + SHOP_PACKS_FILE_PATH + " non trovato.");
 			}
 
 			try (Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
@@ -62,7 +62,7 @@ public class ShopCatalog {
 						int cost = (obj.has("cost") && !obj.get("cost").isJsonNull()) ? obj.get("cost").getAsInt() : -1;
 
 						if (packsMap.containsKey(cardSet)) {
-							throw new IllegalArgumentException("Pacchetto duplicato per set: " + cardSet + ".");
+							throw new IllegalArgumentException("Pacchetto duplicato per set " + cardSet + ".");
 						}
 
 						Pack pack = new Pack(cardSet, description, cost);

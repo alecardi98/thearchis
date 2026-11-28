@@ -21,7 +21,7 @@ import java.util.Map;
 
 public class MasterSet {
 
-	private static final Logger logger = LogManager.getLogger("[MasterSet]");
+	private static final Logger logger = LogManager.getLogger("[" + MasterSet.class.getSimpleName() + "]");
 	private static MasterSet instance;
 	private final Map<CardSet, List<Card>> cardsBySet = new EnumMap<>(CardSet.class);
 
@@ -54,7 +54,7 @@ public class MasterSet {
 		try (InputStream inputStream = getClass().getResourceAsStream(filePath)) {
 			if (inputStream == null) {
 				logger.fatal("loadCardsFromFile : Impossibile trovare il file delle carte {}.", filePath);
-				throw new RuntimeException("File " + filePath + " non trovato nel classpath.");
+				throw new RuntimeException("File " + filePath + " non trovato.");
 			}
 
 			try (Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
@@ -92,13 +92,7 @@ public class MasterSet {
 							constrained = obj.get("constrained").getAsBoolean();
 						}
 
-						if (type == null) {
-							throw new IllegalArgumentException(
-									Card.class.getSimpleName() + " : type non può essere null.");
-						}
-
 						Card card = null;
-
 						switch (type) {
 						case CREATURE:
 							CreatureSubtype subtype = obj.has("subtype") && !obj.get("subtype").isJsonNull()
@@ -107,24 +101,24 @@ public class MasterSet {
 							int atk = obj.has("atk") && !obj.get("atk").isJsonNull() ? obj.get("atk").getAsInt() : -1;
 							int def = obj.has("def") && !obj.get("def").isJsonNull() ? obj.get("def").getAsInt() : -1;
 
-							card = new Creature(id, name, manaCost, type, rarity, hero, description, constrained,
-									subtype, atk, def);
+							card = new Creature(id, name, manaCost, rarity, hero, description, constrained, subtype,
+									atk, def);
 							break;
 
 						case SPELL:
-							card = new Spell(id, name, manaCost, type, rarity, hero, description, constrained);
+							card = new Spell(id, name, manaCost, rarity, hero, description, constrained);
 							break;
 						}
 
 						if (containsCardId(card.getId(), setCards)) {
-							throw new IllegalArgumentException("ID carta duplicato: " + card.getId() + ".");
+							throw new IllegalArgumentException("ID carta duplicato: #" + card.getId() + " .");
 						}
 
 						setCards.add(card);
 
 					} catch (Exception e) {
-						throw new IllegalArgumentException("Errore nel parsing della carta con id " + id + " nel file "
-								+ filePath + ": " + e.getMessage(), e);
+						throw new IllegalArgumentException(
+								"Errore nel parsing della carta #" + id + " (" + e.getMessage() + ")", e);
 					}
 				}
 				logger.info("loadCardsFromFile : Set {} caricato con successo ({} carte).", set, setCards.size());
@@ -135,7 +129,6 @@ public class MasterSet {
 			throw new RuntimeException(
 					"Impossibile caricare il catalogo carte da " + filePath + " (" + e.getMessage() + ").", e);
 		}
-
 		return setCards;
 	}
 
