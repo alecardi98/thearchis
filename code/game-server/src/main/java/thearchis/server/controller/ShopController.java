@@ -177,19 +177,28 @@ public class ShopController {
 	}
 
 	private CardRarity rollRarity(Random random, boolean guaranteedRareOrHigher) {
-		double roll = random.nextDouble() * 100.0;
+		double totalWeight = 0.0;
+		for (CardRarity rarity : CardRarity.values()) {
+			if (guaranteedRareOrHigher && rarity == CardRarity.COMMON) {
+				continue;
+			}
+			totalWeight += rarity.getDropChance();
+		}
+
+		double roll = random.nextDouble() * totalWeight;
 		double cumulative = 0.0;
 
 		for (CardRarity rarity : CardRarity.values()) {
-			double chance = guaranteedRareOrHigher ? rarity.getGuaranteedDropChance() : rarity.getStandardDropChance();
-			cumulative += chance;
+			if (guaranteedRareOrHigher && rarity == CardRarity.COMMON) {
+				continue;
+			}
+			cumulative += rarity.getDropChance();
 			if (roll < cumulative) {
 				return rarity;
 			}
 		}
 
-		CardRarity fallback = guaranteedRareOrHigher ? CardRarity.RARE : CardRarity.COMMON;
-		return fallback;
+		return guaranteedRareOrHigher ? CardRarity.RARE : CardRarity.COMMON;
 	}
 
 	private Card pickCardFromPool(Map<CardRarity, List<Card>> pool, CardRarity targetRarity, CardSet set,
