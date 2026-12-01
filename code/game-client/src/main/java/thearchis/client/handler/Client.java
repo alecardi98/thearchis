@@ -11,21 +11,23 @@ import org.apache.logging.log4j.Logger;
 
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.BackNavigationData;
-import thearchis.common.game.ClientState;
-import thearchis.common.game.Player;
-import thearchis.common.message.AuthenticationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.message.request.AuthenticationRequest;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.ShopRequest;
+import thearchis.common.game.card.CardSet;
+import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 
 public class Client {
-	private static final Logger logger = LogManager.getLogger("[Client]");
+	private static final Logger logger = LogManager.getLogger("[" + Client.class.getSimpleName() + "]");
 	private ObjectOutputStream out;
 	private ObjectInputStream in;
 	private Socket socket;
 	private ServerListener serverListener;
 	private final AtomicBoolean isDisconnecting = new AtomicBoolean(false);
 
-	private Player player;
+	private User user;
 
 	private static final String HOST = "localhost";
 //	private static final String HOST = "204.216.208.188";
@@ -41,18 +43,17 @@ public class Client {
 	private void serverConnection() {
 		try {
 			socket = new Socket(HOST, PORT);
-			logger.info("serverConnection : Client connesso al server.");
+			logger.info("serverConnection : " + this.getClass().getSimpleName() + " connesso al server.");
 
 			out = new ObjectOutputStream(socket.getOutputStream());
 			out.flush();
 			in = new ObjectInputStream(socket.getInputStream());
 
 			serverListener = new ServerListener(in, this);
-			new Thread(serverListener, "ServerListener-Thread").start();
+			new Thread(serverListener, ServerListener.class.getSimpleName() + "-Thread").start();
 		} catch (IOException e) {
 			logger.error("serverConnection : Impossibile connettersi al server, chiusura risorse ({}).",
 					e.getMessage());
-			// Chiusura di sicurezza se il socket si era aperto ma gli stream sono falliti
 			if (socket != null && !socket.isClosed()) {
 				try {
 					socket.close();
@@ -82,7 +83,8 @@ public class Client {
 			if (socket != null && !socket.isClosed())
 				socket.close();
 
-			logger.info("serverDisconnection : Client disconnesso dal server con successo.");
+			logger.info("serverDisconnection : " + this.getClass().getSimpleName()
+					+ " disconnesso dal server con successo.");
 		} catch (IOException e) {
 			logger.error("serverDisconnection : Errore durante la chiusura delle risorse di rete ({}).",
 					e.getMessage());
@@ -91,7 +93,7 @@ public class Client {
 
 	public synchronized void sendMessage(Object msg) {
 		if (msg == null) {
-			logger.warn("sendMessage : Impossibile inviare il messaggio (messaggio null).");
+			logger.warn("sendMessage : Impossibile inviare il messaggio (" + Message.class.getSimpleName() + " null).");
 			return;
 		}
 
@@ -111,71 +113,120 @@ public class Client {
 
 	public synchronized void sendRegisterRequest(String nickname, String password) {
 		if (nickname == null || password == null || nickname.isBlank() || password.isBlank()) {
-			logger.error(
-					"sendRegisterRequest : Errore nell'invio della richiesta di registrazione (credenziali non valide).");
+			logger.error("sendRegisterRequest : Errore nell'invio della " + MessageType.REGISTER_REQUEST
+					+ " (credenziali non valide).");
 			return;
 		}
-		AuthenticationData authenticationData = new AuthenticationData(nickname, password);
+		AuthenticationRequest authenticationData = new AuthenticationRequest(nickname, password);
 		Message msg = new Message(MessageType.REGISTER_REQUEST, authenticationData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendLoginRequest(String nickname, String password) {
 		if (nickname == null || password == null || nickname.isBlank() || password.isBlank()) {
-			logger.error("sendLoginRequest : Errore nell'invio della richiesta di login (credenziali non valide).");
+			logger.error("sendLoginRequest : Errore nell'invio della " + MessageType.LOGIN_REQUEST
+					+ " (credenziali non valide).");
 			return;
 		}
-		AuthenticationData authenticationData = new AuthenticationData(nickname, password);
+		AuthenticationRequest authenticationData = new AuthenticationRequest(nickname, password);
 		Message msg = new Message(MessageType.LOGIN_REQUEST, authenticationData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendCollectionRequest() {
-		CollectionData collectionData = new CollectionData();
+		if (user == null) {
+			logger.error("sendCollectionRequest : Errore nell'invio della " + MessageType.COLLECTION_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		CollectionRequest collectionData = new CollectionRequest();
 		Message msg = new Message(MessageType.COLLECTION_REQUEST, collectionData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendCraftRequest(int cardId) {
-		if (cardId <= 0) {
-			logger.error("sendCraftRequest : Errore nell'invio della richiesta di craft (cardId non valido).");
+		if (user == null) {
+			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		CollectionData collectionData = new CollectionData(cardId);
+		if (cardId <= 0) {
+			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST
+					+ " (cardId non valido).");
+			return;
+		}
+		CollectionRequest collectionData = new CollectionRequest(cardId);
 		Message msg = new Message(MessageType.CRAFT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendDisenchantRequest(int cardId) {
-		if (cardId <= 0) {
-			logger.error(
-					"sendDisenchantRequest : Errore nell'invio della richiesta di disenchant (cardId non valido).");
+		if (user == null) {
+			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		CollectionData collectionData = new CollectionData(cardId);
+		if (cardId <= 0) {
+			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST
+					+ " (cardId non valido).");
+			return;
+		}
+		CollectionRequest collectionData = new CollectionRequest(cardId);
 		Message msg = new Message(MessageType.DISENCHANT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendBackNavigationRequest(ClientState destination) {
-		if (destination == null) {
-			logger.error(
-					"sendBackNavigatioRequest : Errore nell'invio della richiesta di backnavigation (destination null).");
+		if (user == null) {
+			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
+					+ " (" + User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		BackNavigationData backNavigationData = new BackNavigationData(destination);
+		if (destination == null) {
+			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
+					+ " (destination null).");
+			return;
+		}
+		BackNavigationRequest backNavigationData = new BackNavigationRequest(destination);
 		Message msg = new Message(MessageType.BACKNAVIGATION_REQUEST, backNavigationData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendShopRequest() {
+		if (user == null) {
+			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		ShopRequest shopData = new ShopRequest();
+		Message msg = new Message(MessageType.SHOP_REQUEST, shopData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendBuyRequest(CardSet set) {
+		if (user == null) {
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		if (set == CardSet.BASE_SET || set == null) {
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (set null o "
+					+ CardSet.BASE_SET + ").");
+			return;
+		}
+		ShopRequest shopData = new ShopRequest(set);
+		Message msg = new Message(MessageType.BUY_REQUEST, shopData);
 		sendMessage(msg);
 	}
 
 	/*
 	 * Getter & Setter
 	 */
-	public void setPlayer(Player player) {
-		this.player = player;
+	public void setUser(User user) {
+		this.user = user;
 	}
 
-	public Player getPlayer() {
-		return this.player;
+	public User getUser() {
+		return this.user;
 	}
 }

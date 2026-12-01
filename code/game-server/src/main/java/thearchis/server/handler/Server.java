@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class Server implements Runnable {
 
-	private static final Logger logger = LogManager.getLogger("[Server]");
+	private static final Logger logger = LogManager.getLogger("[" + Server.class.getSimpleName() + "]");
 	private static Server instance;
 	private final int port = 443;
 	private ServerSocket serverSocket;
@@ -99,8 +99,8 @@ public class Server implements Runnable {
 		if (clientHandler != null) {
 			logger.info("Client #{} : removeClient : Client rimosso dai client attivi.", clientId);
 
-			if (clientHandler.getPlayer() != null && clientHandler.getPlayer().getNickname() != null) {
-				String nickname = clientHandler.getPlayer().getNickname();
+			if (clientHandler.getUser() != null && clientHandler.getUser().getNickname() != null) {
+				String nickname = clientHandler.getUser().getNickname();
 				authenticatedUsers.remove(nickname);
 				logger.info("Client #{} : removeClient : Autenticazione utente {} rimossa.", clientId, nickname);
 			}

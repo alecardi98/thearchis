@@ -14,14 +14,14 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import thearchis.common.game.ClientState;
-import thearchis.common.game.Player;
-import thearchis.common.message.BackNavigationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
 
@@ -31,7 +31,7 @@ class BackNavigationControllerTest {
 	@Mock
 	private ClientHandler clientHandler;
 	@Mock
-	private Player mockPlayer;
+	private User mockuser;
 	@Mock
 	private Server mockServer;
 	@InjectMocks
@@ -52,19 +52,19 @@ class BackNavigationControllerTest {
 
 	private void setupAuthenticatedUser() {
 		lenient().when(clientHandler.getClientId()).thenReturn(1);
-		when(clientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("AuthenticatedUser");
+		when(clientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("AuthenticatedUser");
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
 	@Test
-	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per player null")
-	void testHandleBackNavigationNullPlayer() {
+	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per user null")
+	void testHandleBackNavigationNulluser() {
 		when(clientHandler.getClientId()).thenReturn(1);
-		when(clientHandler.getPlayer()).thenReturn(null);
+		when(clientHandler.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationData(ClientState.MAIN_MENU));
+				new BackNavigationRequest(ClientState.MAIN_MENU));
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -81,12 +81,12 @@ class BackNavigationControllerTest {
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente non autenticato")
 	void testHandleBackNavigationUserNotAuthenticated() {
 		when(clientHandler.getClientId()).thenReturn(1);
-		when(clientHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(clientHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationData(ClientState.MAIN_MENU));
+				new BackNavigationRequest(ClientState.MAIN_MENU));
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -122,7 +122,7 @@ class BackNavigationControllerTest {
 	void testHandleBackNavigationBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new CollectionData());
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new CollectionRequest());
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -142,7 +142,7 @@ class BackNavigationControllerTest {
 		when(clientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationData(ClientState.MAIN_MENU));
+				new BackNavigationRequest(ClientState.MAIN_MENU));
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -162,7 +162,7 @@ class BackNavigationControllerTest {
 		when(clientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
 
 		ClientState destination = ClientState.MAIN_MENU;
-		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationData(destination));
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest(destination));
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);

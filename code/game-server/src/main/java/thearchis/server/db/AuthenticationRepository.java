@@ -11,15 +11,16 @@ import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 
-import thearchis.common.card.Card;
-import thearchis.common.card.MasterSet;
-import thearchis.common.game.Player;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.game.card.Card;
+import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.user.User;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 public class AuthenticationRepository {
 
-	private static final Logger logger = LogManager.getLogger("[AuthenticationRepository]");
+	private static final Logger logger = LogManager
+			.getLogger("[" + AuthenticationRepository.class.getSimpleName() + "]");
 
 	private final MongoDBManager mongoDBManager;
 	private final DocumentMapper documentMapper;
@@ -75,11 +76,11 @@ public class AuthenticationRepository {
 		}
 	}
 
-	public OperationResult<Player> loginUser(String nickname, String password) {
+	public OperationResult<User> loginUser(String nickname, String password) {
 		try {
 			if (nickname == null || password == null || nickname.isBlank() || password.isBlank()) {
 				logger.error("loginUser : Errore nelle credenziali di login (presenza di dati null).");
-				OperationResult<Player> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 				return result;
 			}
 
@@ -88,30 +89,30 @@ public class AuthenticationRepository {
 			Document userDoc = users.find(Filters.eq("nickname", nickname)).first();
 			if (userDoc == null) {
 				logger.warn("Utente {} : loginUser : Login fallito (utente non trovato).", nickname);
-				OperationResult<Player> result = new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null);
 				return result;
 			}
 
 			if (!password.equals(userDoc.getString("password"))) {
 				logger.warn("Utente {} : loginUser : Login fallito (credenziali errate).", nickname);
-				OperationResult<Player> result = new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null);
 				return result;
 			}
 
-			Player player = documentMapper.parsePlayerFromDocument(userDoc);
-			if (player == null) {
-				logger.warn("Utente {} : loginUser : Errore durante la creazione di Player.", nickname);
-				OperationResult<Player> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			User user = documentMapper.parseUserFromDocument(userDoc);
+			if (user == null) {
+				logger.warn("Utente {} : loginUser : Errore durante la creazione di user.", nickname);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 				return result;
 			}
 
 			logger.info("Utente {} : loginUser : Login eseguito con successo.", nickname);
-			OperationResult<Player> result = new OperationResult<>(OperationStatus.LOGIN_OK, player);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.LOGIN_OK, user);
 			return result;
 
 		} catch (MongoException e) {
 			logger.error("Utente {} : loginUser : Errore MongoDB durante il login ({}).", nickname, e.getMessage());
-			OperationResult<Player> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 			return result;
 		}
 	}

@@ -1,12 +1,13 @@
 package thearchis.client.handler;
 
-import thearchis.common.card.MasterSet;
-import thearchis.common.game.ClientState;
+import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.shop.ShopCatalog;
 
 public class ClientMain {
 
 	public static void main(String[] args) throws InterruptedException {
 		MasterSet.getInstance();
+		ShopCatalog.getInstance();
 
 		Client client = new Client();
 		client.startClient();

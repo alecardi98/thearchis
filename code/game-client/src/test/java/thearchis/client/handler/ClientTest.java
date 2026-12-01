@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -13,12 +14,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import thearchis.common.game.ClientState;
-import thearchis.common.message.AuthenticationData;
-import thearchis.common.message.BackNavigationData;
-import thearchis.common.message.CollectionData;
+import thearchis.common.game.card.CardSet;
+import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
+import thearchis.common.message.request.AuthenticationRequest;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.ShopRequest;
 
 class ClientTest {
 
@@ -29,15 +33,22 @@ class ClientTest {
 		client = new Client();
 	}
 
+	private Client createAuthenticatedSpyClient() {
+		Client spyClient = spy(new Client());
+		spyClient.setUser(mock(User.class));
+		return spyClient;
+	}
+
 	@Test
-	@DisplayName("sendMessage con socket disconnesso gestisce l'assenza senza lanciare eccezioni")
+	@DisplayName("sendMessage: con socket disconnesso gestisce l'assenza senza lanciare eccezioni")
 	void testSendMessageNotConnected() {
 		assertDoesNotThrow(() -> client.sendMessage("TestMessage"));
 	}
 
 	@Test
-	@DisplayName("Tutti i metodi sendRequest non sollevano eccezioni anche senza connessione attiva")
+	@DisplayName("Tutti i metodi sendRequest: non sollevano eccezioni anche senza connessione attiva")
 	void testSendRequestsNotConnected() {
+		client.setUser(mock(User.class));
 		assertDoesNotThrow(() -> {
 			client.sendRegisterRequest("user", "pass");
 			client.sendLoginRequest("user", "pass");
@@ -45,6 +56,8 @@ class ClientTest {
 			client.sendCraftRequest(1);
 			client.sendDisenchantRequest(1);
 			client.sendBackNavigationRequest(ClientState.MAIN_MENU);
+			client.sendShopRequest();
+			client.sendBuyRequest(CardSet.CLASSIC_SET);
 		});
 	}
 
@@ -56,7 +69,22 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendRegisterRequest con credenziali null/vuote non chiama sendMessage")
+	@DisplayName("Richieste post-login: con user null non chiamano sendMessage")
+	void testPostLoginRequestsWithNulluser() {
+		Client spyClient = spy(new Client());
+
+		spyClient.sendCollectionRequest();
+		spyClient.sendCraftRequest(42);
+		spyClient.sendDisenchantRequest(42);
+		spyClient.sendBackNavigationRequest(ClientState.MAIN_MENU);
+		spyClient.sendShopRequest();
+		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendRegisterRequest: con credenziali null/vuote non chiama sendMessage")
 	void testSendRegisterRequestsBadCredentials() {
 		Client spyClient = spy(new Client());
 
@@ -66,12 +94,14 @@ class ClientTest {
 		spyClient.sendRegisterRequest("", "psw");
 		spyClient.sendRegisterRequest("user", "");
 		spyClient.sendRegisterRequest("", "");
+		spyClient.sendRegisterRequest("   ", "psw");
+		spyClient.sendRegisterRequest("user", "   ");
 
 		verify(spyClient, never()).sendMessage(any());
 	}
 
 	@Test
-	@DisplayName("sendRegisterRequest con credenziali valide costruisce il Message REGISTER_REQUEST corretto")
+	@DisplayName("sendRegisterRequest: con credenziali valide costruisce il Message REGISTER_REQUEST corretto")
 	void testSendRegisterRequestSuccess() {
 		Client spyClient = spy(new Client());
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
@@ -83,11 +113,11 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.REGISTER_REQUEST, sent.getType());
-		assertInstanceOf(AuthenticationData.class, sent.getData());
+		assertInstanceOf(AuthenticationRequest.class, sent.getData());
 	}
 
 	@Test
-	@DisplayName("sendLoginRequest con credenziali null/vuote non chiama sendMessage")
+	@DisplayName("sendLoginRequest: con credenziali null/vuote non chiama sendMessage")
 	void testSendLoginRequestsBadCredentials() {
 		Client spyClient = spy(new Client());
 
@@ -97,12 +127,14 @@ class ClientTest {
 		spyClient.sendLoginRequest("", "psw");
 		spyClient.sendLoginRequest("user", "");
 		spyClient.sendLoginRequest("", "");
+		spyClient.sendLoginRequest("   ", "psw");
+		spyClient.sendLoginRequest("user", "   ");
 
 		verify(spyClient, never()).sendMessage(any());
 	}
 
 	@Test
-	@DisplayName("sendLoginRequest con credenziali valide costruisce il Message LOGIN_REQUEST corretto")
+	@DisplayName("sendLoginRequest: con credenziali valide costruisce il Message LOGIN_REQUEST corretto")
 	void testSendLoginRequestSuccess() {
 		Client spyClient = spy(new Client());
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
@@ -114,13 +146,29 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.LOGIN_REQUEST, sent.getType());
-		assertInstanceOf(AuthenticationData.class, sent.getData());
+		assertInstanceOf(AuthenticationRequest.class, sent.getData());
 	}
 
 	@Test
-	@DisplayName("sendCraftRequest con cardId <= 0 non chiama sendMessage")
+	@DisplayName("sendCollectionRequest: con user autenticato costruisce il Message COLLECTION_REQUEST corretto")
+	void testSendCollectionRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendCollectionRequest();
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.COLLECTION_REQUEST, sent.getType());
+		assertInstanceOf(CollectionRequest.class, sent.getData());
+	}
+
+	@Test
+	@DisplayName("sendCraftRequest: con cardId <= 0 non chiama sendMessage")
 	void testSendCraftRequestsInvalidCardId() {
-		Client spyClient = spy(new Client());
+		Client spyClient = createAuthenticatedSpyClient();
 
 		spyClient.sendCraftRequest(0);
 		spyClient.sendCraftRequest(-1);
@@ -129,9 +177,9 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendCraftRequest con cardId valido costruisce il Message CRAFT_REQUEST corretto")
+	@DisplayName("sendCraftRequest: con cardId valido costruisce il Message CRAFT_REQUEST corretto")
 	void testSendCraftRequestSuccess() {
-		Client spyClient = spy(new Client());
+		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
 		spyClient.sendCraftRequest(42);
@@ -141,13 +189,13 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.CRAFT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionData.class, sent.getData());
+		assertInstanceOf(CollectionRequest.class, sent.getData());
 	}
 
 	@Test
-	@DisplayName("sendDisenchantRequest con cardId <= 0 non chiama sendMessage")
+	@DisplayName("sendDisenchantRequest: con cardId <= 0 non chiama sendMessage")
 	void testSendDisenchantRequestsInvalidCardId() {
-		Client spyClient = spy(new Client());
+		Client spyClient = createAuthenticatedSpyClient();
 
 		spyClient.sendDisenchantRequest(0);
 		spyClient.sendDisenchantRequest(-1);
@@ -156,9 +204,9 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendDisenchantRequest con cardId valido costruisce il Message DISENCHANT_REQUEST corretto")
-	void testSendDisenchantRequestSucces() {
-		Client spyClient = spy(new Client());
+	@DisplayName("sendDisenchantRequest: con cardId valido costruisce il Message DISENCHANT_REQUEST corretto")
+	void testSendDisenchantRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
 		spyClient.sendDisenchantRequest(42);
@@ -168,13 +216,57 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.DISENCHANT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionData.class, sent.getData());
+		assertInstanceOf(CollectionRequest.class, sent.getData());
 	}
 
 	@Test
-	@DisplayName("sendBackNavigatioRequests con destination null non chiama sendMessage")
-	void testSendBackNavigatioRequestsNullDestination() {
-		Client spyClient = spy(new Client());
+	@DisplayName("sendShopRequest: con user autenticato costruisce il Message SHOP_REQUEST corretto")
+	void testSendShopRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendShopRequest();
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.SHOP_REQUEST, sent.getType());
+		assertInstanceOf(ShopRequest.class, sent.getData());
+	}
+
+	@Test
+	@DisplayName("sendBuyRequest: con set null o BASE_SET non chiama sendMessage")
+	void testSendBuyRequestsInvalidSet() {
+		Client spyClient = createAuthenticatedSpyClient();
+
+		spyClient.sendBuyRequest(null);
+		spyClient.sendBuyRequest(CardSet.BASE_SET);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendBuyRequest: con set valido costruisce il Message BUY_REQUEST corretto")
+	void testSendBuyRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.BUY_REQUEST, sent.getType());
+		assertInstanceOf(ShopRequest.class, sent.getData());
+		assertEquals(CardSet.CLASSIC_SET, ((ShopRequest) sent.getData()).getSet());
+	}
+
+	@Test
+	@DisplayName("sendBackNavigationRequest: con destination null non chiama sendMessage")
+	void testSendBackNavigationRequestsNullDestination() {
+		Client spyClient = createAuthenticatedSpyClient();
 
 		spyClient.sendBackNavigationRequest(null);
 
@@ -182,9 +274,9 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendBackNavigationRequest con destination valida costruisce il Message BACKNAVIGATION_REQUEST corretto")
-	void testSendBackNavigationRequestSucces() {
-		Client spyClient = spy(new Client());
+	@DisplayName("sendBackNavigationRequest: con destination valida costruisce il Message BACKNAVIGATION_REQUEST corretto")
+	void testSendBackNavigationRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
 		spyClient.sendBackNavigationRequest(ClientState.MAIN_MENU);
@@ -194,7 +286,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.BACKNAVIGATION_REQUEST, sent.getType());
-		assertInstanceOf(BackNavigationData.class, sent.getData());
+		assertInstanceOf(BackNavigationRequest.class, sent.getData());
 	}
 
 }

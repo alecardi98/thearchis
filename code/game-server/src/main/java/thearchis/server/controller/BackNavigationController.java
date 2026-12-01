@@ -3,55 +3,56 @@ package thearchis.server.controller;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import thearchis.common.game.ClientState;
-import thearchis.common.message.BackNavigationData;
+import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.message.request.BackNavigationRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;
 
 public class BackNavigationController {
 
-	private static final Logger logger = LogManager.getLogger("[BackNavigationController]");
+	private static final Logger logger = LogManager
+			.getLogger("[" + BackNavigationController.class.getSimpleName() + "]");
 
 	public BackNavigationController() {
 	}
 
 	public void handleBackNavigationRequest(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta richiesta di navigazione.", clientId);
+		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta " + msg.getType() + ".", clientId);
 
-		if (clientHandler.getPlayer() == null) {
-			logger.warn("Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (player null).",
-					clientId);
+		if (clientHandler.getUser() == null) {
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
 		}
 
-		String nickname = clientHandler.getPlayer().getNickname();
+		String nickname = clientHandler.getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
-			logger.warn(
-					"Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (utente {} non autenticato).",
-					clientId, nickname);
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType()
+					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
 		}
 
-		if (!(msg.getData() instanceof BackNavigationData)) {
-			logger.warn(
-					"Client #{} : handleBackNavigationRequest : Richiesta navigazione rifiutata (payload non di tipo BackNavigationData).",
+		if (!(msg.getData() instanceof BackNavigationRequest)) {
+			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType()
+					+ " rifiutata (payload non di tipo " + BackNavigationRequest.class.getSimpleName() + ").",
 					clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
 		}
 
-		BackNavigationData backNavigationData = (BackNavigationData) msg.getData();
+		BackNavigationRequest backNavigationData = (BackNavigationRequest) msg.getData();
 		ClientState destination = backNavigationData.getDestination();
 		ClientState start = clientHandler.getClientState();
 

@@ -14,13 +14,13 @@ import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.Updates;
 
-import thearchis.common.game.Collection;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import thearchis.common.game.user.Collection;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 public class CollectionRepository {
 
-	private static final Logger logger = LogManager.getLogger("[CollectionRepository]");
+	private static final Logger logger = LogManager.getLogger("[" + CollectionRepository.class.getSimpleName() + "]");
 
 	private final MongoDBManager mongoDBManager;
 	private final DocumentMapper documentMapper;
@@ -123,7 +123,7 @@ public class CollectionRepository {
 
 			Collection updatedCollection = documentMapper.parseCollectionFromDocument(updatedCollectionDoc);
 			if (updatedCollection == null) {
-				logger.error("Utente {} : craftCard : Errore durante il parsing della Collection.", nickname);
+				logger.error("Utente {} : craftCard : Errore durante il parsing della collezione.", nickname);
 				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
 
@@ -199,7 +199,7 @@ public class CollectionRepository {
 
 			Collection updatedCollection = documentMapper.parseCollectionFromDocument(updatedCollectionDoc);
 			if (updatedCollection == null) {
-				logger.error("Utente {} : disenchantCard : Errore durante il parsing della Collection.", nickname);
+				logger.error("Utente {} : disenchantCard : Errore durante il parsing della collezione.", nickname);
 				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
 

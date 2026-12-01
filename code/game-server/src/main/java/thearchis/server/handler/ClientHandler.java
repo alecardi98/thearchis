@@ -8,13 +8,13 @@ import java.net.Socket;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import thearchis.common.game.ClientState;
-import thearchis.common.game.Player;
+import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 
 public class ClientHandler implements Runnable {
 
-	private static final Logger logger = LogManager.getLogger("[ClientHandler]");
+	private static final Logger logger = LogManager.getLogger("[" + ClientHandler.class.getSimpleName() + "]");
 
 	private final Socket socket;
 	private ObjectOutputStream out;
@@ -22,11 +22,11 @@ public class ClientHandler implements Runnable {
 
 	private final int clientId;
 	private ClientState clientState;
-	private Player player;
+	private User user;
 
 	public ClientHandler(Socket socket, int clientId) {
 		if (socket == null) {
-			throw new IllegalArgumentException("ClientHandler : socket non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : socket non può essere null.");
 		}
 		this.socket = socket;
 
@@ -48,7 +48,8 @@ public class ClientHandler implements Runnable {
 				if (obj instanceof Message msg) {
 					MessageDispatcher.getInstance().dispatch(this, msg);
 				} else {
-					logger.warn("Client #{} : run : Oggetto non riconosciuto ricevuto dal socket.", clientId);
+					logger.warn("Client #{} : run : Oggetto {} non riconosciuto ricevuto dal socket.", clientId,
+							obj.getClass().getSimpleName());
 				}
 			}
 		} catch (IOException | ClassNotFoundException e) {
@@ -75,12 +76,13 @@ public class ClientHandler implements Runnable {
 
 	public synchronized void sendMessage(Object msg) {
 		if (msg == null) {
-			logger.error("Client #{} : sendMessage : Il messaggio da inviare al client è null.", clientId);
+			logger.error("Client #{} : sendMessage : Impossibile inviare messaggio al client ("
+					+ Message.class.getSimpleName() + " null).", clientId);
 			return;
 		}
 		if (out == null) {
 			logger.error(
-					"Client #{} : sendMessage : Impossibile inviare messaggio al client (ObjectOutputStream non inizializzato).",
+					"Client #{} : sendMessage : Impossibile inviare messaggio al client (objectOutputStream non inizializzato).",
 					clientId);
 			return;
 		}
@@ -100,16 +102,16 @@ public class ClientHandler implements Runnable {
 		return clientId;
 	}
 
-	public Player getPlayer() {
-		return player;
+	public User getUser() {
+		return user;
 	}
 
-	public void setPlayer(Player player) {
-		if (player == null) {
-			logger.error("Client #{} : setPlayer : Non può settare player null.", clientId);
+	public void setUser(User user) {
+		if (user == null) {
+			logger.error("Client #{} : setuser : Non può settare user null.", clientId);
 			return;
 		} else {
-			this.player = player;
+			this.user = user;
 		}
 	}
 

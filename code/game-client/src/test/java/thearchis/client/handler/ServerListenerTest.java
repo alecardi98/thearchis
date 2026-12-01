@@ -1,18 +1,15 @@
 package thearchis.client.handler;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import thearchis.common.game.ClientState;
-import thearchis.common.game.Collection;
-import thearchis.common.game.Player;
-import thearchis.common.message.Message;
-import thearchis.common.message.MessageType;
-import thearchis.common.message.OperationResult;
-import thearchis.common.message.OperationStatus;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -20,12 +17,27 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import thearchis.common.game.card.Card;
+import thearchis.common.game.state.ClientState;
+import thearchis.common.game.user.Collection;
+import thearchis.common.game.user.User;
+import thearchis.common.message.Message;
+import thearchis.common.message.MessageType;
+import thearchis.common.message.response.BuyResponse;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 @ExtendWith(MockitoExtension.class)
 class ServerListenerTest {
@@ -119,7 +131,7 @@ class ServerListenerTest {
 		serverListener = new ServerListener(in, mockClient);
 
 		assertDoesNotThrow(() -> serverListener.run());
-		verify(mockClient, never()).setPlayer(any());
+		verify(mockClient, never()).setUser(any());
 		verify(mockClient, times(1)).serverDisconnection();
 
 		reset(mockClient);
@@ -135,16 +147,16 @@ class ServerListenerTest {
 	void testHandleRegisterResponse() throws Exception {
 		Message okMsg = new Message(MessageType.REGISTER_RESPONSE,
 				new OperationResult<>(OperationStatus.REGISTER_OK, null));
-		Message existsMsg = new Message(MessageType.REGISTER_RESPONSE,
+		Message alreadyExistsMsg = new Message(MessageType.REGISTER_RESPONSE,
 				new OperationResult<>(OperationStatus.NICKNAME_ALREADY_EXISTS, null));
 		Message badReqMsg = new Message(MessageType.REGISTER_RESPONSE,
 				new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 		Message dbErrMsg = new Message(MessageType.REGISTER_RESPONSE,
 				new OperationResult<>(OperationStatus.DB_ERROR, null));
-		Message otherMsg = new Message(MessageType.REGISTER_RESPONSE,
+		Message unknownStatusMsg = new Message(MessageType.REGISTER_RESPONSE,
 				new OperationResult<>(OperationStatus.LOGIN_OK, null));
 
-		ObjectInputStream in = createInputStream(okMsg, existsMsg, badReqMsg, dbErrMsg, otherMsg, null);
+		ObjectInputStream in = createInputStream(okMsg, alreadyExistsMsg, badReqMsg, dbErrMsg, unknownStatusMsg, null);
 		serverListener = new ServerListener(in, mockClient);
 
 		assertDoesNotThrow(() -> serverListener.run());
@@ -152,12 +164,12 @@ class ServerListenerTest {
 	}
 
 	@Test
-	@DisplayName("handleLoginResponse: imposta Player su LOGIN_OK valido e gestisce gli altri status")
+	@DisplayName("handleLoginResponse: imposta user su LOGIN_OK valido e gestisce gli altri status")
 	void testHandleLoginResponse() throws Exception {
-		Player mockPlayer = mock(Player.class, withSettings().serializable());
+		User mockuser = mock(User.class, withSettings().serializable());
 
 		Message okMsg = new Message(MessageType.LOGIN_RESPONSE,
-				new OperationResult<>(OperationStatus.LOGIN_OK, mockPlayer));
+				new OperationResult<>(OperationStatus.LOGIN_OK, mockuser));
 		Message invalidCredMsg = new Message(MessageType.LOGIN_RESPONSE,
 				new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null));
 		Message alreadyLoggedMsg = new Message(MessageType.LOGIN_RESPONSE,
@@ -175,12 +187,12 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockClient, times(1)).setPlayer(any(Player.class));
+		verify(mockClient, times(1)).setUser(any(User.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleLoginResponse: disconnette il client se LOGIN_OK ha payload Player mancante")
+	@DisplayName("handleLoginResponse: disconnette il client se LOGIN_OK ha payload user mancante")
 	void testHandleLoginResponseInvalidPayload() throws Exception {
 		Message invalidPayloadMsg = new Message(MessageType.LOGIN_RESPONSE,
 				new OperationResult<>(OperationStatus.LOGIN_OK, null));
@@ -190,15 +202,15 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockClient, never()).setPlayer(any());
+		verify(mockClient, never()).setUser(any());
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleCollectionResponse: aggiorna la collezione del Player su COLLECTION_OK e gestisce gli errori")
+	@DisplayName("handleCollectionResponse: aggiorna la collezione del user su COLLECTION_OK e gestisce gli errori")
 	void testHandleCollectionResponse() throws Exception {
-		Player mockPlayer = mock(Player.class);
-		when(mockClient.getPlayer()).thenReturn(mockPlayer);
+		User mockuser = mock(User.class);
+		when(mockClient.getUser()).thenReturn(mockuser);
 
 		Map<Integer, Integer> cards = new HashMap<>();
 		Collection collection = new Collection(cards, 100);
@@ -217,47 +229,48 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockPlayer, times(1)).setCollection(any(Collection.class));
+		verify(mockuser, times(1)).setCollection(any(Collection.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleCollectionResponse: disconnette il client se payload è null o Player locale è null")
+	@DisplayName("handleCollectionResponse: disconnette il client se payload non contiene una Collection valida")
 	void testHandleCollectionResponseInvalidPayload() throws Exception {
 		Message invalidPayloadMsg = new Message(MessageType.COLLECTION_RESPONSE,
 				new OperationResult<>(OperationStatus.COLLECTION_OK, null));
 
-		ObjectInputStream in1 = createInputStream(invalidPayloadMsg, null);
-		serverListener = new ServerListener(in1, mockClient);
-		serverListener.run();
-
-		verify(mockClient, times(1)).serverDisconnection();
-
-		reset(mockClient);
-		doAnswer(inv -> {
-			serverListener.stopListener();
-			return null;
-		}).when(mockClient).serverDisconnection();
-		when(mockClient.getPlayer()).thenReturn(null);
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		Message validPayloadNullPlayerMsg = new Message(MessageType.COLLECTION_RESPONSE,
-				new OperationResult<>(OperationStatus.COLLECTION_OK, new Collection(cards, 50)));
-
-		ObjectInputStream in2 = createInputStream(validPayloadNullPlayerMsg, null);
-		serverListener = new ServerListener(in2, mockClient);
+		ObjectInputStream in = createInputStream(invalidPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
 		serverListener.run();
 
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleCraftResponse: aggiorna Player su CRAFT_OK e gestisce tutti gli altri OperationStatus")
+	@DisplayName("handleCollectionResponse: disconnette il client se user locale è null")
+	void testHandleCollectionResponseNulluser() throws Exception {
+		when(mockClient.getUser()).thenReturn(null);
+
+		Message validPayloadMsg = new Message(MessageType.COLLECTION_RESPONSE,
+				new OperationResult<>(OperationStatus.COLLECTION_OK, new Collection(new HashMap<>(), 50)));
+
+		ObjectInputStream in = createInputStream(validPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleCraftResponse: aggiorna Collection del user su CRAFT_OK e gestisce tutti gli altri status")
 	void testHandleCraftResponseSuccess() throws Exception {
-		Player mockPlayer = mock(Player.class, withSettings().serializable());
+		User mockuser = mock(User.class);
+		when(mockClient.getUser()).thenReturn(mockuser);
+
+		Collection collection = new Collection(new HashMap<>(), 60);
 
 		Message okMsg = new Message(MessageType.CRAFT_RESPONSE,
-				new OperationResult<>(OperationStatus.CRAFT_OK, mockPlayer));
+				new OperationResult<>(OperationStatus.CRAFT_OK, collection));
 		Message notEnoughDustMsg = new Message(MessageType.CRAFT_RESPONSE,
 				new OperationResult<>(OperationStatus.NOT_ENOUGH_DUST, null));
 		Message badReqMsg = new Message(MessageType.CRAFT_RESPONSE,
@@ -272,32 +285,48 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockClient, times(1)).setPlayer(any(Player.class));
+		verify(mockuser, times(1)).setCollection(any(Collection.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleCraftResponse: disconnette il client se CRAFT_OK ha payload null")
+	@DisplayName("handleCraftResponse: disconnette il client se payload non contiene una Collection valida")
 	void testHandleCraftResponseInvalidPayload() throws Exception {
 		Message invalidPayloadMsg = new Message(MessageType.CRAFT_RESPONSE,
 				new OperationResult<>(OperationStatus.CRAFT_OK, null));
 
 		ObjectInputStream in = createInputStream(invalidPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);
-
 		serverListener.run();
 
-		verify(mockClient, never()).setPlayer(any());
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleDisenchantResponse: aggiorna Player su DISENCHANT_OK e gestisce tutti gli altri OperationStatus")
+	@DisplayName("handleCraftResponse: disconnette il client se user locale è null")
+	void testHandleCraftResponseNulluser() throws Exception {
+		when(mockClient.getUser()).thenReturn(null);
+
+		Message validPayloadMsg = new Message(MessageType.CRAFT_RESPONSE,
+				new OperationResult<>(OperationStatus.CRAFT_OK, new Collection(new HashMap<>(), 60)));
+
+		ObjectInputStream in = createInputStream(validPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleDisenchantResponse: aggiorna Collection del user su DISENCHANT_OK e gestisce gli altri status")
 	void testHandleDisenchantResponseSuccess() throws Exception {
-		Player mockPlayer = mock(Player.class, withSettings().serializable());
+		User mockuser = mock(User.class);
+		when(mockClient.getUser()).thenReturn(mockuser);
+
+		Collection collection = new Collection(new HashMap<>(), 120);
 
 		Message okMsg = new Message(MessageType.DISENCHANT_RESPONSE,
-				new OperationResult<>(OperationStatus.DISENCHANT_OK, mockPlayer));
+				new OperationResult<>(OperationStatus.DISENCHANT_OK, collection));
 		Message notOwnedMsg = new Message(MessageType.DISENCHANT_RESPONSE,
 				new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null));
 		Message badReqMsg = new Message(MessageType.DISENCHANT_RESPONSE,
@@ -312,22 +341,176 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockClient, times(1)).setPlayer(any(Player.class));
+		verify(mockuser, times(1)).setCollection(any(Collection.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleDisenchantResponse: disconnette il client se DISENCHANT_OK ha payload null")
+	@DisplayName("handleDisenchantResponse: disconnette il client se payload non contiene una Collection valida")
 	void testHandleDisenchantResponseInvalidPayload() throws Exception {
 		Message invalidPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
 				new OperationResult<>(OperationStatus.DISENCHANT_OK, null));
 
 		ObjectInputStream in = createInputStream(invalidPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);
-
 		serverListener.run();
 
-		verify(mockClient, never()).setPlayer(any());
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleDisenchantResponse: disconnette il client se user locale è null")
+	void testHandleDisenchantResponseNulluser() throws Exception {
+		when(mockClient.getUser()).thenReturn(null);
+
+		Message validPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
+				new OperationResult<>(OperationStatus.DISENCHANT_OK, new Collection(new HashMap<>(), 120)));
+
+		ObjectInputStream in = createInputStream(validPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleShopResponse: aggiorna coins del user su SHOP_OK valido e gestisce gli altri status")
+	void testHandleShopResponseSuccess() throws Exception {
+		User mockuser = mock(User.class);
+		when(mockClient.getUser()).thenReturn(mockuser);
+
+		Message okMsg = new Message(MessageType.SHOP_RESPONSE, new OperationResult<>(OperationStatus.SHOP_OK, 150));
+		Message badReqMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.BAD_REQUEST, null));
+		Message dbErrMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.DB_ERROR, null));
+		Message unknownStatusMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.LOGIN_OK, null));
+
+		ObjectInputStream in = createInputStream(okMsg, badReqMsg, dbErrMsg, unknownStatusMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+
+		assertDoesNotThrow(() -> serverListener.run());
+		verify(mockuser, times(1)).setCoins(150);
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleShopResponse: disconnette il client se payload coins è null")
+	void testHandleShopResponseNullCoins() throws Exception {
+		Message nullCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.SHOP_OK, null));
+
+		ObjectInputStream in = createInputStream(nullCoinsMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleShopResponse: disconnette il client se payload coins è negativo")
+	void testHandleShopResponseNegativeCoins() throws Exception {
+		Message negativeCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.SHOP_OK, -1));
+
+		ObjectInputStream in = createInputStream(negativeCoinsMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleShopResponse: disconnette il client se user locale è null")
+	void testHandleShopResponseNulluser() throws Exception {
+		when(mockClient.getUser()).thenReturn(null);
+
+		Message validCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
+				new OperationResult<>(OperationStatus.SHOP_OK, 150));
+
+		ObjectInputStream in = createInputStream(validCoinsMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleBuyResponse: aggiorna coins e Collection su BUY_OK valido e gestisce gli altri status")
+	void testHandleBuyResponseSuccess() throws Exception {
+		User mockuser = mock(User.class);
+		when(mockClient.getUser()).thenReturn(mockuser);
+
+		Collection updatedCollection = new Collection(new HashMap<>(), 100);
+		Card mockCard = mock(Card.class, withSettings().serializable());
+		BuyResponse buyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(mockCard)));
+
+		Message okMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.BUY_OK, buyResponse));
+		Message notEnoughCoinsMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null));
+		Message badReqMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.BAD_REQUEST, null));
+		Message dbErrMsg = new Message(MessageType.BUY_RESPONSE, new OperationResult<>(OperationStatus.DB_ERROR, null));
+		Message unknownStatusMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.LOGIN_OK, null));
+
+		ObjectInputStream in = createInputStream(okMsg, notEnoughCoinsMsg, badReqMsg, dbErrMsg, unknownStatusMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+
+		assertDoesNotThrow(() -> serverListener.run());
+		verify(mockuser, times(1)).setCoins(50);
+		verify(mockuser, times(1)).setCollection(any(Collection.class));
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleBuyResponse: disconnette il client se payload BuyResponse è null")
+	void testHandleBuyResponseNullPayload() throws Exception {
+		Message nullPayloadMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.BUY_OK, null));
+
+		ObjectInputStream in = createInputStream(nullPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleBuyResponse: disconnette il client se BuyResponse è incompleto (collection null)")
+	void testHandleBuyResponseIncompletePayload() throws Exception {
+		BuyResponse incompleteBuyResponse = mock(BuyResponse.class, withSettings().serializable());
+		lenient().when(incompleteBuyResponse.getCoins()).thenReturn(50);
+		lenient().when(incompleteBuyResponse.getCollection()).thenReturn(null);
+
+		Message incompletePayloadMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.BUY_OK, incompleteBuyResponse));
+
+		ObjectInputStream in = createInputStream(incompletePayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleBuyResponse: disconnette il client se user locale è null")
+	void testHandleBuyResponseNulluser() throws Exception {
+		when(mockClient.getUser()).thenReturn(null);
+
+		Collection updatedCollection = new Collection(new HashMap<>(), 100);
+		Card mockCard = mock(Card.class, withSettings().serializable());
+		BuyResponse validBuyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(mockCard)));
+
+		Message validPayloadMsg = new Message(MessageType.BUY_RESPONSE,
+				new OperationResult<>(OperationStatus.BUY_OK, validBuyResponse));
+
+		ObjectInputStream in = createInputStream(validPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 

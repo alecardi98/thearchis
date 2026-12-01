@@ -7,7 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import thearchis.common.game.ClientState;
+
+import thearchis.common.game.state.ClientState;
 import thearchis.common.message.Message;
 
 import java.io.ByteArrayInputStream;
@@ -59,7 +60,7 @@ class ClientHandlerTest {
 	void testConstructor() {
 		assertEquals(CLIENT_ID, clientHandler.getClientId());
 		assertEquals(ClientState.NOT_AUTHENTICATED, clientHandler.getClientState());
-		assertNull(clientHandler.getPlayer());
+		assertNull(clientHandler.getUser());
 	}
 
 	@Test

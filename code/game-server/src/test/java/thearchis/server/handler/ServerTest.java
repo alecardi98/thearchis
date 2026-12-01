@@ -7,7 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
-import thearchis.common.game.Player;
+
+import thearchis.common.game.user.User;
 import thearchis.server.db.MongoDBManager;
 
 import java.lang.reflect.Field;
@@ -139,37 +140,37 @@ class ServerTest {
 	void testRemoveClientAuthenticated() throws Exception {
 		ConcurrentMap<Integer, ClientHandler> activeClients = getField(server, "activeClients");
 		ClientHandler mockHandler = mock(ClientHandler.class);
-		Player mockPlayer = mock(Player.class);
+		User mockuser = mock(User.class);
 
-		when(mockHandler.getPlayer()).thenReturn(mockPlayer);
-		when(mockPlayer.getNickname()).thenReturn("HeroPlayer");
+		when(mockHandler.getUser()).thenReturn(mockuser);
+		when(mockuser.getNickname()).thenReturn("Herouser");
 
 		activeClients.put(10, mockHandler);
-		server.registerLoggedUser("HeroPlayer", 10);
+		server.registerLoggedUser("Herouser", 10);
 
-		assertTrue(server.isUserAuthenticated("HeroPlayer"));
+		assertTrue(server.isUserAuthenticated("Herouser"));
 
 		server.removeClient(10);
 
 		assertFalse(activeClients.containsKey(10));
-		assertFalse(server.isUserAuthenticated("HeroPlayer"));
+		assertFalse(server.isUserAuthenticated("Herouser"));
 	}
 
 	@Test
-	@DisplayName("removeClient: rimuove client non autenticato (player null) senza toccare authenticatedUsers")
+	@DisplayName("removeClient: rimuove client non autenticato (user null) senza toccare authenticatedUsers")
 	void testRemoveClientNotAuthenticated() throws Exception {
 		ConcurrentMap<Integer, ClientHandler> activeClients = getField(server, "activeClients");
 		ClientHandler mockHandler = mock(ClientHandler.class);
 
-		when(mockHandler.getPlayer()).thenReturn(null);
+		when(mockHandler.getUser()).thenReturn(null);
 
 		activeClients.put(20, mockHandler);
-		server.registerLoggedUser("OtherPlayer", 99);
+		server.registerLoggedUser("Otheruser", 99);
 
 		server.removeClient(20);
 
 		assertFalse(activeClients.containsKey(20));
-		assertTrue(server.isUserAuthenticated("OtherPlayer"));
+		assertTrue(server.isUserAuthenticated("Otheruser"));
 	}
 
 	@Test
@@ -222,12 +223,12 @@ class ServerTest {
 	@Test
 	@DisplayName("registerLoggedUser / isUserAuthenticated / getAuthenticatedUsers: gestiscono correttamente gli utenti autenticati")
 	void testAuthenticatedUsersManagement() {
-		assertFalse(server.isUserAuthenticated("PlayerOne"));
+		assertFalse(server.isUserAuthenticated("userOne"));
 
-		server.registerLoggedUser("PlayerOne", 5);
+		server.registerLoggedUser("userOne", 5);
 
-		assertTrue(server.isUserAuthenticated("PlayerOne"));
-		assertEquals(5, server.getAuthenticatedUsers().get("PlayerOne"));
+		assertTrue(server.isUserAuthenticated("userOne"));
+		assertEquals(5, server.getAuthenticatedUsers().get("userOne"));
 	}
 
 }

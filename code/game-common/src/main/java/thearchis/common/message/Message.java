@@ -11,10 +11,10 @@ public class Message implements Serializable {
 
 	public Message(MessageType type, Object data) {
 		if (type == null) {
-			throw new IllegalArgumentException("Message : type non può essere null.");
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : type non può essere null.");
 		}
-
 		this.type = type;
+
 		this.data = data;
 	}
 
