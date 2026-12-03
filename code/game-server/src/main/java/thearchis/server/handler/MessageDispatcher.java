@@ -11,7 +11,7 @@ import thearchis.common.message.response.OperationStatus;
 import thearchis.server.controller.AuthenticationController;
 import thearchis.server.controller.CollectionController;
 import thearchis.server.controller.DeckBuilderController;
-import thearchis.server.controller.GameController;
+import thearchis.server.controller.MatchController;
 import thearchis.server.controller.BackNavigationController;
 import thearchis.server.controller.ShopController;
 import thearchis.server.db.AuthenticationRepository;
@@ -31,7 +31,7 @@ public class MessageDispatcher {
 	private final CollectionController collectionController;
 	private final ShopController shopController;
 	private final DeckBuilderController deckBuilderController;
-	private final GameController gameController;
+	private final MatchController matchController;
 	private final BackNavigationController backNavigationController;
 
 	private MessageDispatcher() {
@@ -51,7 +51,7 @@ public class MessageDispatcher {
 		DeckBuilderRepository deckBuilderRepository = new DeckBuilderRepository(mongoDBManager, documentMapper);
 		this.deckBuilderController = new DeckBuilderController(deckBuilderRepository);
 
-		this.gameController = new GameController();
+		this.matchController = new MatchController();
 		this.backNavigationController = new BackNavigationController();
 	}
 

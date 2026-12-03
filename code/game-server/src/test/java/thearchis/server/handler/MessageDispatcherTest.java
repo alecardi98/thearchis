@@ -25,7 +25,7 @@ import thearchis.server.controller.AuthenticationController;
 import thearchis.server.controller.BackNavigationController;
 import thearchis.server.controller.CollectionController;
 import thearchis.server.controller.DeckBuilderController;
-import thearchis.server.controller.GameController;
+import thearchis.server.controller.MatchController;
 import thearchis.server.controller.ShopController;
 import thearchis.server.db.MongoDBManager;
 
@@ -50,7 +50,7 @@ class MessageDispatcherTest {
 	private MockedConstruction<BackNavigationController> mockedBackController;
 	private MockedConstruction<DeckBuilderController> mockedDeckController;
 	private MockedConstruction<ShopController> mockedShopController;
-	private MockedConstruction<GameController> mockedGameController;
+	private MockedConstruction<MatchController> mockedMatchController;
 
 	private MessageDispatcher messageDispatcher;
 
@@ -69,7 +69,7 @@ class MessageDispatcherTest {
 		mockedBackController = mockConstruction(BackNavigationController.class);
 		mockedDeckController = mockConstruction(DeckBuilderController.class);
 		mockedShopController = mockConstruction(ShopController.class);
-		mockedGameController = mockConstruction(GameController.class);
+		mockedMatchController = mockConstruction(MatchController.class);
 
 		messageDispatcher = MessageDispatcher.getInstance();
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
@@ -83,7 +83,7 @@ class MessageDispatcherTest {
 		mockedBackController.close();
 		mockedDeckController.close();
 		mockedShopController.close();
-		mockedGameController.close();
+		mockedMatchController.close();
 	}
 
 	@Test
