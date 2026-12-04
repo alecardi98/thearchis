@@ -333,6 +333,7 @@ public class ServerListener implements Runnable {
 		case BACKNAVIGATION_OK -> {
 			if (result.getData() instanceof ClientState destination) {
 				System.out.println("[GUI] BackNavigation : arrivato a " + destination + " con successo.");
+				client.setState(destination);
 			} else {
 				logger.fatal("[GUI] ERRORE FATALE : BackNavigation : " + OperationStatus.BACKNAVIGATION_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + ClientState.class.getSimpleName()

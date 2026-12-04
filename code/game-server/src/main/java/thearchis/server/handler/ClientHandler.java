@@ -110,9 +110,8 @@ public class ClientHandler implements Runnable {
 		if (user == null) {
 			logger.error("Client #{} : setuser : Non può settare user null.", clientId);
 			return;
-		} else {
-			this.user = user;
 		}
+		this.user = user;
 	}
 
 	public ClientState getClientState() {
@@ -123,8 +122,7 @@ public class ClientHandler implements Runnable {
 		if (clientState == null) {
 			logger.error("Client #{} : setClientState : Non può settare clientState null.", clientId);
 			return;
-		} else {
-			this.clientState = clientState;
 		}
+		this.clientState = clientState;
 	}
 }

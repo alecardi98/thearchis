@@ -27,6 +27,7 @@ public class Client {
 	private ServerListener serverListener;
 	private final AtomicBoolean isDisconnecting = new AtomicBoolean(false);
 
+	private ClientState state;
 	private User user;
 
 	private static final String HOST = "localhost";
@@ -34,6 +35,7 @@ public class Client {
 	private static final int PORT = 443;
 
 	public Client() {
+		state = ClientState.NOT_AUTHENTICATED;
 	}
 
 	public void startClient() {
@@ -223,10 +225,23 @@ public class Client {
 	 * Getter & Setter
 	 */
 	public void setUser(User user) {
+		if (user == null) {
+			logger.error("setUser : Non può settare user null.");
+			return;
+		}
 		this.user = user;
 	}
 
 	public User getUser() {
-		return this.user;
+		return user;
 	}
+
+	public void setState(ClientState state) {
+		if (state == null) {
+			logger.error("setState : Non può settare state null.");
+			return;
+		}
+		this.state = state;
+	}
+
 }
