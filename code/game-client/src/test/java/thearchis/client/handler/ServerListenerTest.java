@@ -169,7 +169,7 @@ class ServerListenerTest {
 	}
 
 	@Test
-	@DisplayName("handleLoginResponse: imposta user su LOGIN_OK valido e gestisce gli altri status")
+	@DisplayName("handleLoginResponse: imposta user e stato MAIN_MENU su LOGIN_OK valido e gestisce gli altri status")
 	void testHandleLoginResponse() throws Exception {
 		User mockuser = mock(User.class, withSettings().serializable());
 
@@ -193,6 +193,7 @@ class ServerListenerTest {
 		serverListener.run();
 
 		verify(mockGameState, times(1)).setUser(any(User.class));
+		verify(mockGameState, times(1)).setState(ClientState.MAIN_MENU);
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
@@ -208,11 +209,12 @@ class ServerListenerTest {
 		serverListener.run();
 
 		verify(mockGameState, never()).setUser(any());
+		verify(mockGameState, never()).setState(any());
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleCollectionResponse: aggiorna la collezione del user su COLLECTION_OK e gestisce gli errori")
+	@DisplayName("handleCollectionResponse: aggiorna collezione e stato IN_COLLECTION su COLLECTION_OK e gestisce errori")
 	void testHandleCollectionResponse() throws Exception {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
@@ -235,6 +237,7 @@ class ServerListenerTest {
 		serverListener.run();
 
 		verify(mockuser, times(1)).setCollection(any(Collection.class));
+		verify(mockGameState, times(1)).setState(ClientState.IN_COLLECTION);
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
@@ -379,7 +382,7 @@ class ServerListenerTest {
 	}
 
 	@Test
-	@DisplayName("handleShopResponse: aggiorna coins del user su SHOP_OK valido e gestisce gli altri status")
+	@DisplayName("handleShopResponse: aggiorna coins e stato IN_SHOP su SHOP_OK valido e gestisce gli altri status")
 	void testHandleShopResponseSuccess() throws Exception {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
@@ -397,6 +400,7 @@ class ServerListenerTest {
 
 		assertDoesNotThrow(() -> serverListener.run());
 		verify(mockuser, times(1)).setCoins(150);
+		verify(mockGameState, times(1)).setState(ClientState.IN_SHOP);
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
@@ -520,7 +524,7 @@ class ServerListenerTest {
 	}
 
 	@Test
-	@DisplayName("handleBackNavigationResponse: gestisce BACKNAVIGATION_OK, BAD_REQUEST e status sconosciuto")
+	@DisplayName("handleBackNavigationResponse: aggiorna stato su BACKNAVIGATION_OK e gestisce errori senza clearUser")
 	void testHandleBackNavigationResponseSuccess() throws Exception {
 		Message okMsg = new Message(MessageType.BACKNAVIGATION_RESPONSE,
 				new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, ClientState.MAIN_MENU));
@@ -533,6 +537,24 @@ class ServerListenerTest {
 		serverListener = new ServerListener(in, mockClient);
 
 		assertDoesNotThrow(() -> serverListener.run());
+		verify(mockGameState, times(1)).setState(ClientState.MAIN_MENU);
+		verify(mockClient, never()).clearUser();
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleBackNavigationResponse: imposta NOT_AUTHENTICATED e invoca clearUser su logout")
+	void testHandleBackNavigationResponseLogout() throws Exception {
+		Message logoutMsg = new Message(MessageType.BACKNAVIGATION_RESPONSE,
+				new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, ClientState.NOT_AUTHENTICATED));
+
+		ObjectInputStream in = createInputStream(logoutMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+
+		serverListener.run();
+
+		verify(mockGameState, times(1)).setState(ClientState.NOT_AUTHENTICATED);
+		verify(mockClient, times(1)).clearUser();
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
@@ -547,6 +569,7 @@ class ServerListenerTest {
 
 		serverListener.run();
 
+		verify(mockGameState, never()).setState(any());
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 }

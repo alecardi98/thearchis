@@ -2,10 +2,12 @@ package thearchis.client.handler;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.Collection;
 import thearchis.common.game.user.User;
@@ -126,6 +128,7 @@ public class ServerListener implements Runnable {
 			if (result.getData() instanceof User user) {
 				System.out.println("[GUI] Login : login riuscito.");
 				client.getGameState().setUser(user);
+				client.getGameState().setState(ClientState.MAIN_MENU);
 			} else {
 				logger.fatal("[GUI] ERRORE FATALE : Login : " + OperationStatus.LOGIN_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + User.class.getSimpleName()
@@ -169,6 +172,7 @@ public class ServerListener implements Runnable {
 			}
 
 			client.getGameState().getUser().setCollection(collection);
+			client.getGameState().setState(ClientState.IN_COLLECTION);
 			System.out.println("[GUI] Collezione : collezione caricata con successo.");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Collezione : richiesta non valida.");
@@ -275,6 +279,7 @@ public class ServerListener implements Runnable {
 			}
 
 			client.getGameState().getUser().setCoins(coins);
+			client.getGameState().setState(ClientState.IN_SHOP);
 			System.out.println("[GUI] Shop : shop caricato con successo (" + coins + " monete possedute).");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Shop : richiesta non valida.");
@@ -311,6 +316,7 @@ public class ServerListener implements Runnable {
 
 			client.getGameState().getUser().setCoins(data.getCoins());
 			client.getGameState().getUser().setCollection(data.getCollection());
+			List<Card> cards = data.getCards();
 			System.out.println(
 					"[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete rimanenti).");
 		}
