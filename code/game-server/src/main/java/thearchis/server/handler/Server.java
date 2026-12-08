@@ -135,6 +135,12 @@ public class Server implements Runnable {
 		logger.info("stopServer : Server arrestato con successo.");
 	}
 
+	public void removeAuthenticatedUser(String nickname) {
+		if (nickname != null) {
+			authenticatedUsers.remove(nickname);
+		}
+	}
+
 	public boolean isUserAuthenticated(String nickname) {
 		return authenticatedUsers.containsKey(nickname);
 	}

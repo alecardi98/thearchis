@@ -231,4 +231,26 @@ class ServerTest {
 		assertEquals(5, server.getAuthenticatedUsers().get("userOne"));
 	}
 
+	@Test
+	@DisplayName("removeAuthenticatedUser: rimuove l'utente autenticato dalla mappa")
+	void testRemoveAuthenticatedUser() {
+		server.registerLoggedUser("userOne", 5);
+		assertTrue(server.isUserAuthenticated("userOne"));
+
+		server.removeAuthenticatedUser("userOne");
+
+		assertFalse(server.isUserAuthenticated("userOne"));
+		assertTrue(server.getAuthenticatedUsers().isEmpty());
+	}
+
+	@Test
+	@DisplayName("removeAuthenticatedUser: ignora nickname null senza lanciare eccezioni né alterare la mappa")
+	void testRemoveAuthenticatedUserNullNickname() {
+		server.registerLoggedUser("userOne", 5);
+
+		assertDoesNotThrow(() -> server.removeAuthenticatedUser(null));
+		assertTrue(server.isUserAuthenticated("userOne"));
+		assertEquals(1, server.getAuthenticatedUsers().size());
+	}
+
 }

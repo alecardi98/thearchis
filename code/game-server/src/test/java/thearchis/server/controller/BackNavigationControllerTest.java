@@ -176,4 +176,28 @@ class BackNavigationControllerTest {
 		assertEquals(ClientState.MAIN_MENU, result.getData());
 	}
 
+	@Test
+	@DisplayName("Accetta BACKNAVIGATION_REQUEST da MAIN_MENU ed effettua il logout")
+	void testHandleBackNavigationLogout() {
+		setupAuthenticatedUser();
+		when(clientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
+
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
+		backNavigationController.handleBackNavigationRequest(clientHandler, message);
+
+		verify(clientHandler).setClientState(ClientState.NOT_AUTHENTICATED);
+		verify(mockServer).removeAuthenticatedUser("AuthenticatedUser");
+		verify(clientHandler).clearUser();
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(clientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.BACKNAVIGATION_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BACKNAVIGATION_OK, result.getStatus());
+		assertEquals(ClientState.NOT_AUTHENTICATED, result.getData());
+	}
+
 }

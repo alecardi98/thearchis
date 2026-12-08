@@ -311,7 +311,8 @@ public class ServerListener implements Runnable {
 
 			client.getUser().setCoins(data.getCoins());
 			client.getUser().setCollection(data.getCollection());
-			System.out.println("[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete rimanenti).");
+			System.out.println(
+					"[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete rimanenti).");
 		}
 		case NOT_ENOUGH_COINS -> System.out.println("[GUI] Buy : monete insufficienti.");
 		case BAD_REQUEST -> System.out.println("[GUI] Buy : richiesta non valida.");
@@ -332,8 +333,13 @@ public class ServerListener implements Runnable {
 		switch (status) {
 		case BACKNAVIGATION_OK -> {
 			if (result.getData() instanceof ClientState destination) {
-				System.out.println("[GUI] BackNavigation : arrivato a " + destination + " con successo.");
 				client.setState(destination);
+				if (destination == ClientState.NOT_AUTHENTICATED) {
+					client.clearUser();
+					System.out.println("[GUI] BackNavigation : logout effettuato con successo.");
+				} else {
+					System.out.println("[GUI] BackNavigation : arrivato a " + destination + " con successo.");
+				}
 			} else {
 				logger.fatal("[GUI] ERRORE FATALE : BackNavigation : " + OperationStatus.BACKNAVIGATION_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + ClientState.class.getSimpleName()

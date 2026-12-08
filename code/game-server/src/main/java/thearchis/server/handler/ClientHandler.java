@@ -95,6 +95,10 @@ public class ClientHandler implements Runnable {
 		}
 	}
 
+	public void clearUser() {
+		this.user = null;
+	}
+
 	/*
 	 * Getter & Setter
 	 */

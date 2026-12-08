@@ -216,6 +216,10 @@ public class Client {
 		sendMessage(msg);
 	}
 
+	public synchronized void clearUser() {
+		this.user = null;
+	}
+
 	/*
 	 * Getter & Setter
 	 */

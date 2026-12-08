@@ -65,8 +65,16 @@ public class BackNavigationController {
 		}
 
 		clientHandler.setClientState(destination);
-		logger.info("Client #{} : handleBackNavigationRequest : Transizione completata con successo ({} -> {}).",
-				clientId, start, destination);
+
+		if (destination == ClientState.NOT_AUTHENTICATED) {
+			server.removeAuthenticatedUser(nickname);
+			clientHandler.clearUser();
+			logger.info("Client #{} : handleBackNavigationRequest : Logout completato per l'utente {} ({} -> {}).",
+					clientId, nickname, start, destination);
+		} else {
+			logger.info("Client #{} : handleBackNavigationRequest : Transizione completata con successo ({} -> {}).",
+					clientId, start, destination);
+		}
 
 		OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, destination);
 		clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));

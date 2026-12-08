@@ -3,6 +3,8 @@ package thearchis.client.handler;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -276,6 +278,18 @@ class ClientTest {
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.BACKNAVIGATION_REQUEST, sent.getType());
 		assertInstanceOf(BackNavigationRequest.class, sent.getData());
+	}
+
+	@Test
+	@DisplayName("clearUser: azzera l'utente locale del Client impostandolo a null")
+	void testClearUser() {
+		User mockUser = mock(User.class);
+		client.setUser(mockUser);
+		assertNotNull(client.getUser());
+
+		client.clearUser();
+
+		assertNull(client.getUser());
 	}
 
 }
