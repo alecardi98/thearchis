@@ -38,6 +38,7 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.GameState;
 import thearchis.common.game.user.Collection;
 import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
@@ -56,6 +57,8 @@ class ShopControllerTest {
 
 	@Mock
 	private ClientHandler mockClientHandler;
+	@Mock
+	private GameState mockGameState;
 	@Mock
 	private Server mockServer;
 	@Mock
@@ -83,6 +86,8 @@ class ShopControllerTest {
 
 		mockedMasterSet = mockStatic(MasterSet.class);
 		mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+
+		lenient().when(mockClientHandler.getGameState()).thenReturn(mockGameState);
 	}
 
 	@AfterEach
@@ -94,7 +99,7 @@ class ShopControllerTest {
 
 	private void setupAuthenticatedUser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 		when(mockuser.getNickname()).thenReturn("AuthenticatedUser");
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
@@ -119,7 +124,7 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta SHOP_REQUEST per user null")
 	void testHandleShopRequestNulluser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getUser()).thenReturn(null);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
 
@@ -139,7 +144,7 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta SHOP_REQUEST per utente non autenticato")
 	void testHandleShopRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
@@ -207,7 +212,7 @@ class ShopControllerTest {
 		shopController.handleShopRequest(mockClientHandler, message);
 
 		verify(mockuser, never()).setCoins(anyInt());
-		verify(mockClientHandler, never()).setClientState(ClientState.IN_SHOP);
+		verify(mockGameState, never()).setState(ClientState.IN_SHOP);
 		verify(mockClientHandler).sendMessage(any(Message.class));
 	}
 
@@ -223,7 +228,7 @@ class ShopControllerTest {
 		shopController.handleShopRequest(mockClientHandler, message);
 
 		verify(mockuser).setCoins(250);
-		verify(mockClientHandler).setClientState(ClientState.IN_SHOP);
+		verify(mockGameState).setState(ClientState.IN_SHOP);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(captor.capture());
@@ -240,7 +245,7 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta BUY_REQUEST per user null")
 	void testHandleBuyRequestNulluser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getUser()).thenReturn(null);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Message message = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
 
@@ -259,7 +264,7 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta BUY_REQUEST per utente non autenticato")
 	void testHandleBuyRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockClientHandler.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 

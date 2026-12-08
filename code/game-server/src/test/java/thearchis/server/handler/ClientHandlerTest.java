@@ -60,8 +60,8 @@ class ClientHandlerTest {
 	@DisplayName("Costruttore: inizializza clientId e stato NOT_AUTHENTICATED")
 	void testConstructor() {
 		assertEquals(CLIENT_ID, clientHandler.getClientId());
-		assertEquals(ClientState.NOT_AUTHENTICATED, clientHandler.getClientState());
-		assertNull(clientHandler.getUser());
+		assertEquals(ClientState.NOT_AUTHENTICATED, clientHandler.getGameState().getState());
+		assertNull(clientHandler.getGameState().getUser());
 	}
 
 	@Test
@@ -193,12 +193,12 @@ class ClientHandlerTest {
 	@DisplayName("clearUser: azzera l'utente associato al ClientHandler impostandolo a null")
 	void testClearUser() {
 		User mockUser = mock(User.class);
-		clientHandler.setUser(mockUser);
-		assertNotNull(clientHandler.getUser());
+		clientHandler.getGameState().setUser(mockUser);
+		assertNotNull(clientHandler.getGameState().getUser());
 
 		clientHandler.clearUser();
 
-		assertNull(clientHandler.getUser());
+		assertNull(clientHandler.getGameState().getUser());
 	}
 
 }

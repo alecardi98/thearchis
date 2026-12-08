@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.GameState;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
@@ -39,6 +40,8 @@ class MessageDispatcherTest {
 
 	@Mock
 	private ClientHandler mockClientHandler;
+	@Mock
+	private GameState mockGameState;
 	@Mock
 	private Server mockServer;
 	@Mock
@@ -73,6 +76,7 @@ class MessageDispatcherTest {
 
 		messageDispatcher = MessageDispatcher.getInstance();
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
+		lenient().when(mockClientHandler.getGameState()).thenReturn(mockGameState);
 	}
 
 	@AfterEach
@@ -105,7 +109,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta REGISTER_REQUEST per utente non NOT_AUTHENTICATED")
 	void testDispatchInvalidRegisterRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
+		when(mockGameState.getState()).thenReturn(ClientState.IN_COLLECTION);
 
 		Message registerMsg = new Message(MessageType.REGISTER_REQUEST, null);
 		messageDispatcher.dispatch(mockClientHandler, registerMsg);
@@ -123,7 +127,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta LOGIN_REQUEST per utente non NOT_AUTHENTICATED")
 	void testDispatchInvalidLoginRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
+		when(mockGameState.getState()).thenReturn(ClientState.MAIN_MENU);
 
 		AuthenticationRequest credentials = new AuthenticationRequest("nickname", "password");
 		Message loginMsg = new Message(MessageType.LOGIN_REQUEST, credentials);
@@ -142,7 +146,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta COLLECTION_REQUEST per utente non MAIN_MENU")
 	void testDispatchInvalidCollectionRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		Message collectionMsg = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 		messageDispatcher.dispatch(mockClientHandler, collectionMsg);
@@ -160,7 +164,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta CRAFT_REQUEST per utente non IN_COLLECTION")
 	void testDispatchInvalidCraftRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		Message craftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, craftMsg);
@@ -178,7 +182,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per utente non IN_COLLECTION")
 	void testDispatchInvalidDisenchantRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		Message disenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, disenchantMsg);
@@ -196,7 +200,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta SHOP_REQUEST per utente non MAIN_MENU")
 	void testDispatchInvalidShopRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		Message shopMsg = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
 		messageDispatcher.dispatch(mockClientHandler, shopMsg);
@@ -214,7 +218,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta BUY_REQUEST per utente non IN_SHOP")
 	void testDispatchInvalidBuyRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		Message buyMsg = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
 		messageDispatcher.dispatch(mockClientHandler, buyMsg);
@@ -232,7 +236,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente in stato non valido")
 	void testDispatchInvalidBackNavigationRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		Message backMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		messageDispatcher.dispatch(mockClientHandler, backMsg);
@@ -250,7 +254,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra REGISTER_REQUEST ad AuthenticationController")
 	void testDispatchValidRegisterRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		AuthenticationRequest data = new AuthenticationRequest("NewUser", "Pass123");
 		Message validRegisterMsg = new Message(MessageType.REGISTER_REQUEST, data);
@@ -264,7 +268,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra LOGIN_REQUEST ad AuthenticationController")
 	void testDispatchValidLoginRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
 		AuthenticationRequest data = new AuthenticationRequest("ValidUser", "Pass123");
 		Message validLoginMsg = new Message(MessageType.LOGIN_REQUEST, data);
@@ -278,7 +282,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra COLLECTION_REQUEST a CollectionController")
 	void testDispatchValidCollectionRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
+		when(mockGameState.getState()).thenReturn(ClientState.MAIN_MENU);
 
 		Message validCollectionMsg = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
 
@@ -291,7 +295,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra CRAFT_REQUEST a CollectionController")
 	void testDispatchValidCraftRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
+		when(mockGameState.getState()).thenReturn(ClientState.IN_COLLECTION);
 
 		Message validCraftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(101));
 
@@ -304,7 +308,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra DISENCHANT_REQUEST a CollectionController")
 	void testDispatchValidDisenchantRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
+		when(mockGameState.getState()).thenReturn(ClientState.IN_COLLECTION);
 
 		Message validDisenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(101));
 
@@ -317,7 +321,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra SHOP_REQUEST a ShopController")
 	void testDispatchValidShopRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
+		when(mockGameState.getState()).thenReturn(ClientState.MAIN_MENU);
 
 		Message validShopMsg = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
 
@@ -330,7 +334,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra BUY_REQUEST a ShopController")
 	void testDispatchValidBuyRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_SHOP);
+		when(mockGameState.getState()).thenReturn(ClientState.IN_SHOP);
 
 		Message validBuyMsg = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
 
@@ -343,7 +347,7 @@ class MessageDispatcherTest {
 	@Test
 	@DisplayName("Inoltra BACKNAVIGATION_REQUEST a BackNavigationController")
 	void testDispatchValidBackNavigationRequest() {
-		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
+		when(mockGameState.getState()).thenReturn(ClientState.IN_COLLECTION);
 
 		Message validBackMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 

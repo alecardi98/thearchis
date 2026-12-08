@@ -93,8 +93,8 @@ public class AuthenticationController {
 
 		if (status == OperationStatus.LOGIN_OK) {
 			User user = result.getData();
-			clientHandler.setUser(user);
-			clientHandler.setClientState(ClientState.MAIN_MENU);
+			clientHandler.getGameState().setUser(user);
+			clientHandler.getGameState().setState(ClientState.MAIN_MENU);
 			server.registerLoggedUser(nickname, clientId);
 		}
 

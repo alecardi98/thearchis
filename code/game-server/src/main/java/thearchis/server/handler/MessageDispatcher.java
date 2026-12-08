@@ -64,7 +64,7 @@ public class MessageDispatcher {
 
 	public void dispatch(ClientHandler clientHandler, Message msg) {
 		int clientId = clientHandler.getClientId();
-		ClientState currentClientState = clientHandler.getClientState();
+		ClientState currentClientState = clientHandler.getGameState().getState();
 
 		if (!(msg.getType() instanceof MessageType type)) {
 			logger.warn("Client #{} : dispatch : Messaggio non di tipo " + MessageType.class.getSimpleName()

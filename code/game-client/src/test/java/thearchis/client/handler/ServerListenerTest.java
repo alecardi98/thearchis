@@ -31,6 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.GameState;
 import thearchis.common.game.user.Collection;
 import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
@@ -44,6 +45,8 @@ class ServerListenerTest {
 
 	@Mock
 	private Client mockClient;
+	@Mock
+	private GameState mockGameState;
 
 	private ServerListener serverListener;
 
@@ -51,6 +54,7 @@ class ServerListenerTest {
 	void setUp() throws IOException {
 		ObjectInputStream emptyIn = createInputStream();
 		serverListener = new ServerListener(emptyIn, mockClient);
+		lenient().when(mockClient.getGameState()).thenReturn(mockGameState);
 		lenient().doAnswer(inv -> {
 			serverListener.stopListener();
 			return null;
@@ -131,10 +135,11 @@ class ServerListenerTest {
 		serverListener = new ServerListener(in, mockClient);
 
 		assertDoesNotThrow(() -> serverListener.run());
-		verify(mockClient, never()).setUser(any());
+		verify(mockGameState, never()).setUser(any());
 		verify(mockClient, times(1)).serverDisconnection();
 
 		reset(mockClient);
+		lenient().when(mockClient.getGameState()).thenReturn(mockGameState);
 		Method processMethod = ServerListener.class.getDeclaredMethod("processMessage", Message.class);
 		processMethod.setAccessible(true);
 		assertDoesNotThrow(() -> processMethod.invoke(serverListener, (Object) null));
@@ -187,7 +192,7 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockClient, times(1)).setUser(any(User.class));
+		verify(mockGameState, times(1)).setUser(any(User.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
@@ -202,7 +207,7 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockClient, never()).setUser(any());
+		verify(mockGameState, never()).setUser(any());
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
@@ -210,7 +215,7 @@ class ServerListenerTest {
 	@DisplayName("handleCollectionResponse: aggiorna la collezione del user su COLLECTION_OK e gestisce gli errori")
 	void testHandleCollectionResponse() throws Exception {
 		User mockuser = mock(User.class);
-		when(mockClient.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 
 		Map<Integer, Integer> cards = new HashMap<>();
 		Collection collection = new Collection(cards, 100);
@@ -248,8 +253,8 @@ class ServerListenerTest {
 
 	@Test
 	@DisplayName("handleCollectionResponse: disconnette il client se user locale è null")
-	void testHandleCollectionResponseNulluser() throws Exception {
-		when(mockClient.getUser()).thenReturn(null);
+	void testHandleCollectionResponseNullUser() throws Exception {
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.COLLECTION_RESPONSE,
 				new OperationResult<>(OperationStatus.COLLECTION_OK, new Collection(new HashMap<>(), 50)));
@@ -265,7 +270,7 @@ class ServerListenerTest {
 	@DisplayName("handleCraftResponse: aggiorna Collection del user su CRAFT_OK e gestisce tutti gli altri status")
 	void testHandleCraftResponseSuccess() throws Exception {
 		User mockuser = mock(User.class);
-		when(mockClient.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 
 		Collection collection = new Collection(new HashMap<>(), 60);
 
@@ -305,7 +310,7 @@ class ServerListenerTest {
 	@Test
 	@DisplayName("handleCraftResponse: disconnette il client se user locale è null")
 	void testHandleCraftResponseNulluser() throws Exception {
-		when(mockClient.getUser()).thenReturn(null);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.CRAFT_RESPONSE,
 				new OperationResult<>(OperationStatus.CRAFT_OK, new Collection(new HashMap<>(), 60)));
@@ -321,7 +326,7 @@ class ServerListenerTest {
 	@DisplayName("handleDisenchantResponse: aggiorna Collection del user su DISENCHANT_OK e gestisce gli altri status")
 	void testHandleDisenchantResponseSuccess() throws Exception {
 		User mockuser = mock(User.class);
-		when(mockClient.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 
 		Collection collection = new Collection(new HashMap<>(), 120);
 
@@ -361,7 +366,7 @@ class ServerListenerTest {
 	@Test
 	@DisplayName("handleDisenchantResponse: disconnette il client se user locale è null")
 	void testHandleDisenchantResponseNulluser() throws Exception {
-		when(mockClient.getUser()).thenReturn(null);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
 				new OperationResult<>(OperationStatus.DISENCHANT_OK, new Collection(new HashMap<>(), 120)));
@@ -377,7 +382,7 @@ class ServerListenerTest {
 	@DisplayName("handleShopResponse: aggiorna coins del user su SHOP_OK valido e gestisce gli altri status")
 	void testHandleShopResponseSuccess() throws Exception {
 		User mockuser = mock(User.class);
-		when(mockClient.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 
 		Message okMsg = new Message(MessageType.SHOP_RESPONSE, new OperationResult<>(OperationStatus.SHOP_OK, 150));
 		Message badReqMsg = new Message(MessageType.SHOP_RESPONSE,
@@ -424,7 +429,7 @@ class ServerListenerTest {
 	@Test
 	@DisplayName("handleShopResponse: disconnette il client se user locale è null")
 	void testHandleShopResponseNulluser() throws Exception {
-		when(mockClient.getUser()).thenReturn(null);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
 				new OperationResult<>(OperationStatus.SHOP_OK, 150));
@@ -440,7 +445,7 @@ class ServerListenerTest {
 	@DisplayName("handleBuyResponse: aggiorna coins e Collection su BUY_OK valido e gestisce gli altri status")
 	void testHandleBuyResponseSuccess() throws Exception {
 		User mockuser = mock(User.class);
-		when(mockClient.getUser()).thenReturn(mockuser);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 
 		Collection updatedCollection = new Collection(new HashMap<>(), 100);
 		Card mockCard = mock(Card.class, withSettings().serializable());
@@ -498,7 +503,7 @@ class ServerListenerTest {
 	@Test
 	@DisplayName("handleBuyResponse: disconnette il client se user locale è null")
 	void testHandleBuyResponseNulluser() throws Exception {
-		when(mockClient.getUser()).thenReturn(null);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		Collection updatedCollection = new Collection(new HashMap<>(), 100);
 		Card mockCard = mock(Card.class, withSettings().serializable());

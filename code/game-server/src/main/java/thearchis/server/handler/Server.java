@@ -99,8 +99,9 @@ public class Server implements Runnable {
 		if (clientHandler != null) {
 			logger.info("Client #{} : removeClient : Client rimosso dai client attivi.", clientId);
 
-			if (clientHandler.getUser() != null && clientHandler.getUser().getNickname() != null) {
-				String nickname = clientHandler.getUser().getNickname();
+			if (clientHandler.getGameState().getUser() != null
+					&& clientHandler.getGameState().getUser().getNickname() != null) {
+				String nickname = clientHandler.getGameState().getUser().getNickname();
 				authenticatedUsers.remove(nickname);
 				logger.info("Client #{} : removeClient : Autenticazione utente {} rimossa.", clientId, nickname);
 			}

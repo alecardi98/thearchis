@@ -31,7 +31,7 @@ public class CollectionController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleCollectionRequest : Ricevuta " + msg.getType() + ".", clientId);
 
-		if (clientHandler.getUser() == null) {
+		if (clientHandler.getGameState().getUser() == null) {
 			logger.warn("Client #{} : handleCollectionRequest: " + msg.getType() + " rifiutata ("
 					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -39,7 +39,7 @@ public class CollectionController {
 			return;
 		}
 
-		String nickname = clientHandler.getUser().getNickname();
+		String nickname = clientHandler.getGameState().getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleCollectionRequest : " + msg.getType()
@@ -73,8 +73,8 @@ public class CollectionController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.COLLECTION_OK && result.getData() != null) {
-			clientHandler.getUser().setCollection(result.getData());
-			clientHandler.setClientState(ClientState.IN_COLLECTION);
+			clientHandler.getGameState().getUser().setCollection(result.getData());
+			clientHandler.getGameState().setState(ClientState.IN_COLLECTION);
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.COLLECTION_RESPONSE, result));
@@ -86,7 +86,7 @@ public class CollectionController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleCraftRequest : Ricevuta " + msg.getType() + ".", clientId);
 
-		if (clientHandler.getUser() == null) {
+		if (clientHandler.getGameState().getUser() == null) {
 			logger.warn("Client #{} : handleCraftRequest : " + msg.getType() + " rifiutata ("
 					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -94,7 +94,7 @@ public class CollectionController {
 			return;
 		}
 
-		String nickname = clientHandler.getUser().getNickname();
+		String nickname = clientHandler.getGameState().getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn(
@@ -137,7 +137,7 @@ public class CollectionController {
 
 		OperationResult<Collection> result = collectionRepository.craftCard(nickname, cardId, craftCost);
 		if (result.getStatus() == OperationStatus.CRAFT_OK && result.getData() != null) {
-			clientHandler.getUser().setCollection(result.getData());
+			clientHandler.getGameState().getUser().setCollection(result.getData());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));
@@ -151,7 +151,7 @@ public class CollectionController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleDisenchantRequest : Ricevuta " + msg.getType() + ".", clientId);
 
-		if (clientHandler.getUser() == null) {
+		if (clientHandler.getGameState().getUser() == null) {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata ("
 					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -159,7 +159,7 @@ public class CollectionController {
 			return;
 		}
 
-		String nickname = clientHandler.getUser().getNickname();
+		String nickname = clientHandler.getGameState().getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType()
@@ -202,7 +202,7 @@ public class CollectionController {
 
 		OperationResult<Collection> result = collectionRepository.disenchantCard(nickname, cardId, disenchantValue);
 		if (result.getStatus() == OperationStatus.DISENCHANT_OK && result.getData() != null) {
-			clientHandler.getUser().setCollection(result.getData());
+			clientHandler.getGameState().getUser().setCollection(result.getData());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));

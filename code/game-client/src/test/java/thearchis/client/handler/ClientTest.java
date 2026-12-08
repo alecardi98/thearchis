@@ -36,7 +36,7 @@ class ClientTest {
 
 	private Client createAuthenticatedSpyClient() {
 		Client spyClient = spy(new Client());
-		spyClient.setUser(mock(User.class));
+		spyClient.getGameState().setUser(mock(User.class));
 		return spyClient;
 	}
 
@@ -49,7 +49,7 @@ class ClientTest {
 	@Test
 	@DisplayName("Tutti i metodi sendRequest: non sollevano eccezioni anche senza connessione attiva")
 	void testSendRequestsNotConnected() {
-		client.setUser(mock(User.class));
+		client.getGameState().setUser(mock(User.class));
 		assertDoesNotThrow(() -> {
 			client.sendRegisterRequest("user", "pass");
 			client.sendLoginRequest("user", "pass");
@@ -284,12 +284,12 @@ class ClientTest {
 	@DisplayName("clearUser: azzera l'utente locale del Client impostandolo a null")
 	void testClearUser() {
 		User mockUser = mock(User.class);
-		client.setUser(mockUser);
-		assertNotNull(client.getUser());
+		client.getGameState().setUser(mockUser);
+		assertNotNull(client.getGameState().getUser());
 
 		client.clearUser();
 
-		assertNull(client.getUser());
+		assertNull(client.getGameState().getUser());
 	}
 
 }

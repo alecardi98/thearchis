@@ -25,7 +25,7 @@ public class BackNavigationController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta " + msg.getType() + ".", clientId);
 
-		if (clientHandler.getUser() == null) {
+		if (clientHandler.getGameState().getUser() == null) {
 			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType() + " rifiutata ("
 					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -33,7 +33,7 @@ public class BackNavigationController {
 			return;
 		}
 
-		String nickname = clientHandler.getUser().getNickname();
+		String nickname = clientHandler.getGameState().getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType()
@@ -52,7 +52,7 @@ public class BackNavigationController {
 			return;
 		}
 
-		ClientState start = clientHandler.getClientState();
+		ClientState start = clientHandler.getGameState().getState();
 		ClientState destination = getDestination(start);
 
 		if (destination == start) {
@@ -64,7 +64,7 @@ public class BackNavigationController {
 			return;
 		}
 
-		clientHandler.setClientState(destination);
+		clientHandler.getGameState().setState(destination);
 
 		if (destination == ClientState.NOT_AUTHENTICATED) {
 			server.removeAuthenticatedUser(nickname);

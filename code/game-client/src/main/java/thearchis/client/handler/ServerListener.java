@@ -125,7 +125,7 @@ public class ServerListener implements Runnable {
 		case LOGIN_OK -> {
 			if (result.getData() instanceof User user) {
 				System.out.println("[GUI] Login : login riuscito.");
-				client.setUser(user);
+				client.getGameState().setUser(user);
 			} else {
 				logger.fatal("[GUI] ERRORE FATALE : Login : " + OperationStatus.LOGIN_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + User.class.getSimpleName()
@@ -161,14 +161,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getUser() == null) {
+			if (client.getGameState().getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Collezione : " + Collection.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getUser().setCollection(collection);
+			client.getGameState().getUser().setCollection(collection);
 			System.out.println("[GUI] Collezione : collezione caricata con successo.");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Collezione : richiesta non valida.");
@@ -196,14 +196,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getUser() == null) {
+			if (client.getGameState().getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Craft : " + Collection.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getUser().setCollection(collection);
+			client.getGameState().getUser().setCollection(collection);
 			System.out.println("[GUI] Craft : carta creata con successo.");
 		}
 		case NOT_ENOUGH_DUST -> System.out.println("[GUI] Craft : polvere insufficiente.");
@@ -232,14 +232,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getUser() == null) {
+			if (client.getGameState().getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Disenchant : " + Collection.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getUser().setCollection(collection);
+			client.getGameState().getUser().setCollection(collection);
 			System.out.println("[GUI] Disenchant : carta disincantata con successo.");
 		}
 		case CARD_NOT_OWNED -> System.out.println("[GUI] Disenchant : carta non posseduta.");
@@ -267,14 +267,14 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getUser() == null) {
+			if (client.getGameState().getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Shop : Coins validi ma l'oggetto " + User.class.getSimpleName()
 						+ " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getUser().setCoins(coins);
+			client.getGameState().getUser().setCoins(coins);
 			System.out.println("[GUI] Shop : shop caricato con successo (" + coins + " monete possedute).");
 		}
 		case BAD_REQUEST -> System.out.println("[GUI] Shop : richiesta non valida.");
@@ -302,15 +302,15 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			if (client.getUser() == null) {
+			if (client.getGameState().getUser() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Buy : " + BuyResponse.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			client.getUser().setCoins(data.getCoins());
-			client.getUser().setCollection(data.getCollection());
+			client.getGameState().getUser().setCoins(data.getCoins());
+			client.getGameState().getUser().setCollection(data.getCollection());
 			System.out.println(
 					"[GUI] Buy : acquisto effettuato con successo (" + data.getCoins() + " monete rimanenti).");
 		}
@@ -333,7 +333,7 @@ public class ServerListener implements Runnable {
 		switch (status) {
 		case BACKNAVIGATION_OK -> {
 			if (result.getData() instanceof ClientState destination) {
-				client.setState(destination);
+				client.getGameState().setState(destination);
 				if (destination == ClientState.NOT_AUTHENTICATED) {
 					client.clearUser();
 					System.out.println("[GUI] BackNavigation : logout effettuato con successo.");

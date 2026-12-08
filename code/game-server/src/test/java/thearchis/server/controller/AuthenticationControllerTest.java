@@ -11,6 +11,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.GameState;
 import thearchis.common.game.user.Collection;
 import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
@@ -36,6 +37,8 @@ class AuthenticationControllerTest {
 	@Mock
 	private ClientHandler clientHandler;
 	@Mock
+	private GameState mockGameState;
+	@Mock
 	private Server mockServer;
 	@Mock
 	private AuthenticationRepository mockAuthenticationRepository;
@@ -45,6 +48,7 @@ class AuthenticationControllerTest {
 	@BeforeEach
 	void setUp() {
 		lenient().when(clientHandler.getClientId()).thenReturn(1);
+		lenient().when(clientHandler.getGameState()).thenReturn(mockGameState);
 	}
 
 	@Test
@@ -257,8 +261,8 @@ class AuthenticationControllerTest {
 
 			authenticationController.handleLogin(clientHandler, message);
 
-			verify(clientHandler).setUser(fakeuser);
-			verify(clientHandler).setClientState(ClientState.MAIN_MENU);
+			verify(mockGameState).setUser(fakeuser);
+			verify(mockGameState).setState(ClientState.MAIN_MENU);
 			verify(mockServer).registerLoggedUser("ValidUser", 1);
 
 			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);

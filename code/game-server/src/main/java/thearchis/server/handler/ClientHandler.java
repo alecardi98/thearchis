@@ -9,7 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.GameState;
 import thearchis.common.message.Message;
 
 public class ClientHandler implements Runnable {
@@ -21,8 +21,7 @@ public class ClientHandler implements Runnable {
 	private ObjectInputStream in;
 
 	private final int clientId;
-	private ClientState clientState;
-	private User user;
+	private GameState gameState;
 
 	public ClientHandler(Socket socket, int clientId) {
 		if (socket == null) {
@@ -31,7 +30,7 @@ public class ClientHandler implements Runnable {
 		this.socket = socket;
 
 		this.clientId = clientId;
-		clientState = ClientState.NOT_AUTHENTICATED;
+		gameState = new GameState(ClientState.NOT_AUTHENTICATED);
 	}
 
 	public void init() throws IOException {
@@ -96,7 +95,7 @@ public class ClientHandler implements Runnable {
 	}
 
 	public void clearUser() {
-		this.user = null;
+		gameState.setUser(null);
 	}
 
 	/*
@@ -106,27 +105,8 @@ public class ClientHandler implements Runnable {
 		return clientId;
 	}
 
-	public User getUser() {
-		return user;
+	public GameState getGameState() {
+		return gameState;
 	}
 
-	public void setUser(User user) {
-		if (user == null) {
-			logger.error("Client #{} : setuser : Non può settare user null.", clientId);
-			return;
-		}
-		this.user = user;
-	}
-
-	public ClientState getClientState() {
-		return clientState;
-	}
-
-	public void setClientState(ClientState clientState) {
-		if (clientState == null) {
-			logger.error("Client #{} : setClientState : Non può settare clientState null.", clientId);
-			return;
-		}
-		this.clientState = clientState;
-	}
 }
