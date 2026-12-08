@@ -181,7 +181,7 @@ class ShopControllerTest {
 	void testHandleShopRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.SHOP_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.SHOP_REQUEST, new BackNavigationRequest());
 
 		shopController.handleShopRequest(mockClientHandler, message);
 
@@ -281,7 +281,7 @@ class ShopControllerTest {
 	void testHandleBuyRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.BUY_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.BUY_REQUEST, new BackNavigationRequest());
 
 		shopController.handleBuyRequest(mockClientHandler, message);
 

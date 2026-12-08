@@ -63,8 +63,7 @@ class BackNavigationControllerTest {
 		when(clientHandler.getClientId()).thenReturn(1);
 		when(clientHandler.getUser()).thenReturn(null);
 
-		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -85,8 +84,7 @@ class BackNavigationControllerTest {
 		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -139,10 +137,9 @@ class BackNavigationControllerTest {
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per transizione non valida")
 	void testHandleBackNavigationInvalidTransition() {
 		setupAuthenticatedUser();
-		when(clientHandler.getClientState()).thenReturn(ClientState.MAIN_MENU);
+		when(clientHandler.getClientState()).thenReturn(ClientState.IN_GAME);
 
-		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -153,6 +150,8 @@ class BackNavigationControllerTest {
 
 		OperationResult<?> result = (OperationResult<?>) response.getData();
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertEquals(ClientState.IN_GAME, result.getData());
+		verify(clientHandler, never()).setClientState(any());
 	}
 
 	@Test
@@ -161,12 +160,12 @@ class BackNavigationControllerTest {
 		setupAuthenticatedUser();
 		when(clientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
 
-		ClientState destination = ClientState.MAIN_MENU;
-		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest(destination));
+		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
 
+		verify(clientHandler).setClientState(ClientState.MAIN_MENU);
+
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(clientHandler).setClientState(destination);
 		verify(clientHandler).sendMessage(captor.capture());
 
 		Message response = captor.getValue();
@@ -174,6 +173,7 @@ class BackNavigationControllerTest {
 
 		OperationResult<?> result = (OperationResult<?>) response.getData();
 		assertEquals(OperationStatus.BACKNAVIGATION_OK, result.getStatus());
+		assertEquals(ClientState.MAIN_MENU, result.getData());
 	}
 
 }

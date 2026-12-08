@@ -52,13 +52,13 @@ public class BackNavigationController {
 			return;
 		}
 
-		BackNavigationRequest backNavigationData = (BackNavigationRequest) msg.getData();
-		ClientState destination = backNavigationData.getDestination();
 		ClientState start = clientHandler.getClientState();
+		ClientState destination = getDestination(start);
 
-		if (!isValidTransition(start, destination)) {
-			logger.warn("Client #{} : handleBackNavigationRequest : Tentativo di navigazione non valida ({} -> {}).",
-					clientId, start, destination);
+		if (destination == start) {
+			logger.warn(
+					"Client #{} : handleBackNavigationRequest : Tentativo di backNavigation non valido (partenza da {}).",
+					clientId, start);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, start);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
@@ -72,12 +72,11 @@ public class BackNavigationController {
 		clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 	}
 
-	private boolean isValidTransition(ClientState start, ClientState destination) {
+	private ClientState getDestination(ClientState start) {
 		return switch (start) {
-		case IN_COLLECTION, IN_DECKBUILDER, IN_SHOP, IN_QUEUE -> destination == ClientState.MAIN_MENU;
-		case MAIN_MENU -> destination == ClientState.LOGOUT;
-		case IN_GAME, NOT_AUTHENTICATED, LOGOUT -> false;
-		default -> false;
+		case MAIN_MENU -> ClientState.NOT_AUTHENTICATED;
+		case IN_COLLECTION, IN_DECKBUILDER, IN_SHOP, IN_QUEUE -> ClientState.MAIN_MENU;
+		default -> start;
 		};
 	}
 

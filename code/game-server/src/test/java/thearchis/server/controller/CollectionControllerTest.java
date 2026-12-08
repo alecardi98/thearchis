@@ -141,7 +141,7 @@ class CollectionControllerTest {
 	void testHandleCollectionRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.COLLECTION_REQUEST, new BackNavigationRequest());
 
 		collectionController.handleCollectionRequest(mockClientHandler, message);
 
@@ -283,7 +283,7 @@ class CollectionControllerTest {
 	void testHandleCraftRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.CRAFT_REQUEST, new BackNavigationRequest());
 
 		collectionController.handleCraftRequest(mockClientHandler, message);
 
@@ -437,7 +437,7 @@ class CollectionControllerTest {
 	void testHandleDisenchantRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message message = new Message(MessageType.DISENCHANT_REQUEST, new BackNavigationRequest());
 
 		collectionController.handleDisenchantRequest(mockClientHandler, message);
 

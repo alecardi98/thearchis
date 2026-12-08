@@ -178,18 +178,13 @@ public class Client {
 		sendMessage(msg);
 	}
 
-	public synchronized void sendBackNavigationRequest(ClientState destination) {
+	public synchronized void sendBackNavigationRequest() {
 		if (user == null) {
 			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
 					+ " (" + User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		if (destination == null) {
-			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
-					+ " (destination null).");
-			return;
-		}
-		BackNavigationRequest backNavigationData = new BackNavigationRequest(destination);
+		BackNavigationRequest backNavigationData = new BackNavigationRequest();
 		Message msg = new Message(MessageType.BACKNAVIGATION_REQUEST, backNavigationData);
 		sendMessage(msg);
 	}

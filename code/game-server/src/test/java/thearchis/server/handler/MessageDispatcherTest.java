@@ -234,7 +234,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidBackNavigationRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message backMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new CollectionRequest(2));
+		Message backMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		messageDispatcher.dispatch(mockClientHandler, backMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -345,8 +345,7 @@ class MessageDispatcherTest {
 	void testDispatchValidBackNavigationRequest() {
 		when(mockClientHandler.getClientState()).thenReturn(ClientState.IN_COLLECTION);
 
-		Message validBackMsg = new Message(MessageType.BACKNAVIGATION_REQUEST,
-				new BackNavigationRequest(ClientState.MAIN_MENU));
+		Message validBackMsg = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 
 		messageDispatcher.dispatch(mockClientHandler, validBackMsg);
 

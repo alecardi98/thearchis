@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -55,7 +54,7 @@ class ClientTest {
 			client.sendCollectionRequest();
 			client.sendCraftRequest(1);
 			client.sendDisenchantRequest(1);
-			client.sendBackNavigationRequest(ClientState.MAIN_MENU);
+			client.sendBackNavigationRequest();
 			client.sendShopRequest();
 			client.sendBuyRequest(CardSet.CLASSIC_SET);
 		});
@@ -76,7 +75,7 @@ class ClientTest {
 		spyClient.sendCollectionRequest();
 		spyClient.sendCraftRequest(42);
 		spyClient.sendDisenchantRequest(42);
-		spyClient.sendBackNavigationRequest(ClientState.MAIN_MENU);
+		spyClient.sendBackNavigationRequest();
 		spyClient.sendShopRequest();
 		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
 
@@ -264,22 +263,12 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendBackNavigationRequest: con destination null non chiama sendMessage")
-	void testSendBackNavigationRequestsNullDestination() {
-		Client spyClient = createAuthenticatedSpyClient();
-
-		spyClient.sendBackNavigationRequest(null);
-
-		verify(spyClient, never()).sendMessage(any());
-	}
-
-	@Test
-	@DisplayName("sendBackNavigationRequest: con destination valida costruisce il Message BACKNAVIGATION_REQUEST corretto")
+	@DisplayName("sendBackNavigationRequest: costruisce il Message BACKNAVIGATION_REQUEST corretto")
 	void testSendBackNavigationRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendBackNavigationRequest(ClientState.MAIN_MENU);
+		spyClient.sendBackNavigationRequest();
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());

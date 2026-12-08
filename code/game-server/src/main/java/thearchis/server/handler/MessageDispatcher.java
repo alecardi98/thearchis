@@ -103,8 +103,9 @@ public class MessageDispatcher {
 	 */
 	private boolean isAllowedInState(MessageType type, ClientState state) {
 		return switch (state) {
-		case NOT_AUTHENTICATED -> type == MessageType.REGISTER_REQUEST || type == MessageType.LOGIN_REQUEST;
-		case MAIN_MENU -> type == MessageType.COLLECTION_REQUEST || type == MessageType.SHOP_REQUEST;
+		case NOT_AUTHENTICATED -> type == MessageType.REGISTER_REQUEST || type == MessageType.LOGIN_REQUEST ;
+		case MAIN_MENU -> type == MessageType.COLLECTION_REQUEST || type == MessageType.SHOP_REQUEST
+				|| type == MessageType.BACKNAVIGATION_REQUEST;
 		case IN_COLLECTION -> type == MessageType.CRAFT_REQUEST || type == MessageType.DISENCHANT_REQUEST
 				|| type == MessageType.BACKNAVIGATION_REQUEST;
 		case IN_SHOP -> type == MessageType.BUY_REQUEST || type == MessageType.BACKNAVIGATION_REQUEST;
