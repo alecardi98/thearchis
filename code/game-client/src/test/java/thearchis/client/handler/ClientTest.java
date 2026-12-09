@@ -10,12 +10,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
@@ -24,6 +26,8 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
 import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 class ClientTest {
 
@@ -290,6 +294,45 @@ class ClientTest {
 		client.clearUser();
 
 		assertNull(client.getGameState().getUser());
+	}
+
+	@Test
+	@DisplayName("addObserver e notifyObservers: notifica tutti gli observer registrati")
+	void testAddAndNotifyObservers() {
+		ClientObserver obs1 = mock(ClientObserver.class);
+		ClientObserver obs2 = mock(ClientObserver.class);
+		OperationResult<Void> result = new OperationResult<>(OperationStatus.REGISTER_OK, null);
+
+		client.addObserver(obs1);
+		client.addObserver(obs2);
+		client.notifyObservers(result);
+
+		verify(obs1, times(1)).onServerResponse(result);
+		verify(obs2, times(1)).onServerResponse(result);
+	}
+
+	@Test
+	@DisplayName("addObserver: ignora observer null senza sollevare eccezioni")
+	void testAddNullObserver() {
+		OperationResult<Void> result = new OperationResult<>(OperationStatus.REGISTER_OK, null);
+
+		assertDoesNotThrow(() -> {
+			client.addObserver(null);
+			client.notifyObservers(result);
+		});
+	}
+
+	@Test
+	@DisplayName("removeObserver: l'observer rimosso non riceve più notifiche")
+	void testRemoveObserver() {
+		ClientObserver observer = mock(ClientObserver.class);
+		OperationResult<Void> result = new OperationResult<>(OperationStatus.LOGIN_OK, null);
+
+		client.addObserver(observer);
+		client.removeObserver(observer);
+		client.notifyObservers(result);
+
+		verify(observer, never()).onServerResponse(any());
 	}
 
 }
