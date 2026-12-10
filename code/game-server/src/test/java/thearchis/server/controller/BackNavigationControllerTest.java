@@ -141,7 +141,7 @@ class BackNavigationControllerTest {
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per transizione non valida")
 	void testHandleBackNavigationInvalidTransition() {
 		setupAuthenticatedUser();
-		when(mockGameState.getState()).thenReturn(ClientState.IN_GAME);
+		when(mockGameState.getState()).thenReturn(ClientState.IN_MATCH);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());
 		backNavigationController.handleBackNavigationRequest(clientHandler, message);
@@ -154,7 +154,7 @@ class BackNavigationControllerTest {
 
 		OperationResult<?> result = (OperationResult<?>) response.getData();
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
-		assertEquals(ClientState.IN_GAME, result.getData());
+		assertEquals(ClientState.IN_MATCH, result.getData());
 		verify(mockGameState, never()).setState(any());
 	}
 

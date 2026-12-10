@@ -13,6 +13,10 @@
     -fx-text-fill: #9ca3af;
 }
 
+.auth-logo {
+    -fx-effect: dropshadow(gaussian, rgba(240, 185, 11, 0.35), 16, 0.25, 0, 2);
+}
+
 .auth-field {
     -fx-background-color: #262b36;
     -fx-text-fill: #f3f4f6;
@@ -60,4 +64,22 @@
 .btn-secondary:hover {
     -fx-border-color: #f0b90b;
     -fx-text-fill: #f0b90b;
+}
+
+.btn-danger {
+    -fx-background-color: transparent;
+    -fx-text-fill: #f87171;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-border-color: #7f1d1d;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+}
+
+.btn-danger:hover {
+    -fx-background-color: #7f1d1d;
+    -fx-text-fill: #ffffff;
 }

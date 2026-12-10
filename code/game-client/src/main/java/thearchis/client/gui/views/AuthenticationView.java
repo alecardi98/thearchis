@@ -1,4 +1,4 @@
-package thearchis.client.gui.authentication;
+package thearchis.client.gui.views;
 
 import java.net.URL;
 
@@ -22,40 +22,41 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import thearchis.client.gui.ClientObserver;
 import thearchis.client.handler.Client;
-import thearchis.common.message.response.OperationResult;
 
-public class AuthenticationView implements ClientObserver {
+public class AuthenticationView {
 
-	private static final String CSS_PATH = "/css/authentication.css";
+	private static final String CSS_PATH = "/css/theme.css";
 	private static final String LOGO_PATH = "/images/logo.png";
 
 	private final Client client;
+	private final Stage stage;
 
-	private Stage stage;
 	private TextField nicknameField;
 	private PasswordField passwordField;
 	private Button loginButton;
 	private Button registerButton;
 	private double fixedX;
 	private double fixedY;
+	private boolean positionLocked;
 
-	public AuthenticationView(Client client) {
+	public AuthenticationView(Stage stage, Client client) {
+		this.stage = stage;
 		this.client = client;
 	}
 
-	public void start(Stage primaryStage) {
-		stage = primaryStage;
-		client.addObserver(this);
+	public void start() {
+		positionLocked = false;
 
-		stage.initStyle(StageStyle.UTILITY);
+		if (!stage.isShowing()) {
+			stage.initStyle(StageStyle.DECORATED);
+		}
 		stage.setTitle("Thearchis®");
 		stage.setResizable(false);
 
 		Rectangle2D screenBounds = Screen.getPrimary().getVisualBounds();
-		double width = Math.max(420.0, screenBounds.getWidth() / 3.2);
-		double height = Math.max(320.0, screenBounds.getHeight() / 2.8);
+		double width = screenBounds.getWidth();
+		double height = screenBounds.getHeight();
 
 		VBox headerBox = new VBox(6);
 		headerBox.setAlignment(Pos.CENTER);
@@ -140,30 +141,32 @@ public class AuthenticationView implements ClientObserver {
 		}
 		stage.setScene(scene);
 
-		fixedX = screenBounds.getMinX() + (screenBounds.getWidth() - width) / 2.0;
-		fixedY = screenBounds.getMinY() + (screenBounds.getHeight() - height) / 2.0;
-		stage.setX(fixedX);
-		stage.setY(fixedY);
-
 		stage.xProperty().addListener((obs, oldVal, newVal) -> {
-			if (newVal.doubleValue() != fixedX) {
+			if (positionLocked && newVal.doubleValue() != fixedX) {
 				stage.setX(fixedX);
 			}
 		});
 
 		stage.yProperty().addListener((obs, oldVal, newVal) -> {
-			if (newVal.doubleValue() != fixedY) {
+			if (positionLocked && newVal.doubleValue() != fixedY) {
 				stage.setY(fixedY);
 			}
 		});
 
-		stage.setOnCloseRequest(event -> {
-			client.removeObserver(this);
-			client.serverDisconnection();
-			Platform.exit();
-		});
-
 		stage.show();
+
+		Platform.runLater(() -> {
+			double leftBorder = scene.getX();
+
+			stage.setWidth(width + leftBorder * 2.0);
+			stage.setHeight(height + leftBorder);
+
+			fixedX = screenBounds.getMinX() - leftBorder;
+			fixedY = screenBounds.getMinY();
+			stage.setX(fixedX);
+			stage.setY(fixedY);
+			positionLocked = true;
+		});
 	}
 
 	public void showErrorDialog(String message) {
@@ -175,35 +178,6 @@ public class AuthenticationView implements ClientObserver {
 			alert.initOwner(stage);
 			alert.showAndWait();
 		});
-	}
-
-	public void showSuccessDialog(String message) {
-		Platform.runLater(() -> {
-			ButtonType okButton = new ButtonType("Ok");
-			Alert alert = new Alert(AlertType.INFORMATION, message, okButton);
-			alert.setTitle("Successo");
-			alert.setHeaderText(null);
-			alert.initOwner(stage);
-			alert.showAndWait();
-		});
-	}
-
-	@Override
-	public void onServerResponse(OperationResult<?> result) {
-		switch (result.getStatus()) {
-		case REGISTER_OK -> showSuccessDialog("Account creato con successo.");
-		case NICKNAME_ALREADY_EXISTS -> showErrorDialog("Nickname già esistente.");
-		case LOGIN_OK -> {
-			client.removeObserver(this);
-			showSuccessDialog("Login effettuato con successo.");
-		}
-		case INVALID_CREDENTIALS -> showErrorDialog("Credenziali non valide.");
-		case ALREADY_LOGGED_IN -> showErrorDialog("Utente già loggato.");
-		case BAD_REQUEST -> showErrorDialog("Richiesta non valida.");
-		case DB_ERROR -> showErrorDialog("Errore del server.");
-		default -> {
-		}
-		}
 	}
 
 	/*
@@ -223,10 +197,6 @@ public class AuthenticationView implements ClientObserver {
 
 	public Button getRegisterButton() {
 		return registerButton;
-	}
-
-	public Stage getStage() {
-		return stage;
 	}
 
 }
