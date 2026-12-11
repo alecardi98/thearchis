@@ -56,6 +56,8 @@ public class ShopCatalog {
 						cardSet = (obj.has("cardSet") && !obj.get("cardSet").isJsonNull())
 								? CardSet.valueOf(obj.get("cardSet").getAsString())
 								: null;
+						String name = (obj.has("name") && !obj.get("name").isJsonNull()) ? obj.get("name").getAsString()
+								: "";
 						String description = (obj.has("description") && !obj.get("description").isJsonNull())
 								? obj.get("description").getAsString()
 								: "";
@@ -65,7 +67,7 @@ public class ShopCatalog {
 							throw new IllegalArgumentException("Pacchetto duplicato per set " + cardSet + ".");
 						}
 
-						Pack pack = new Pack(cardSet, description, cost);
+						Pack pack = new Pack(cardSet, name, description, cost);
 						packsMap.put(cardSet, pack);
 
 					} catch (Exception e) {

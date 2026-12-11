@@ -47,6 +47,9 @@ class ShopCatalogTest {
 				assertNotNull(pack, "Il pacchetto per il set " + set + " deve esistere nel catalogo");
 				assertEquals(set, pack.getSet());
 				assertTrue(pack.getCost() > 0);
+				assertNotNull(pack.getName());
+				assertFalse(pack.getName().isBlank(), "Il nome del pacchetto non deve essere vuoto o solo spazi");
+				assertFalse(pack.getDescription().isBlank(), "La descrizione del pacchetto non deve essere vuota o solo spazi");
 				assertNotNull(pack.getDescription());
 			}
 		}
