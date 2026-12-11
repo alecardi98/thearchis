@@ -23,11 +23,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import thearchis.client.gui.ViewStageHelper;
 import thearchis.client.handler.Client;
 
 @ExtendWith(MockitoExtension.class)
@@ -61,7 +63,8 @@ class AuthenticationViewTest {
 
 		runOnFxThread(() -> {
 			Stage s = new Stage();
-			AuthenticationView v = new AuthenticationView(s, client);
+			ViewStageHelper helper = new ViewStageHelper(s);
+			AuthenticationView v = new AuthenticationView(s, helper, client);
 			v.start();
 			stageRef.set(s);
 			viewRef.set(v);
@@ -171,6 +174,170 @@ class AuthenticationViewTest {
 		flushFxThread();
 
 		verify(client, times(1)).sendRegisterRequest("player2", "pass456");
+	}
+
+	@Test
+	void testLoginButtonWithBlankCredentialsDoesNotCallClient() throws Exception {
+		runOnFxThread(() -> {
+			TextField nick = null;
+			PasswordField pass = null;
+			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
+				if (node instanceof PasswordField passwordField) {
+					pass = passwordField;
+				} else if (node instanceof TextField textField) {
+					nick = textField;
+				}
+			}
+			assertNotNull(nick);
+			assertNotNull(pass);
+			nick.setText("   ");
+			pass.setText("   ");
+			view.getLoginButton().fire();
+		});
+		flushFxThread();
+
+		verify(client, never()).sendLoginRequest(anyString(), anyString());
+	}
+
+	@Test
+	void testRegisterButtonWithBlankCredentialsDoesNotCallClient() throws Exception {
+		runOnFxThread(() -> {
+			TextField nick = null;
+			PasswordField pass = null;
+			for (Node node : view.getRegisterButton().getScene().getRoot().lookupAll(".auth-field")) {
+				if (node instanceof PasswordField passwordField) {
+					pass = passwordField;
+				} else if (node instanceof TextField textField) {
+					nick = textField;
+				}
+			}
+			assertNotNull(nick);
+			assertNotNull(pass);
+			nick.setText("   ");
+			pass.setText("   ");
+			view.getRegisterButton().fire();
+		});
+		flushFxThread();
+
+		verify(client, never()).sendRegisterRequest(anyString(), anyString());
+	}
+
+	@Test
+	void testPasswordFieldEnterTriggersLogin() throws Exception {
+		runOnFxThread(() -> {
+			TextField nick = null;
+			PasswordField pass = null;
+			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
+				if (node instanceof PasswordField passwordField) {
+					pass = passwordField;
+				} else if (node instanceof TextField textField) {
+					nick = textField;
+				}
+			}
+			assertNotNull(nick);
+			assertNotNull(pass);
+			nick.setText("player1");
+			pass.setText("secret123");
+			pass.fireEvent(new ActionEvent());
+		});
+		flushFxThread();
+
+		verify(client, times(1)).sendLoginRequest("player1", "secret123");
+	}
+
+	@Test
+	void testRestartKeepsStageShowingAndResizableFalse() throws Exception {
+		AtomicReference<Boolean> showingRef = new AtomicReference<>();
+		AtomicReference<Boolean> resizableRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			view.start();
+			showingRef.set(stage.isShowing());
+			resizableRef.set(stage.isResizable());
+		});
+		flushFxThread();
+
+		assertTrue(showingRef.get());
+		assertEquals(Boolean.FALSE, resizableRef.get());
+		assertNotNull(view.getLoginButton());
+		assertNotNull(view.getRegisterButton());
+	}
+
+	@Test
+	void testLoginButtonWithOnlyNicknameDoesNotCallClient() throws Exception {
+		runOnFxThread(() -> {
+			TextField nick = null;
+			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
+				if (node instanceof TextField textField && !(node instanceof PasswordField)) {
+					nick = textField;
+				}
+			}
+			assertNotNull(nick);
+			nick.setText("player1");
+			view.getLoginButton().fire();
+		});
+		flushFxThread();
+
+		verify(client, never()).sendLoginRequest(anyString(), anyString());
+	}
+
+	@Test
+	void testRegisterButtonWithOnlyPasswordDoesNotCallClient() throws Exception {
+		runOnFxThread(() -> {
+			PasswordField pass = null;
+			for (Node node : view.getRegisterButton().getScene().getRoot().lookupAll(".auth-field")) {
+				if (node instanceof PasswordField passwordField) {
+					pass = passwordField;
+				}
+			}
+			assertNotNull(pass);
+			pass.setText("pass456");
+			view.getRegisterButton().fire();
+		});
+		flushFxThread();
+
+		verify(client, never()).sendRegisterRequest(anyString(), anyString());
+	}
+
+	@Test
+	void testPositionListenersRestoreLockedCoordinates() throws Exception {
+		AtomicReference<Double> expectedXRef = new AtomicReference<>();
+		AtomicReference<Double> expectedYRef = new AtomicReference<>();
+		AtomicReference<Double> actualXRef = new AtomicReference<>();
+		AtomicReference<Double> actualYRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			expectedXRef.set(stage.getX());
+			expectedYRef.set(stage.getY());
+			stage.setX(expectedXRef.get() + 120.0);
+			stage.setY(expectedYRef.get() + 80.0);
+		});
+		flushFxThread();
+
+		runOnFxThread(() -> {
+			actualXRef.set(stage.getX());
+			actualYRef.set(stage.getY());
+		});
+
+		assertEquals(expectedXRef.get(), actualXRef.get());
+		assertEquals(expectedYRef.get(), actualYRef.get());
+	}
+
+	@Test
+	void testLoginButtonDefaultAndStyleClasses() throws Exception {
+		AtomicReference<Boolean> defaultBtnRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> primaryStyleRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> secondaryStyleRef = new AtomicReference<>(false);
+
+		runOnFxThread(() -> {
+			defaultBtnRef.set(view.getLoginButton().isDefaultButton());
+			primaryStyleRef.set(view.getLoginButton().getStyleClass().contains("btn-primary"));
+			secondaryStyleRef.set(view.getRegisterButton().getStyleClass().contains("btn-secondary"));
+		});
+
+		assertTrue(defaultBtnRef.get());
+		assertTrue(primaryStyleRef.get());
+		assertTrue(secondaryStyleRef.get());
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {

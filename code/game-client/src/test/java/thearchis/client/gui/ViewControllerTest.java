@@ -267,6 +267,69 @@ class ViewControllerTest {
 		verify(client, times(1)).serverDisconnection();
 	}
 
+	@Test
+	void testLoginOkSwitchesToMainMenuControls() throws Exception {
+		OperationResult<?> result = new OperationResult<>(OperationStatus.LOGIN_OK, null);
+
+		viewController.onServerResponse(result);
+		flushFxThread();
+
+		AtomicReference<Boolean> hasLogoutButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof javafx.scene.control.Button button && "Logout".equals(button.getText())) {
+					hasLogoutButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasLogoutButtonRef.get());
+	}
+
+	@Test
+	void testBackNavigationFromMainMenuToAuthenticationSwitchesControls() throws Exception {
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.LOGIN_OK, null));
+		flushFxThread();
+
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		viewController.onServerResponse(
+				new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, ClientState.NOT_AUTHENTICATED));
+		flushFxThread();
+
+		AtomicReference<Boolean> hasLoginButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof javafx.scene.control.Button button && "Login".equals(button.getText())) {
+					hasLoginButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasLoginButtonRef.get());
+	}
+
+	@Test
+	void testCloseWindowWhenNotAuthenticatedDisconnectsClient() throws Exception {
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+		WindowEvent closeEvent = new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST);
+
+		runOnFxThread(() -> {
+			if (stage.getOnCloseRequest() != null) {
+				stage.getOnCloseRequest().handle(closeEvent);
+			}
+		});
+		flushFxThread();
+
+		assertFalse(closeEvent.isConsumed());
+		verify(client, times(1)).serverDisconnection();
+	}
+
 	private void runOnFxThread(FxRunnable action) throws Exception {
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<Throwable> errorRef = new AtomicReference<>();

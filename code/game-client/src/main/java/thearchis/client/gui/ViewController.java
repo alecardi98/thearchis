@@ -25,9 +25,13 @@ public class ViewController implements ClientObserver {
 		} else {
 			this.stage = new Stage();
 		}
+
 		this.client = client;
-		this.authenticationView = new AuthenticationView(this.stage, this.client);
-		this.mainMenuView = new MainMenuView(this.stage, this.client);
+
+		ViewStageHelper viewStageHelper = new ViewStageHelper(this.stage);
+		this.authenticationView = new AuthenticationView(this.stage, viewStageHelper, this.client);
+		this.mainMenuView = new MainMenuView(viewStageHelper, this.client);
+
 		this.client.addObserver(this);
 	}
 

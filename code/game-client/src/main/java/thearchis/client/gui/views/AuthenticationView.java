@@ -1,12 +1,9 @@
 package thearchis.client.gui.views;
 
-import java.net.URL;
-
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
@@ -14,90 +11,90 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Screen;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
+import thearchis.client.gui.ViewStageHelper;
 import thearchis.client.handler.Client;
 
 public class AuthenticationView {
 
-	private static final String CSS_PATH = "/css/theme.css";
-	private static final String LOGO_PATH = "/images/logo.png";
+	private static final String BACKGROUND_PATH = "/images/authenticationBackground.jpg";
 
 	private final Client client;
 	private final Stage stage;
+	private final ViewStageHelper stageHelper;
 
 	private TextField nicknameField;
 	private PasswordField passwordField;
 	private Button loginButton;
 	private Button registerButton;
-	private double fixedX;
-	private double fixedY;
-	private boolean positionLocked;
 
-	public AuthenticationView(Stage stage, Client client) {
+	public AuthenticationView(Stage stage, ViewStageHelper stageHelper, Client client) {
 		this.stage = stage;
 		this.client = client;
+		this.stageHelper = stageHelper;
 	}
 
 	public void start() {
-		positionLocked = false;
-
-		if (!stage.isShowing()) {
-			stage.initStyle(StageStyle.DECORATED);
-		}
-		stage.setTitle("Thearchis®");
-		stage.setResizable(false);
-
-		Rectangle2D screenBounds = Screen.getPrimary().getVisualBounds();
+		Rectangle2D screenBounds = stageHelper.prepareStage(true);
 		double width = screenBounds.getWidth();
 		double height = screenBounds.getHeight();
+		double minDim = Math.min(width, height);
 
-		VBox headerBox = new VBox(6);
-		headerBox.setAlignment(Pos.CENTER);
-		URL logoUrl = getClass().getResource(LOGO_PATH);
-		if (logoUrl != null) {
-			ImageView logoView = new ImageView(new Image(logoUrl.toExternalForm()));
-			logoView.setFitWidth(220);
-			logoView.setPreserveRatio(true);
-			logoView.setSmooth(true);
-			logoView.getStyleClass().add("auth-logo");
-			headerBox.getChildren().add(logoView);
-		} else {
-			Label titleLabel = new Label("THEARCHIS®");
-			titleLabel.getStyleClass().add("auth-title");
-			headerBox.getChildren().add(titleLabel);
-		}
+		double headerSpacing = Math.max(2.0, height * 0.004);
+		double logoWidth = width * 0.5;
+		double titleFontSize = Math.max(24.0, minDim * 0.048);
+		double subtitleFontSize = Math.max(13.0, minDim * 0.02);
+		double fieldWidth = Math.min(width * 0.26, 420.0);
+		double fieldHeight = Math.max(34.0, height * 0.045);
+		double fieldFontSize = Math.max(12.0, minDim * 0.017);
+		double buttonWidth = Math.min(width * 0.12, 200.0);
+		double buttonHeight = Math.max(36.0, height * 0.048);
+		double buttonFontSize = Math.max(12.0, minDim * 0.018);
+		double buttonSpacing = Math.max(12.0, width * 0.015);
+		double buttonTopMargin = Math.max(4.0, height * 0.008);
+		double centerSpacing = Math.max(8.0, height * 0.014);
+		double rootPaddingV = Math.max(10.0, height * 0.015);
+		double rootPaddingH = Math.max(20.0, width * 0.035);
+		String fontStyle = "-fx-font-size: " + fieldFontSize + "px;";
+		String buttonFontStyle = "-fx-font-size: " + buttonFontSize + "px;";
+
+		VBox headerBox = stageHelper.buildHeaderBox(headerSpacing, logoWidth, titleFontSize);
 
 		Label subtitleLabel = new Label("Accedi o crea un nuovo account");
+		subtitleLabel.setStyle("-fx-font-size: " + subtitleFontSize + "px;");
 		subtitleLabel.getStyleClass().add("auth-subtitle");
-		headerBox.getChildren().add(subtitleLabel);
 
 		nicknameField = new TextField();
 		nicknameField.setPromptText("Nickname");
-		nicknameField.setMaxWidth(260);
-		nicknameField.setPrefHeight(38);
+		nicknameField.setPrefWidth(fieldWidth);
+		nicknameField.setMaxWidth(fieldWidth);
+		nicknameField.setPrefHeight(fieldHeight);
+		nicknameField.setStyle(fontStyle);
 		nicknameField.getStyleClass().add("auth-field");
 
 		passwordField = new PasswordField();
 		passwordField.setPromptText("Password");
-		passwordField.setMaxWidth(260);
-		passwordField.setPrefHeight(38);
+		passwordField.setPrefWidth(fieldWidth);
+		passwordField.setMaxWidth(fieldWidth);
+		passwordField.setPrefHeight(fieldHeight);
+		passwordField.setStyle(fontStyle);
 		passwordField.getStyleClass().add("auth-field");
 		passwordField.setOnAction(event -> loginButton.fire());
 
 		loginButton = new Button("Login");
-		loginButton.setPrefWidth(120);
+		loginButton.setPrefWidth(buttonWidth);
+		loginButton.setPrefHeight(buttonHeight);
+		loginButton.setStyle(buttonFontStyle);
 		loginButton.setDefaultButton(true);
 		loginButton.getStyleClass().add("btn-primary");
 
 		registerButton = new Button("Registrati");
-		registerButton.setPrefWidth(120);
+		registerButton.setPrefWidth(buttonWidth);
+		registerButton.setPrefHeight(buttonHeight);
+		registerButton.setStyle(buttonFontStyle);
 		registerButton.getStyleClass().add("btn-secondary");
 
 		loginButton.setOnAction(event -> {
@@ -120,53 +117,23 @@ public class AuthenticationView {
 			client.sendRegisterRequest(nickname, password);
 		});
 
-		HBox buttonsBox = new HBox(20, loginButton, registerButton);
+		HBox buttonsBox = new HBox(buttonSpacing, loginButton, registerButton);
 		buttonsBox.setAlignment(Pos.CENTER);
-		VBox.setMargin(buttonsBox, new Insets(8, 0, 0, 0));
+		VBox.setMargin(buttonsBox, new Insets(buttonTopMargin, 0, 0, 0));
 
-		VBox centerBox = new VBox(14, nicknameField, passwordField, buttonsBox);
-		centerBox.setAlignment(Pos.CENTER);
+		VBox centerBox = new VBox(centerSpacing, subtitleLabel, nicknameField, passwordField, buttonsBox);
+		centerBox.setAlignment(Pos.TOP_CENTER);
+		BorderPane.setMargin(centerBox, new Insets(-(height * 0.04), 0, 0, 0));
 
 		BorderPane root = new BorderPane();
 		root.getStyleClass().add("auth-root");
-		root.setPadding(new Insets(28));
+		root.setPadding(new Insets(rootPaddingV, rootPaddingH, rootPaddingV, rootPaddingH));
+		stageHelper.applyBackground(root, BACKGROUND_PATH);
 		root.setTop(headerBox);
 		BorderPane.setAlignment(headerBox, Pos.CENTER);
 		root.setCenter(centerBox);
 
-		Scene scene = new Scene(root, width, height);
-		URL cssUrl = getClass().getResource(CSS_PATH);
-		if (cssUrl != null) {
-			scene.getStylesheets().add(cssUrl.toExternalForm());
-		}
-		stage.setScene(scene);
-
-		stage.xProperty().addListener((obs, oldVal, newVal) -> {
-			if (positionLocked && newVal.doubleValue() != fixedX) {
-				stage.setX(fixedX);
-			}
-		});
-
-		stage.yProperty().addListener((obs, oldVal, newVal) -> {
-			if (positionLocked && newVal.doubleValue() != fixedY) {
-				stage.setY(fixedY);
-			}
-		});
-
-		stage.show();
-
-		Platform.runLater(() -> {
-			double leftBorder = scene.getX();
-
-			stage.setWidth(width + leftBorder * 2.0);
-			stage.setHeight(height + leftBorder);
-
-			fixedX = screenBounds.getMinX() - leftBorder;
-			fixedY = screenBounds.getMinY();
-			stage.setX(fixedX);
-			stage.setY(fixedY);
-			positionLocked = true;
-		});
+		stageHelper.showSceneAndLockPosition(root, screenBounds, width, height);
 	}
 
 	public void showErrorDialog(String message) {
