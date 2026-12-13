@@ -255,8 +255,8 @@ public class ServerListener implements Runnable {
 		logger.info("handleBuyResponse : Esito " + MessageType.BUY_REQUEST + " -> {}.", status);
 
 		if (status == OperationStatus.BUY_OK) {
-			if (!(result.getData() instanceof BuyResponse data) || data.getCoins() < 0 || data.getCollection() == null
-					|| data.getCards() == null) {
+			if (!(result.getData() instanceof BuyResponse buyResponse) || buyResponse.getCoins() < 0
+					|| buyResponse.getCollection() == null || buyResponse.getCards() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : Buy : " + OperationStatus.BUY_OK
 						+ " ma il payload ricevuto non è valido. Disconnessione.");
 				client.serverDisconnection();
@@ -270,8 +270,8 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			client.getGameState().getUser().setCoins(data.getCoins());
-			client.getGameState().getUser().setCollection(data.getCollection());
+			client.getGameState().getUser().setCoins(buyResponse.getCoins());
+			client.getGameState().getUser().setCollection(buyResponse.getCollection());
 		}
 
 		client.notifyObservers(result);

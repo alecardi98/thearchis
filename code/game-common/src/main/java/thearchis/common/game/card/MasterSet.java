@@ -101,12 +101,12 @@ public class MasterSet {
 							int atk = obj.has("atk") && !obj.get("atk").isJsonNull() ? obj.get("atk").getAsInt() : -1;
 							int def = obj.has("def") && !obj.get("def").isJsonNull() ? obj.get("def").getAsInt() : -1;
 
-							card = new Creature(id, name, manaCost, rarity, hero, description, constrained, subtype,
-									atk, def);
+							card = new Creature(id, name, manaCost, rarity, hero, set, description, constrained,
+									subtype, atk, def);
 							break;
 
 						case SPELL:
-							card = new Spell(id, name, manaCost, rarity, hero, description, constrained);
+							card = new Spell(id, name, manaCost, rarity, hero, set, description, constrained);
 							break;
 						}
 

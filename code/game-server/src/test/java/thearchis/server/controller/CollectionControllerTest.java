@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
+import thearchis.common.game.card.CardSet;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;
@@ -325,8 +326,8 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta CRAFT_REQUEST per carta vincolata")
 	void testHandleCraftRequestConstrainedCard() {
 		setupAuthenticatedUser();
-		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardRarity.COMMON, HeroName.AETHELGARD, "description",
-				true);
+		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardRarity.COMMON, HeroName.AETHELGARD,
+				CardSet.BASE_SET, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
 		Message message = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(1));
@@ -348,7 +349,8 @@ class CollectionControllerTest {
 	void testHandleCraftRequestSuccess() {
 		setupAuthenticatedUser();
 
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, "Deal damage", false);
+		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
+				"Deal damage", false);
 		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
 
 		Map<Integer, Integer> cards = new HashMap<>();
@@ -478,8 +480,8 @@ class CollectionControllerTest {
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per carta vincolata")
 	void testHandleDisenchantRequestConstrainedCard() {
 		setupAuthenticatedUser();
-		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardRarity.COMMON, HeroName.AETHELGARD, "description",
-				true);
+		Card constrainedCard = new Spell(1, "constrainedCard", 1, CardRarity.COMMON, HeroName.AETHELGARD,
+				CardSet.BASE_SET, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
 		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(1));
@@ -501,7 +503,8 @@ class CollectionControllerTest {
 	void testHandleDisenchantRequestSuccess() {
 		setupAuthenticatedUser();
 
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, "Deal damage", false);
+		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
+				"Deal damage", false);
 		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
 
 		Map<Integer, Integer> cards = new HashMap<>();

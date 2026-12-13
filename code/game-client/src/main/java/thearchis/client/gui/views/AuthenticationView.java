@@ -15,7 +15,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import thearchis.client.gui.ViewStageHelper;
+import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
 
 public class AuthenticationView {
@@ -31,7 +31,7 @@ public class AuthenticationView {
 	private Button loginButton;
 	private Button registerButton;
 
-	public AuthenticationView(Stage stage, ViewStageHelper stageHelper, Client client) {
+	public AuthenticationView(Stage stage, Client client, ViewStageHelper stageHelper) {
 		this.stage = stage;
 		this.client = client;
 		this.stageHelper = stageHelper;

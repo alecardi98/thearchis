@@ -14,9 +14,9 @@ public class Creature extends Card {
 	private int atk;
 	private int def;
 
-	public Creature(int id, String name, int manaCost, CardRarity rarity, HeroName hero, String description,
-			boolean constrained, CreatureSubtype subtype, int atk, int def) {
-		super(id, name, manaCost, CardType.CREATURE, rarity, hero, description, constrained);
+	public Creature(int id, String name, int manaCost, CardRarity rarity, HeroName hero, CardSet set,
+			String description, boolean constrained, CreatureSubtype subtype, int atk, int def) {
+		super(id, name, manaCost, CardType.CREATURE, rarity, hero, set, description, constrained);
 
 		if (subtype == null) {
 			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : subtype non può essere null.");
@@ -36,6 +36,21 @@ public class Creature extends Card {
 					this.getClass().getSimpleName() + " : def non può essere < " + MINIMUM_DEF + ".");
 		}
 		this.def = def;
+	}
+
+	/*
+	 * Getter & Setter
+	 */
+	public CreatureSubtype getSubtype() {
+		return subtype;
+	}
+
+	public int getAtk() {
+		return atk;
+	}
+
+	public int getDef() {
+		return def;
 	}
 
 }

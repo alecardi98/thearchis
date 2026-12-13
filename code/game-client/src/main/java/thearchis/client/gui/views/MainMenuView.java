@@ -8,7 +8,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import thearchis.client.gui.ViewStageHelper;
+import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
 
 public class MainMenuView {
@@ -24,7 +24,7 @@ public class MainMenuView {
 	private Button shopButton;
 	private Button logoutButton;
 
-	public MainMenuView(ViewStageHelper stageHelper, Client client) {
+	public MainMenuView(Client client, ViewStageHelper stageHelper) {
 		this.client = client;
 		this.stageHelper = stageHelper;
 	}
@@ -65,7 +65,7 @@ public class MainMenuView {
 		// findMatchButton.setOnAction(event -> navigateToMatchmaking());
 		collectionButton.setOnAction(event -> client.sendCollectionRequest());
 		// decksButton.setOnAction(event -> navigateToDecks());
-		// shopButton.setOnAction(event -> client.sendShopRequest());
+		shopButton.setOnAction(event -> client.sendShopRequest());
 
 		VBox centerBox = new VBox(centerSpacing, subtitleLabel, findMatchButton, collectionButton, decksButton,
 				shopButton);

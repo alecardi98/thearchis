@@ -27,7 +27,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import thearchis.client.gui.ViewStageHelper;
+import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
 
 @ExtendWith(MockitoExtension.class)
@@ -62,7 +62,7 @@ class MainMenuViewTest {
 		runOnFxThread(() -> {
 			Stage s = new Stage();
 			ViewStageHelper helper = new ViewStageHelper(s);
-			MainMenuView v = new MainMenuView(helper, client);
+			MainMenuView v = new MainMenuView(client, helper);
 			v.start();
 			stageRef.set(s);
 			viewRef.set(v);
@@ -171,23 +171,6 @@ class MainMenuViewTest {
 
 		assertTrue(showingRef.get());
 		assertEquals(Boolean.FALSE, resizableRef.get());
-	}
-
-	@Test
-	void testUnwiredMenuButtonsDoNotThrowOrCallClient() throws Exception {
-		runOnFxThread(() -> {
-			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn) {
-					String text = btn.getText();
-					if ("Cerca Partita".equals(text) || "Mazzi".equals(text) || "Shop".equals(text)) {
-						btn.fire();
-					}
-				}
-			}
-		});
-		flushFxThread();
-
-		verifyNoInteractions(client);
 	}
 
 	@Test
@@ -346,7 +329,7 @@ class MainMenuViewTest {
 			Stage undecorated = new Stage(javafx.stage.StageStyle.UNDECORATED);
 			styleBeforeRef.set(undecorated.getStyle());
 			ViewStageHelper helper = new ViewStageHelper(undecorated);
-			MainMenuView menu = new MainMenuView(helper, client);
+			MainMenuView menu = new MainMenuView(client, helper);
 			menu.start();
 			styleAfterRef.set(undecorated.getStyle());
 			undecoratedStageRef.set(undecorated);
@@ -355,6 +338,38 @@ class MainMenuViewTest {
 
 		assertNotNull(undecoratedStageRef.get());
 		assertEquals(styleBeforeRef.get(), styleAfterRef.get());
+	}
+
+	@Test
+	void testUnwiredMenuButtonsDoNotThrowOrCallClient() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn) {
+					String text = btn.getText();
+					if ("Cerca Partita".equals(text) || "Mazzi".equals(text)) {
+						btn.fire();
+					}
+				}
+			}
+		});
+		flushFxThread();
+
+		verifyNoInteractions(client);
+	}
+
+	@Test
+	void testShopButtonSendsShopRequest() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && "Shop".equals(btn.getText())) {
+					btn.fire();
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		verify(client, times(1)).sendShopRequest();
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {

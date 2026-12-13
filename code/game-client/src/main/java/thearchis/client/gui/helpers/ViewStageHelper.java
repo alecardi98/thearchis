@@ -1,4 +1,4 @@
-package thearchis.client.gui;
+package thearchis.client.gui.helpers;
 
 import java.net.URL;
 

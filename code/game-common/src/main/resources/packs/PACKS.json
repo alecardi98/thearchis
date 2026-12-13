@@ -2,7 +2,7 @@
   {
     "cardSet": "CLASSIC_SET",
 	"name": "Classic Set",
-    "description": "Contiene 5 carte dell'espansione Classica con almeno 1 carta Rara o superiore.",
+    "description": "carte dell'espansione Classica con almeno 1 carta Rara o superiore.",
 	"cost": 100  
 	}
 ]

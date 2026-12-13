@@ -83,3 +83,68 @@
     -fx-background-color: #7f1d1d;
     -fx-text-fill: #ffffff;
 }
+
+.pack-card {
+    -fx-background-color: rgba(38, 43, 54, 0.92);
+    -fx-background-radius: 12;
+    -fx-border-color: #374151;
+    -fx-border-radius: 12;
+    -fx-border-width: 1.5;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 14, 0.2, 0, 4);
+}
+
+.pack-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0b90b;
+}
+
+.coins-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0b90b;
+}
+
+.card-container {
+    -fx-background-color: transparent;
+}
+
+.card-mana {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-rarity-gem {
+    -fx-stroke: #111827;
+    -fx-stroke-width: 1;
+}
+
+.card-name {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f9fafb;
+}
+
+.card-type {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-description {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-attack {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-subtype {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f9fafb;
+}
+
+.card-defense {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}

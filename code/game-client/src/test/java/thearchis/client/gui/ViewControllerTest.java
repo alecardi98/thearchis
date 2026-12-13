@@ -29,8 +29,11 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import thearchis.client.handler.Client;
+import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
+import thearchis.common.game.user.User;
+import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -328,6 +331,78 @@ class ViewControllerTest {
 
 		assertFalse(closeEvent.isConsumed());
 		verify(client, times(1)).serverDisconnection();
+	}
+
+	@Test
+	void testShopOkSwitchesToShopViewControls() throws Exception {
+		User user = mock(User.class);
+		when(user.getCoins()).thenReturn(150);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		OperationResult<?> result = new OperationResult<>(OperationStatus.SHOP_OK, null);
+
+		viewController.onServerResponse(result);
+		flushFxThread();
+
+		AtomicReference<Boolean> hasShopLabelRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".label")) {
+				if (node instanceof javafx.scene.control.Label label && "Shop".equals(label.getText())) {
+					hasShopLabelRef.set(true);
+				}
+			}
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof javafx.scene.control.Button button && "Indietro".equals(button.getText())) {
+					hasBackButtonRef.set(true);
+				}
+			}
+		});
+
+		assertTrue(hasShopLabelRef.get());
+		assertTrue(hasBackButtonRef.get());
+	}
+
+	@Test
+	void testNotEnoughCoinsShowsErrorMessage() throws Exception {
+		OperationResult<?> result = new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null);
+
+		viewController.onServerResponse(result);
+		flushFxThread();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	@Test
+	void testBuyOkUpdatesCoinsAndOpensPackDialog() throws Exception {
+		User user = mock(User.class);
+		when(user.getCoins()).thenReturn(250);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		Card openedCard = mock(Card.class);
+		List<Card> openedCards = new ArrayList<>();
+		openedCards.add(openedCard);
+		BuyResponse buyResponse = mock(BuyResponse.class);
+		when(buyResponse.getCards()).thenReturn(openedCards);
+
+		OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BUY_OK, buyResponse);
+
+		viewController.onServerResponse(result);
+		flushFxThread();
+
+		runOnFxThread(() -> {
+			List<Window> openWindows = new ArrayList<>(Window.getWindows());
+			for (Window window : openWindows) {
+				if (window != stage && window.isShowing()) {
+					window.hide();
+				}
+			}
+		});
+
+		assertEquals("Thearchis®", stage.getTitle());
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {

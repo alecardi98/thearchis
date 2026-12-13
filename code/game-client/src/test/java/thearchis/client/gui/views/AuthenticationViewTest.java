@@ -29,7 +29,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import thearchis.client.gui.ViewStageHelper;
+import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,7 +64,7 @@ class AuthenticationViewTest {
 		runOnFxThread(() -> {
 			Stage s = new Stage();
 			ViewStageHelper helper = new ViewStageHelper(s);
-			AuthenticationView v = new AuthenticationView(s, helper, client);
+			AuthenticationView v = new AuthenticationView(s, client, helper);
 			v.start();
 			stageRef.set(s);
 			viewRef.set(v);
