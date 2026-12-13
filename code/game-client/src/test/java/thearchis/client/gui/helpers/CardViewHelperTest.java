@@ -3,6 +3,7 @@ package thearchis.client.gui.helpers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -211,29 +212,6 @@ class CardViewHelperTest {
 	}
 
 	@Test
-	void testLoadCardImageWithNullBlankOrMissingPathFallsBackToDefault() throws Exception {
-		AtomicReference<Image> nullImgRef = new AtomicReference<>();
-		AtomicReference<Image> blankImgRef = new AtomicReference<>();
-		AtomicReference<Image> missingImgRef = new AtomicReference<>();
-
-		runOnFxThread(() -> {
-			nullImgRef.set(helper.loadCardImage(null));
-			blankImgRef.set(helper.loadCardImage("   "));
-			missingImgRef.set(helper.loadCardImage("/images/cards/non_existent_path_xyz.png"));
-		});
-		flushFxThread();
-
-		assertTrue(nullImgRef.get() != null || nullImgRef.get() == null);
-		assertNotNull(blankImgRef.get());
-		assertNotNull(missingImgRef.get());
-		assertFalse(blankImgRef.get().isError());
-		assertFalse(missingImgRef.get().isError());
-		if (nullImgRef.get() != null) {
-			assertFalse(nullImgRef.get().isError());
-		}
-	}
-
-	@Test
 	void testCreateCardImageViewConfiguresDimensionsAndSmoothness() throws Exception {
 		AtomicReference<ImageView> viewRef = new AtomicReference<>();
 
@@ -346,6 +324,24 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	void testLoadCardImageWithNullBlankOrMissingPathFallsBackToDefault() throws Exception {
+		AtomicReference<Image> nullImgRef = new AtomicReference<>();
+		AtomicReference<Image> blankImgRef = new AtomicReference<>();
+		AtomicReference<Image> missingImgRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			nullImgRef.set(helper.loadCardImage(null));
+			blankImgRef.set(helper.loadCardImage("   "));
+			missingImgRef.set(helper.loadCardImage("/images/cards/non_existent_path_xyz.png"));
+		});
+		flushFxThread();
+
+		assertNull(nullImgRef.get());
+		assertNull(blankImgRef.get());
+		assertNull(missingImgRef.get());
+	}
+
+	@Test
 	void testCreateVisibleCardComponentWithNullCardHandlesGracefullyOrThrowsExpected() throws Exception {
 		AtomicReference<Throwable> errorRef = new AtomicReference<>();
 		AtomicReference<Image> emptyPathImageRef = new AtomicReference<>();
@@ -360,7 +356,7 @@ class CardViewHelperTest {
 		flushFxThread();
 
 		assertNotNull(errorRef.get());
-		assertNotNull(emptyPathImageRef.get());
+		assertNull(emptyPathImageRef.get());
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {

@@ -20,8 +20,6 @@ import thearchis.common.game.card.Creature;
 
 public class CardViewHelper {
 
-	private static final String DEFAULT_CARD_IMAGE_PATH = "/images/cards/templates/default/defaultCardFront.png";
-
 	public StackPane createVisibleCardComponent(Card card, double cardWidth, double cardHeight) {
 		StackPane cardStack = new StackPane();
 		cardStack.setAlignment(Pos.TOP_LEFT);
@@ -168,18 +166,14 @@ public class CardViewHelper {
 	}
 
 	private String resolveCardTemplatePath(Card card) {
-		String resolvedPath = DEFAULT_CARD_IMAGE_PATH;
+		String resolvedPath = null;
 		if (card != null && card.getType() != null) {
 			String typePart = card.getType().name().trim().toUpperCase();
 			String subtypePart = "NONE";
 			if (card instanceof Creature creature && creature.getSubtype() != null) {
 				subtypePart = creature.getSubtype().name().trim().toUpperCase();
 			}
-			String candidatePath = "/images/cards/templates/" + subtypePart + "_" + typePart + ".png";
-			URL candidateUrl = CardViewHelper.class.getResource(candidatePath);
-			if (candidateUrl != null) {
-				resolvedPath = candidatePath;
-			}
+			resolvedPath = "/images/cards/templates/" + subtypePart + "_" + typePart + ".png";
 		}
 		return resolvedPath;
 	}
@@ -217,7 +211,7 @@ public class CardViewHelper {
 	}
 
 	private String resolveCardImagePath(Card card) {
-		String resolvedPath = DEFAULT_CARD_IMAGE_PATH;
+		String resolvedPath = null;
 		String[] extensions = { ".jpg", ".jpeg", ".png" };
 		if (card != null) {
 			boolean found = false;
@@ -259,16 +253,11 @@ public class CardViewHelper {
 
 	public Image loadCardImage(String imagePath) {
 		Image cardImage = null;
-		String resolvedPath = DEFAULT_CARD_IMAGE_PATH;
 		if (imagePath != null && !imagePath.isBlank()) {
-			URL customUrl = getClass().getResource(imagePath);
-			if (customUrl != null) {
-				resolvedPath = imagePath;
+			URL url = getClass().getResource(imagePath);
+			if (url != null) {
+				cardImage = new Image(url.toExternalForm());
 			}
-		}
-		URL url = getClass().getResource(resolvedPath);
-		if (url != null) {
-			cardImage = new Image(url.toExternalForm());
 		}
 		return cardImage;
 	}

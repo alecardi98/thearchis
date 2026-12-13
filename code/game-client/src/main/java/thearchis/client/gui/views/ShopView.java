@@ -32,7 +32,6 @@ public class ShopView {
 
 	private static final String BACKGROUND_PATH = "/images/shopBackground.jpg";
 	private static final String COINS_IMAGE_PATH = "/images/coin.png";
-	private static final String DEFAULT_PACK_IMAGE_PATH = "/images/packs/defaultPack.jpg";
 
 	private final Client client;
 	private final Stage stage;
@@ -231,15 +230,17 @@ public class ShopView {
 	}
 
 	private String getPackImagePath(Pack pack) {
-		String setName = pack.getSet().name().toLowerCase();
-		String candidatePath = "/images/packs/" + setName + ".png";
-		String pathToUse = DEFAULT_PACK_IMAGE_PATH;
-		if (getClass().getResource(candidatePath) != null) {
-			pathToUse = candidatePath;
-		} else {
-			String jpgCandidatePath = "/images/packs/" + setName + ".jpg";
-			if (getClass().getResource(jpgCandidatePath) != null) {
-				pathToUse = jpgCandidatePath;
+		String pathToUse = null;
+		if (pack != null && pack.getSet() != null) {
+			String setName = pack.getSet().name().toLowerCase();
+			String candidatePath = "/images/packs/" + setName + ".png";
+			if (getClass().getResource(candidatePath) != null) {
+				pathToUse = candidatePath;
+			} else {
+				String jpgCandidatePath = "/images/packs/" + setName + ".jpg";
+				if (getClass().getResource(jpgCandidatePath) != null) {
+					pathToUse = jpgCandidatePath;
+				}
 			}
 		}
 		return pathToUse;
@@ -264,9 +265,11 @@ public class ShopView {
 		imageView.setFitWidth(fitWidth);
 		imageView.setPreserveRatio(preserveRatio);
 		imageView.setSmooth(true);
-		URL url = getClass().getResource(resourcePath);
-		if (url != null) {
-			imageView.setImage(new Image(url.toExternalForm()));
+		if (resourcePath != null && !resourcePath.isBlank()) {
+			URL url = getClass().getResource(resourcePath);
+			if (url != null) {
+				imageView.setImage(new Image(url.toExternalForm()));
+			}
 		}
 		return imageView;
 	}
