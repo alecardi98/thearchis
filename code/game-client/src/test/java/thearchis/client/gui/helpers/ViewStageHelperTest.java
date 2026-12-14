@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -18,10 +20,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
@@ -63,8 +72,8 @@ class ViewStageHelperTest {
 
 		stage = stageRef.get();
 		helper = helperRef.get();
-		assertNotNull(stage, "Stage should not be null after setUp");
-		assertNotNull(helper, "ViewStageHelper should not be null after setUp");
+		assertNotNull(stage);
+		assertNotNull(helper);
 		flushFxThread();
 	}
 
@@ -130,19 +139,79 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	void testCreateRootPaneSetsStyleClassPaddingAndBackground() throws Exception {
+		AtomicReference<BorderPane> rootRef = new AtomicReference<>();
+		String bgPath = "/images/game/backgrounds/mainMenuBackground";
+		URL resolved = helper.resolveImageResource(bgPath);
+
+		runOnFxThread(() -> {
+			BorderPane root = helper.createRootPane(bgPath, 1000.0, 800.0);
+			rootRef.set(root);
+		});
+
+		BorderPane root = rootRef.get();
+		assertNotNull(root);
+		assertTrue(root.getStyleClass().contains("auth-root"));
+		assertEquals(new Insets(12.0, 35.0, 12.0, 35.0), root.getPadding());
+		if (resolved != null) {
+			assertTrue(root.getStyle().contains("-fx-background-image: url('" + resolved.toExternalForm() + "');"));
+		}
+	}
+
+	@Test
+	void testCreateSubtitleLabelConfiguresTextFontSizeAndStyleClass() throws Exception {
+		AtomicReference<Label> labelRef = new AtomicReference<>();
+
+		runOnFxThread(() -> labelRef.set(helper.createSubtitleLabel("Menu Principale", 18.5)));
+
+		Label label = labelRef.get();
+		assertEquals("Menu Principale", label.getText());
+		assertEquals("-fx-font-size: 18.5px;", label.getStyle());
+		assertTrue(label.getStyleClass().contains("auth-subtitle"));
+	}
+
+	@Test
+	void testCreateTextFieldAndPasswordFieldConfigureDimensionsAndStyle() throws Exception {
+		AtomicReference<TextField> textFieldRef = new AtomicReference<>();
+		AtomicReference<PasswordField> passFieldRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			textFieldRef.set(helper.createTextField("Nickname", null, 250.0, 40.0, 14.0));
+			passFieldRef.set(helper.createPasswordField("Password", "custom-pass", 260.0, 42.0, 15.0));
+		});
+
+		TextField tf = textFieldRef.get();
+		assertEquals("Nickname", tf.getPromptText());
+		assertEquals(250.0, tf.getPrefWidth());
+		assertEquals(250.0, tf.getMaxWidth());
+		assertEquals(40.0, tf.getPrefHeight());
+		assertTrue(tf.getStyleClass().contains("auth-field"));
+		assertTrue(tf.getStyle().startsWith("-fx-font-size: 14.0px;"));
+
+		PasswordField pf = passFieldRef.get();
+		assertEquals("Password", pf.getPromptText());
+		assertEquals(260.0, pf.getPrefWidth());
+		assertEquals(260.0, pf.getMaxWidth());
+		assertEquals(42.0, pf.getPrefHeight());
+		assertTrue(pf.getStyleClass().contains("custom-pass"));
+		assertTrue(pf.getStyle().startsWith("-fx-font-size: 15.0px;"));
+	}
+
+	@Test
 	void testBuildHeaderBoxCreatesCenteredHeaderWithLogoOrFallbackTitle() throws Exception {
 		AtomicReference<Pos> alignmentRef = new AtomicReference<>();
 		AtomicReference<Boolean> hasContentRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> validNodeTypeRef = new AtomicReference<>(false);
 
 		runOnFxThread(() -> {
-			VBox header = helper.buildHeaderBox(8.0, 300.0, 32.0);
+			VBox header = helper.buildHeaderBox(1280.0, 720.0);
 			alignmentRef.set(header.getAlignment());
 			hasContentRef.set(!header.getChildren().isEmpty());
 			if (!header.getChildren().isEmpty()) {
 				Node child = header.getChildren().get(0);
 				if (child instanceof ImageView imgView) {
-					validNodeTypeRef.set(imgView.getStyleClass().contains("auth-logo"));
+					validNodeTypeRef
+							.set(imgView.getStyleClass().contains("auth-logo") && imgView.getFitWidth() == 640.0);
 				} else if (child instanceof Label label) {
 					validNodeTypeRef
 							.set("THEARCHIS®".equals(label.getText()) && label.getStyleClass().contains("auth-title"));
@@ -156,34 +225,135 @@ class ViewStageHelperTest {
 	}
 
 	@Test
-	void testApplyBackgroundWithExistingResourceSetsBackground() throws Exception {
+	void testGetStageDimensionsReturnsFallbackThenSceneThenStageDimensions() throws Exception {
+		AtomicReference<double[]> unshownDims = new AtomicReference<>();
+		AtomicReference<double[]> sceneDims = new AtomicReference<>();
+		AtomicReference<double[]> shownDims = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			unshownDims.set(helper.getStageDimensions());
+
+			stage.setScene(new Scene(new BorderPane(), 1024.0, 600.0));
+			sceneDims.set(helper.getStageDimensions());
+
+			stage.setWidth(1100.0);
+			stage.setHeight(650.0);
+			shownDims.set(helper.getStageDimensions());
+		});
+
+		assertEquals(1280.0, unshownDims.get()[0]);
+		assertEquals(720.0, unshownDims.get()[1]);
+
+		assertEquals(1024.0, sceneDims.get()[0]);
+		assertEquals(600.0, sceneDims.get()[1]);
+
+		assertEquals(1100.0, shownDims.get()[0]);
+		assertEquals(650.0, shownDims.get()[1]);
+	}
+
+	@Test
+	void testCreateButtonHandlesStylesAndDefaultFallback() throws Exception {
+		AtomicReference<Button> primaryRef = new AtomicReference<>();
+		AtomicReference<Button> dangerRef = new AtomicReference<>();
+		AtomicReference<Button> fallbackRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			primaryRef.set(helper.createButton("Login", "btn-primary", 150.0, 40.0, 14.0));
+			dangerRef.set(helper.createButton("Logout", "btn-danger", 140.0, 38.0, 13.0));
+			fallbackRef.set(helper.createButton("Altro", "   ", 130.0, 36.0, 12.0));
+		});
+
+		Button primary = primaryRef.get();
+		assertEquals("Login", primary.getText());
+		assertEquals(150.0, primary.getPrefWidth());
+		assertEquals(40.0, primary.getPrefHeight());
+		assertTrue(primary.getStyleClass().contains("btn-primary"));
+		assertTrue(primary.getStyle().startsWith("-fx-font-size: 14.0px;"));
+
+		Button danger = dangerRef.get();
+		assertTrue(danger.getStyleClass().contains("btn-danger"));
+
+		Button fallback = fallbackRef.get();
+		assertTrue(fallback.getStyleClass().contains("btn-secondary"));
+	}
+
+	@Test
+	void testCreateBackNavigationButtonAppliesResponsiveCaps() throws Exception {
+		AtomicReference<Button> largeBtnRef = new AtomicReference<>();
+		AtomicReference<Button> smallBtnRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			largeBtnRef.set(helper.createBackNavigationButton("Indietro", "btn-secondary", 2000.0, 1000.0));
+			smallBtnRef.set(helper.createBackNavigationButton("Logout", "btn-danger", 800.0, 600.0));
+		});
+
+		Button largeBtn = largeBtnRef.get();
+		assertEquals("Indietro", largeBtn.getText());
+		assertEquals(200.0, largeBtn.getPrefWidth());
+		assertEquals(45.0, largeBtn.getPrefHeight());
+		assertTrue(largeBtn.getStyleClass().contains("btn-secondary"));
+
+		Button smallBtn = smallBtnRef.get();
+		assertEquals("Logout", smallBtn.getText());
+		assertEquals(96.0, smallBtn.getPrefWidth());
+		assertEquals(34.0, smallBtn.getPrefHeight());
+		assertTrue(smallBtn.getStyleClass().contains("btn-danger"));
+	}
+
+	@Test
+	void testCreateImageViewSetsPropertiesAndHandlesMissingImage() throws Exception {
+		AtomicReference<ImageView> missingRef = new AtomicReference<>();
+
+		runOnFxThread(() -> missingRef.set(helper.createImageView("/images/does_not_exist_xyz", 120.0, true)));
+
+		ImageView iv = missingRef.get();
+		assertEquals(120.0, iv.getFitWidth());
+		assertTrue(iv.isPreserveRatio());
+		assertTrue(iv.isSmooth());
+		assertNull(iv.getImage());
+	}
+
+	@Test
+	void testApplyBackgroundWithExistingResourcePreservesExistingStyle() throws Exception {
 		AtomicReference<BorderPane> rootRef = new AtomicReference<>();
-		boolean resourcePresent = ViewStageHelper.class.getResource("/images/mainMenuBackground.jpg") != null;
+		String bgPath = "/images/game/backgrounds/mainMenuBackground";
+		URL resolved = helper.resolveImageResource(bgPath);
 
 		runOnFxThread(() -> {
 			BorderPane root = new BorderPane();
-			helper.applyBackground(root, "/images/mainMenuBackground.jpg");
+			root.setStyle("-fx-border-color: black;");
+			helper.applyBackground(root, bgPath);
 			rootRef.set(root);
 		});
 
-		if (resourcePresent) {
-			assertNotNull(rootRef.get().getBackground());
+		if (resolved != null) {
+			assertTrue(rootRef.get().getStyle().contains("-fx-border-color: black;"));
+			assertTrue(rootRef.get().getStyle()
+					.contains("-fx-background-image: url('" + resolved.toExternalForm() + "');"));
 		} else {
-			assertNull(rootRef.get().getBackground());
+			assertEquals("-fx-border-color: black;", rootRef.get().getStyle());
 		}
 	}
 
 	@Test
-	void testApplyBackgroundWithMissingResourceLeavesBackgroundNull() throws Exception {
+	void testApplyBackgroundWithMissingResourceLeavesStyleUnchanged() throws Exception {
 		AtomicReference<BorderPane> rootRef = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			BorderPane root = new BorderPane();
-			helper.applyBackground(root, "/images/non_existent_background_xyz.jpg");
+			helper.applyBackground(root, "/images/non_existent_background_xyz");
 			rootRef.set(root);
 		});
 
-		assertNull(rootRef.get().getBackground());
+		assertEquals("", rootRef.get().getStyle());
+	}
+
+	@Test
+	void testResolveImageResourceHandlesNullBlankWithoutLeadingSlashAndMissingPaths() {
+		assertNull(helper.resolveImageResource(null));
+		assertNull(helper.resolveImageResource("   "));
+		assertNull(helper.resolveImageResource("/images/non_existent_resource_xyz"));
+		assertNull(helper.resolveImageResource("images/non_existent_resource_xyz"));
 	}
 
 	@Test
@@ -252,6 +422,84 @@ class ViewStageHelperTest {
 		assertEquals(lockedYRef.get(), afterMoveYRef.get());
 	}
 
+	@Test
+	void testConfigureAlertSetsOwnerStylesheetsAndStyleClass() throws Exception {
+		AtomicReference<Alert> alertRef = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			Scene scene = new Scene(new BorderPane(), 800, 600);
+			stage.setScene(scene);
+			Alert alert = new Alert(AlertType.INFORMATION);
+			helper.configureAlert(alert);
+			alertRef.set(alert);
+		});
+
+		Alert alert = alertRef.get();
+		assertSame(stage, alert.getOwner());
+		assertTrue(alert.getDialogPane().getStyleClass().contains("auth-root"));
+		assertNotNull(alert.getOnShown());
+	}
+
+	@Test
+	void testShowErrorAndSuccessDialogsDisplayAndCanBeClosed() throws Exception {
+		assertTrue(triggerAndCloseDialog("Errore", () -> helper.showErrorDialog("Messaggio di errore test")));
+		assertTrue(triggerAndCloseDialog("Successo", () -> helper.showSuccessDialog("Messaggio di successo test")));
+	}
+
+	private boolean triggerAndCloseDialog(String expectedTitle, Runnable triggerAction) throws Exception {
+		AtomicReference<Boolean> dialogFound = new AtomicReference<>(false);
+		CountDownLatch closedLatch = new CountDownLatch(1);
+		java.util.concurrent.ScheduledExecutorService scheduler = java.util.concurrent.Executors
+				.newSingleThreadScheduledExecutor(r -> {
+					Thread t = new Thread(r, "dialog-closer");
+					t.setDaemon(true);
+					return t;
+				});
+
+		runOnFxThread(() -> {
+			if (stage.getScene() == null) {
+				stage.setScene(new Scene(new BorderPane(), 800.0, 600.0));
+			}
+			if (!stage.isShowing()) {
+				stage.show();
+			}
+		});
+
+		triggerAction.run();
+
+		java.util.concurrent.ScheduledFuture<?> task = scheduler.scheduleAtFixedRate(() -> {
+			if (dialogFound.get()) {
+				return;
+			}
+			Platform.runLater(() -> {
+				for (Window w : new ArrayList<>(Window.getWindows())) {
+					if (w != null && w != stage) {
+						if (w instanceof Stage dialogStage && dialogStage.getTitle() != null
+								&& !dialogStage.getTitle().isBlank() && !expectedTitle.equals(dialogStage.getTitle())) {
+							continue;
+						}
+						dialogFound.set(true);
+						if (w.isShowing()) {
+							w.hide();
+						}
+						closedLatch.countDown();
+						return;
+					}
+				}
+			});
+		}, 15, 15, TimeUnit.MILLISECONDS);
+
+		try {
+			closedLatch.await(3, TimeUnit.SECONDS);
+		} finally {
+			task.cancel(false);
+			scheduler.shutdownNow();
+		}
+
+		flushFxThread();
+		return dialogFound.get();
+	}
+
 	private void runOnFxThread(FxRunnable action) throws Exception {
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<Throwable> errorRef = new AtomicReference<>();
@@ -264,7 +512,7 @@ class ViewStageHelperTest {
 				latch.countDown();
 			}
 		});
-		assertTrue(latch.await(5, TimeUnit.SECONDS), "Timed out waiting for JavaFX Application Thread");
+		assertTrue(latch.await(5, TimeUnit.SECONDS));
 		if (errorRef.get() != null) {
 			if (errorRef.get() instanceof Exception ex) {
 				throw ex;

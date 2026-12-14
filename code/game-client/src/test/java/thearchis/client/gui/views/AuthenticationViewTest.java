@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
@@ -64,7 +65,7 @@ class AuthenticationViewTest {
 		runOnFxThread(() -> {
 			Stage s = new Stage();
 			ViewStageHelper helper = new ViewStageHelper(s);
-			AuthenticationView v = new AuthenticationView(s, client, helper);
+			AuthenticationView v = new AuthenticationView(client, helper);
 			v.start();
 			stageRef.set(s);
 			viewRef.set(v);
@@ -72,8 +73,8 @@ class AuthenticationViewTest {
 
 		stage = stageRef.get();
 		view = viewRef.get();
-		assertNotNull(stage, "Stage should not be null after setUp");
-		assertNotNull(view, "AuthenticationView should not be null after setUp");
+		assertNotNull(stage);
+		assertNotNull(view);
 		flushFxThread();
 	}
 
@@ -81,9 +82,10 @@ class AuthenticationViewTest {
 	void tearDown() throws Exception {
 		runOnFxThread(() -> {
 			List<Window> openWindows = new ArrayList<>(Window.getWindows());
-			for (Window window : openWindows) {
+			for (int i = openWindows.size() - 1; i >= 0; i--) {
+				Window window = openWindows.get(i);
 				try {
-					if (window.isShowing()) {
+					if (window != null && window.isShowing()) {
 						window.hide();
 					}
 				} catch (RuntimeException ignored) {
@@ -96,23 +98,33 @@ class AuthenticationViewTest {
 	void testStartInitializesStageAndControls() throws Exception {
 		AtomicReference<String> titleRef = new AtomicReference<>();
 		AtomicReference<Boolean> showingRef = new AtomicReference<>();
+		AtomicReference<Boolean> subtitleFoundRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> rootStyleFoundRef = new AtomicReference<>(false);
 
 		runOnFxThread(() -> {
 			titleRef.set(stage.getTitle());
 			showingRef.set(stage.isShowing());
+			var root = stage.getScene().getRoot();
+			rootStyleFoundRef.set(root.getStyleClass().contains("auth-root"));
+			for (Node node : root.lookupAll(".label")) {
+				if (node instanceof Label label && "Accedi o crea un nuovo account".equals(label.getText())) {
+					subtitleFoundRef.set(true);
+					break;
+				}
+			}
 		});
 
 		assertEquals("Thearchis®", titleRef.get());
 		assertTrue(showingRef.get());
+		assertTrue(rootStyleFoundRef.get());
+		assertTrue(subtitleFoundRef.get());
 		assertNotNull(view.getLoginButton());
 		assertNotNull(view.getRegisterButton());
 	}
 
 	@Test
 	void testLoginButtonWithEmptyCredentialsDoesNotCallClient() throws Exception {
-		runOnFxThread(() -> {
-			view.getLoginButton().fire();
-		});
+		runOnFxThread(() -> view.getLoginButton().fire());
 		flushFxThread();
 
 		verify(client, never()).sendLoginRequest(anyString(), anyString());
@@ -120,9 +132,7 @@ class AuthenticationViewTest {
 
 	@Test
 	void testRegisterButtonWithEmptyCredentialsDoesNotCallClient() throws Exception {
-		runOnFxThread(() -> {
-			view.getRegisterButton().fire();
-		});
+		runOnFxThread(() -> view.getRegisterButton().fire());
 		flushFxThread();
 
 		verify(client, never()).sendRegisterRequest(anyString(), anyString());
@@ -131,17 +141,8 @@ class AuthenticationViewTest {
 	@Test
 	void testLoginButtonWithValidCredentialsCallsClient() throws Exception {
 		runOnFxThread(() -> {
-			TextField nick = null;
-			PasswordField pass = null;
-			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof PasswordField passwordField) {
-					pass = passwordField;
-				} else if (node instanceof TextField textField) {
-					nick = textField;
-				}
-			}
-			assertNotNull(nick);
-			assertNotNull(pass);
+			TextField nick = findNicknameField();
+			PasswordField pass = findPasswordField();
 			nick.setText("player1");
 			pass.setText("secret123");
 			view.getLoginButton().fire();
@@ -156,17 +157,8 @@ class AuthenticationViewTest {
 	@Test
 	void testRegisterButtonWithValidCredentialsCallsClient() throws Exception {
 		runOnFxThread(() -> {
-			TextField nick = null;
-			PasswordField pass = null;
-			for (Node node : view.getRegisterButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof PasswordField passwordField) {
-					pass = passwordField;
-				} else if (node instanceof TextField textField) {
-					nick = textField;
-				}
-			}
-			assertNotNull(nick);
-			assertNotNull(pass);
+			TextField nick = findNicknameField();
+			PasswordField pass = findPasswordField();
 			nick.setText("player2");
 			pass.setText("pass456");
 			view.getRegisterButton().fire();
@@ -179,19 +171,8 @@ class AuthenticationViewTest {
 	@Test
 	void testLoginButtonWithBlankCredentialsDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
-			TextField nick = null;
-			PasswordField pass = null;
-			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof PasswordField passwordField) {
-					pass = passwordField;
-				} else if (node instanceof TextField textField) {
-					nick = textField;
-				}
-			}
-			assertNotNull(nick);
-			assertNotNull(pass);
-			nick.setText("   ");
-			pass.setText("   ");
+			findNicknameField().setText("   ");
+			findPasswordField().setText("   ");
 			view.getLoginButton().fire();
 		});
 		flushFxThread();
@@ -202,19 +183,8 @@ class AuthenticationViewTest {
 	@Test
 	void testRegisterButtonWithBlankCredentialsDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
-			TextField nick = null;
-			PasswordField pass = null;
-			for (Node node : view.getRegisterButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof PasswordField passwordField) {
-					pass = passwordField;
-				} else if (node instanceof TextField textField) {
-					nick = textField;
-				}
-			}
-			assertNotNull(nick);
-			assertNotNull(pass);
-			nick.setText("   ");
-			pass.setText("   ");
+			findNicknameField().setText("   ");
+			findPasswordField().setText("   ");
 			view.getRegisterButton().fire();
 		});
 		flushFxThread();
@@ -225,18 +195,8 @@ class AuthenticationViewTest {
 	@Test
 	void testPasswordFieldEnterTriggersLogin() throws Exception {
 		runOnFxThread(() -> {
-			TextField nick = null;
-			PasswordField pass = null;
-			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof PasswordField passwordField) {
-					pass = passwordField;
-				} else if (node instanceof TextField textField) {
-					nick = textField;
-				}
-			}
-			assertNotNull(nick);
-			assertNotNull(pass);
-			nick.setText("player1");
+			findNicknameField().setText("player1");
+			PasswordField pass = findPasswordField();
 			pass.setText("secret123");
 			pass.fireEvent(new ActionEvent());
 		});
@@ -266,14 +226,7 @@ class AuthenticationViewTest {
 	@Test
 	void testLoginButtonWithOnlyNicknameDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
-			TextField nick = null;
-			for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof TextField textField && !(node instanceof PasswordField)) {
-					nick = textField;
-				}
-			}
-			assertNotNull(nick);
-			nick.setText("player1");
+			findNicknameField().setText("player1");
 			view.getLoginButton().fire();
 		});
 		flushFxThread();
@@ -284,14 +237,7 @@ class AuthenticationViewTest {
 	@Test
 	void testRegisterButtonWithOnlyPasswordDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
-			PasswordField pass = null;
-			for (Node node : view.getRegisterButton().getScene().getRoot().lookupAll(".auth-field")) {
-				if (node instanceof PasswordField passwordField) {
-					pass = passwordField;
-				}
-			}
-			assertNotNull(pass);
-			pass.setText("pass456");
+			findPasswordField().setText("pass456");
 			view.getRegisterButton().fire();
 		});
 		flushFxThread();
@@ -340,6 +286,24 @@ class AuthenticationViewTest {
 		assertTrue(secondaryStyleRef.get());
 	}
 
+	private TextField findNicknameField() {
+		for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
+			if (node instanceof TextField textField && !(node instanceof PasswordField)) {
+				return textField;
+			}
+		}
+		throw new AssertionError("Nickname TextField not found");
+	}
+
+	private PasswordField findPasswordField() {
+		for (Node node : view.getLoginButton().getScene().getRoot().lookupAll(".auth-field")) {
+			if (node instanceof PasswordField passwordField) {
+				return passwordField;
+			}
+		}
+		throw new AssertionError("PasswordField not found");
+	}
+
 	private void runOnFxThread(FxRunnable action) throws Exception {
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<Throwable> errorRef = new AtomicReference<>();
@@ -352,7 +316,7 @@ class AuthenticationViewTest {
 				latch.countDown();
 			}
 		});
-		assertTrue(latch.await(5, TimeUnit.SECONDS), "Timed out waiting for JavaFX Application Thread");
+		assertTrue(latch.await(5, TimeUnit.SECONDS));
 		if (errorRef.get() != null) {
 			if (errorRef.get() instanceof Exception ex) {
 				throw ex;

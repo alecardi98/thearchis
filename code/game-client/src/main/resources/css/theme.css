@@ -1,5 +1,5 @@
 .auth-root {
-    -fx-background-color: linear-gradient(to bottom, #1e222b, #14171d);
+    -fx-background-color: transparent;
 }
 
 .auth-title {
@@ -22,7 +22,6 @@
     -fx-text-fill: #f3f4f6;
     -fx-prompt-text-fill: #6b7280;
     -fx-background-radius: 8;
-    -fx-border-color: #374151;
     -fx-border-radius: 8;
     -fx-border-width: 1.2;
     -fx-padding: 8 12 8 12;
@@ -30,13 +29,11 @@
 }
 
 .auth-field:focused {
-    -fx-border-color: #f0b90b;
     -fx-background-color: #2c3240;
 }
 
 .btn-primary {
-    -fx-background-color: #f0b90b;
-    -fx-text-fill: #14171d;
+    -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
     -fx-background-radius: 8;
@@ -45,15 +42,15 @@
 }
 
 .btn-primary:hover {
-    -fx-background-color: #ffd13b;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-text-fill: #f0b90b;
 }
 
 .btn-secondary {
-    -fx-background-color: transparent;
     -fx-text-fill: #e5e7eb;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
-    -fx-border-color: #4b5563;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
     -fx-border-width: 1.2;
@@ -62,16 +59,13 @@
 }
 
 .btn-secondary:hover {
-    -fx-border-color: #f0b90b;
     -fx-text-fill: #f0b90b;
 }
 
 .btn-danger {
-    -fx-background-color: transparent;
     -fx-text-fill: #f87171;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
-    -fx-border-color: #7f1d1d;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
     -fx-border-width: 1.2;
@@ -80,7 +74,6 @@
 }
 
 .btn-danger:hover {
-    -fx-background-color: #7f1d1d;
     -fx-text-fill: #ffffff;
 }
 
@@ -147,4 +140,27 @@
 .card-defense {
     -fx-font-weight: bold;
     -fx-text-fill: #111827;
+}
+
+.dialog-pane {
+    -fx-background-color: rgba(38, 43, 54, 0.92);
+    -fx-border-color: #f0b90b;
+    -fx-border-width: 1.5;
+}
+
+.dialog-pane:header .header-panel {
+    -fx-background-color: rgba(30, 34, 43, 0.96);
+}
+
+.dialog-pane:header .header-panel .label {
+    -fx-text-fill: #f9fafb;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane > .content.label {
+    -fx-text-fill: #f3f4f6;
+}
+
+.dialog-pane.auth-root {
+    -fx-background-color: rgba(38, 43, 54, 0.92);
 }

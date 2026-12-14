@@ -25,6 +25,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -79,18 +81,20 @@ class ViewControllerTest {
 
 		stage = stageRef.get();
 		viewController = controllerRef.get();
-		assertNotNull(stage, "Stage should not be null after setUp");
-		assertNotNull(viewController, "ViewController should not be null after setUp");
+		assertNotNull(stage);
+		assertNotNull(viewController);
 		flushFxThread();
 	}
 
 	@AfterEach
 	void tearDown() throws Exception {
+		closeSecondaryWindows();
 		runOnFxThread(() -> {
 			List<Window> openWindows = new ArrayList<>(Window.getWindows());
-			for (Window window : openWindows) {
+			for (int i = openWindows.size() - 1; i >= 0; i--) {
+				Window window = openWindows.get(i);
 				try {
-					if (window.isShowing()) {
+					if (window != null && window.isShowing()) {
 						window.hide();
 					}
 				} catch (RuntimeException ignored) {
@@ -123,6 +127,7 @@ class ViewControllerTest {
 		flushFxThread();
 
 		assertEquals("Thearchis®", stage.getTitle());
+		assertTrue(stage.isShowing());
 	}
 
 	@Test
@@ -136,74 +141,78 @@ class ViewControllerTest {
 		flushFxThread();
 
 		assertEquals("Thearchis®", stage.getTitle());
+		assertTrue(stage.isShowing());
 	}
 
 	@Test
-	void testLoginOkOpensMainMenu() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.LOGIN_OK, null);
-
-		viewController.onServerResponse(result);
+	void testLoginOkSwitchesToMainMenuControls() throws Exception {
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.LOGIN_OK, null));
 		flushFxThread();
 
-		assertEquals("Thearchis®", stage.getTitle());
+		AtomicReference<Boolean> hasLogoutButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof Button button && "Logout".equals(button.getText())) {
+					hasLogoutButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasLogoutButtonRef.get());
 	}
 
 	@Test
 	void testRegisterOkShowsSuccessMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.REGISTER_OK, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.REGISTER_OK, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
 
 	@Test
 	void testNicknameAlreadyExistsShowsErrorMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.NICKNAME_ALREADY_EXISTS, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.NICKNAME_ALREADY_EXISTS, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
 
 	@Test
 	void testInvalidCredentialsShowsErrorMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
 
 	@Test
 	void testAlreadyLoggedInShowsErrorMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.ALREADY_LOGGED_IN, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.ALREADY_LOGGED_IN, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
 
 	@Test
 	void testBadRequestShowsErrorMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
 
 	@Test
 	void testDbErrorShowsErrorMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DB_ERROR, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
@@ -212,10 +221,9 @@ class ViewControllerTest {
 	void testBackNavigationUnhandledStateShowsErrorMessage() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.IN_SHOP);
-		OperationResult<?> result = new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, ClientState.IN_SHOP);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, ClientState.IN_SHOP));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
@@ -249,6 +257,7 @@ class ViewControllerTest {
 			}
 		});
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertTrue(closeEvent.isConsumed());
 		verify(client, never()).serverDisconnection();
@@ -271,27 +280,6 @@ class ViewControllerTest {
 	}
 
 	@Test
-	void testLoginOkSwitchesToMainMenuControls() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.LOGIN_OK, null);
-
-		viewController.onServerResponse(result);
-		flushFxThread();
-
-		AtomicReference<Boolean> hasLogoutButtonRef = new AtomicReference<>(false);
-		runOnFxThread(() -> {
-			var root = stage.getScene().getRoot();
-			for (var node : root.lookupAll(".button")) {
-				if (node instanceof javafx.scene.control.Button button && "Logout".equals(button.getText())) {
-					hasLogoutButtonRef.set(true);
-					break;
-				}
-			}
-		});
-
-		assertTrue(hasLogoutButtonRef.get());
-	}
-
-	@Test
 	void testBackNavigationFromMainMenuToAuthenticationSwitchesControls() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.LOGIN_OK, null));
 		flushFxThread();
@@ -306,7 +294,7 @@ class ViewControllerTest {
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
 			for (var node : root.lookupAll(".button")) {
-				if (node instanceof javafx.scene.control.Button button && "Login".equals(button.getText())) {
+				if (node instanceof Button button && "Login".equals(button.getText())) {
 					hasLoginButtonRef.set(true);
 					break;
 				}
@@ -340,37 +328,41 @@ class ViewControllerTest {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getUser()).thenReturn(user);
 
-		OperationResult<?> result = new OperationResult<>(OperationStatus.SHOP_OK, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.SHOP_OK, null));
 		flushFxThread();
 
-		AtomicReference<Boolean> hasShopLabelRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> hasShopSubtitleRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> hasCoinsLabelRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
 			for (var node : root.lookupAll(".label")) {
-				if (node instanceof javafx.scene.control.Label label && "Shop".equals(label.getText())) {
-					hasShopLabelRef.set(true);
+				if (node instanceof Label label) {
+					if ("Acquista pacchetti".equals(label.getText())) {
+						hasShopSubtitleRef.set(true);
+					}
+					if ("150".equals(label.getText())) {
+						hasCoinsLabelRef.set(true);
+					}
 				}
 			}
 			for (var node : root.lookupAll(".button")) {
-				if (node instanceof javafx.scene.control.Button button && "Indietro".equals(button.getText())) {
+				if (node instanceof Button button && "Indietro".equals(button.getText())) {
 					hasBackButtonRef.set(true);
 				}
 			}
 		});
 
-		assertTrue(hasShopLabelRef.get());
+		assertTrue(hasShopSubtitleRef.get());
+		assertTrue(hasCoinsLabelRef.get());
 		assertTrue(hasBackButtonRef.get());
 	}
 
 	@Test
 	void testNotEnoughCoinsShowsErrorMessage() throws Exception {
-		OperationResult<?> result = new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null));
 		flushFxThread();
+		closeSecondaryWindows();
 
 		assertEquals("Thearchis®", stage.getTitle());
 	}
@@ -378,9 +370,12 @@ class ViewControllerTest {
 	@Test
 	void testBuyOkUpdatesCoinsAndOpensPackDialog() throws Exception {
 		User user = mock(User.class);
-		when(user.getCoins()).thenReturn(250);
+		when(user.getCoins()).thenReturn(150, 250);
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.SHOP_OK, null));
+		flushFxThread();
 
 		Card openedCard = mock(Card.class);
 		List<Card> openedCards = new ArrayList<>();
@@ -388,21 +383,34 @@ class ViewControllerTest {
 		BuyResponse buyResponse = mock(BuyResponse.class);
 		when(buyResponse.getCards()).thenReturn(openedCards);
 
-		OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BUY_OK, buyResponse);
-
-		viewController.onServerResponse(result);
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BUY_OK, buyResponse));
 		flushFxThread();
 
+		AtomicReference<Boolean> updatedCoinsRef = new AtomicReference<>(false);
 		runOnFxThread(() -> {
-			List<Window> openWindows = new ArrayList<>(Window.getWindows());
-			for (Window window : openWindows) {
-				if (window != stage && window.isShowing()) {
-					window.hide();
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".coins-label")) {
+				if (node instanceof Label label && "250".equals(label.getText())) {
+					updatedCoinsRef.set(true);
+					break;
 				}
 			}
 		});
 
-		assertEquals("Thearchis®", stage.getTitle());
+		closeSecondaryWindows();
+		assertTrue(updatedCoinsRef.get());
+	}
+
+	private void closeSecondaryWindows() throws Exception {
+		runOnFxThread(() -> {
+			List<Window> openWindows = new ArrayList<>(Window.getWindows());
+			for (int i = openWindows.size() - 1; i >= 0; i--) {
+				Window window = openWindows.get(i);
+				if (window != null && window != stage && window.isShowing()) {
+					window.hide();
+				}
+			}
+		});
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {
@@ -417,7 +425,7 @@ class ViewControllerTest {
 				latch.countDown();
 			}
 		});
-		assertTrue(latch.await(5, TimeUnit.SECONDS), "Timed out waiting for JavaFX Application Thread");
+		assertTrue(latch.await(5, TimeUnit.SECONDS));
 		if (errorRef.get() != null) {
 			if (errorRef.get() instanceof Exception ex) {
 				throw ex;

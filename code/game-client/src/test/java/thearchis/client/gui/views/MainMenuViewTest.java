@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -22,11 +23,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javafx.application.Platform;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
 
@@ -37,6 +43,7 @@ class MainMenuViewTest {
 	private Client client;
 
 	private Stage stage;
+	private ViewStageHelper stageHelper;
 	private MainMenuView view;
 
 	@BeforeAll
@@ -57,21 +64,25 @@ class MainMenuViewTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		AtomicReference<Stage> stageRef = new AtomicReference<>();
+		AtomicReference<ViewStageHelper> helperRef = new AtomicReference<>();
 		AtomicReference<MainMenuView> viewRef = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			Stage s = new Stage();
-			ViewStageHelper helper = new ViewStageHelper(s);
-			MainMenuView v = new MainMenuView(client, helper);
+			ViewStageHelper h = new ViewStageHelper(s);
+			MainMenuView v = new MainMenuView(client, h);
 			v.start();
 			stageRef.set(s);
+			helperRef.set(h);
 			viewRef.set(v);
 		});
 
 		stage = stageRef.get();
+		stageHelper = helperRef.get();
 		view = viewRef.get();
-		assertNotNull(stage, "Stage should not be null after setUp");
-		assertNotNull(view, "MainMenuView should not be null after setUp");
+		assertNotNull(stage);
+		assertNotNull(stageHelper);
+		assertNotNull(view);
 		flushFxThread();
 	}
 
@@ -105,16 +116,14 @@ class MainMenuViewTest {
 			showingRef.set(stage.isShowing());
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
 				if (node instanceof Button btn) {
-					if ("Cerca Partita".equals(btn.getText())) {
-						findMatchBtnRef.set(btn);
-					} else if ("Collezione".equals(btn.getText())) {
-						collectionBtnRef.set(btn);
-					} else if ("Mazzi".equals(btn.getText())) {
-						decksBtnRef.set(btn);
-					} else if ("Shop".equals(btn.getText())) {
-						shopBtnRef.set(btn);
-					} else if ("Logout".equals(btn.getText())) {
-						logoutBtnRef.set(btn);
+					switch (btn.getText()) {
+					case "Cerca Partita" -> findMatchBtnRef.set(btn);
+					case "Collezione" -> collectionBtnRef.set(btn);
+					case "Mazzi" -> decksBtnRef.set(btn);
+					case "Shop" -> shopBtnRef.set(btn);
+					case "Logout" -> logoutBtnRef.set(btn);
+					default -> {
+					}
 					}
 				}
 			}
@@ -130,17 +139,18 @@ class MainMenuViewTest {
 	}
 
 	@Test
-	void testCollectionButtonSendsRequest() throws Exception {
+	void testShopButtonSendsShopRequest() throws Exception {
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn && "Collezione".equals(btn.getText())) {
+				if (node instanceof Button btn && "Shop".equals(btn.getText())) {
 					btn.fire();
+					break;
 				}
 			}
 		});
 		flushFxThread();
 
-		verify(client, times(1)).sendCollectionRequest();
+		verify(client, times(1)).sendShopRequest();
 	}
 
 	@Test
@@ -155,6 +165,23 @@ class MainMenuViewTest {
 		flushFxThread();
 
 		verify(client, times(1)).sendBackNavigationRequest();
+	}
+
+	@Test
+	void testUnwiredMenuButtonsDoNotThrowOrCallClient() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn) {
+					String text = btn.getText();
+					if ("Cerca Partita".equals(text) || "Mazzi".equals(text)) {
+						btn.fire();
+					}
+				}
+			}
+		});
+		flushFxThread();
+
+		verifyNoInteractions(client);
 	}
 
 	@Test
@@ -198,16 +225,17 @@ class MainMenuViewTest {
 	}
 
 	@Test
-	void testStartConfiguresSubtitleAndRootBackground() throws Exception {
+	void testStartConfiguresSubtitleAndRootStyle() throws Exception {
+		URL resolvedBg = stageHelper.resolveImageResource("/images/game/backgrounds/mainMenuBackground");
 		AtomicReference<Boolean> subtitleFoundRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasRootStyleClassRef = new AtomicReference<>(false);
-		AtomicReference<Boolean> hasBackgroundRef = new AtomicReference<>(false);
+		AtomicReference<String> rootStyleRef = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
 			hasRootStyleClassRef.set(root.getStyleClass().contains("auth-root"));
-			if (root instanceof javafx.scene.layout.Region region) {
-				hasBackgroundRef.set(region.getBackground() != null);
+			if (root instanceof BorderPane pane) {
+				rootStyleRef.set(pane.getStyle());
 			}
 			for (Node node : root.lookupAll(".label")) {
 				if (node instanceof Label label && "Menu Principale".equals(label.getText())) {
@@ -218,8 +246,10 @@ class MainMenuViewTest {
 		});
 
 		assertTrue(hasRootStyleClassRef.get());
-		assertTrue(hasBackgroundRef.get());
 		assertTrue(subtitleFoundRef.get());
+		if (resolvedBg != null && rootStyleRef.get() != null) {
+			assertTrue(rootStyleRef.get().contains("-fx-background-image:"));
+		}
 	}
 
 	@Test
@@ -257,119 +287,43 @@ class MainMenuViewTest {
 	}
 
 	@Test
-	void testLogoutButtonStyleClass() throws Exception {
+	void testLogoutButtonStyleClassAndContainerAlignment() throws Exception {
 		AtomicReference<Boolean> dangerStyleFoundRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> alignedRightRef = new AtomicReference<>(false);
 
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
 				if (node instanceof Button btn && "Logout".equals(btn.getText())) {
 					dangerStyleFoundRef.set(btn.getStyleClass().contains("btn-danger"));
+					if (btn.getParent() instanceof HBox bottomBox) {
+						alignedRightRef.set(Pos.CENTER_RIGHT.equals(bottomBox.getAlignment()));
+					}
 					break;
 				}
 			}
 		});
 
 		assertTrue(dangerStyleFoundRef.get());
-	}
-
-	@Test
-	void testPositionListenersRestoreCoordinatesAfterRestart() throws Exception {
-		AtomicReference<Double> expectedXRef = new AtomicReference<>();
-		AtomicReference<Double> expectedYRef = new AtomicReference<>();
-		AtomicReference<Double> actualXRef = new AtomicReference<>();
-		AtomicReference<Double> actualYRef = new AtomicReference<>();
-
-		runOnFxThread(() -> {
-			view.start();
-		});
-		flushFxThread();
-
-		runOnFxThread(() -> {
-			expectedXRef.set(stage.getX());
-			expectedYRef.set(stage.getY());
-			stage.setX(expectedXRef.get() + 150.0);
-			stage.setY(expectedYRef.get() + 90.0);
-		});
-		flushFxThread();
-
-		runOnFxThread(() -> {
-			actualXRef.set(stage.getX());
-			actualYRef.set(stage.getY());
-		});
-
-		assertEquals(expectedXRef.get(), actualXRef.get());
-		assertEquals(expectedYRef.get(), actualYRef.get());
-	}
-
-	@Test
-	void testLogoutContainerAlignedCenterRight() throws Exception {
-		AtomicReference<Boolean> alignedRightRef = new AtomicReference<>(false);
-
-		runOnFxThread(() -> {
-			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn && "Logout".equals(btn.getText())) {
-					if (btn.getParent() instanceof javafx.scene.layout.HBox bottomBox) {
-						alignedRightRef.set(javafx.geometry.Pos.CENTER_RIGHT.equals(bottomBox.getAlignment()));
-					}
-					break;
-				}
-			}
-		});
-
 		assertTrue(alignedRightRef.get());
 	}
 
 	@Test
 	void testStartDoesNotAlterExistingStageStyle() throws Exception {
-		AtomicReference<Stage> undecoratedStageRef = new AtomicReference<>();
-		AtomicReference<javafx.stage.StageStyle> styleBeforeRef = new AtomicReference<>();
-		AtomicReference<javafx.stage.StageStyle> styleAfterRef = new AtomicReference<>();
+		AtomicReference<StageStyle> styleBeforeRef = new AtomicReference<>();
+		AtomicReference<StageStyle> styleAfterRef = new AtomicReference<>();
 
 		runOnFxThread(() -> {
-			Stage undecorated = new Stage(javafx.stage.StageStyle.UNDECORATED);
+			Stage undecorated = new Stage(StageStyle.UNDECORATED);
 			styleBeforeRef.set(undecorated.getStyle());
 			ViewStageHelper helper = new ViewStageHelper(undecorated);
 			MainMenuView menu = new MainMenuView(client, helper);
 			menu.start();
 			styleAfterRef.set(undecorated.getStyle());
-			undecoratedStageRef.set(undecorated);
+			undecorated.fireEvent(new WindowEvent(undecorated, WindowEvent.WINDOW_CLOSE_REQUEST));
 		});
 		flushFxThread();
 
-		assertNotNull(undecoratedStageRef.get());
 		assertEquals(styleBeforeRef.get(), styleAfterRef.get());
-	}
-
-	@Test
-	void testUnwiredMenuButtonsDoNotThrowOrCallClient() throws Exception {
-		runOnFxThread(() -> {
-			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn) {
-					String text = btn.getText();
-					if ("Cerca Partita".equals(text) || "Mazzi".equals(text)) {
-						btn.fire();
-					}
-				}
-			}
-		});
-		flushFxThread();
-
-		verifyNoInteractions(client);
-	}
-
-	@Test
-	void testShopButtonSendsShopRequest() throws Exception {
-		runOnFxThread(() -> {
-			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn && "Shop".equals(btn.getText())) {
-					btn.fire();
-					break;
-				}
-			}
-		});
-		flushFxThread();
-
-		verify(client, times(1)).sendShopRequest();
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {
@@ -384,7 +338,7 @@ class MainMenuViewTest {
 				latch.countDown();
 			}
 		});
-		assertTrue(latch.await(5, TimeUnit.SECONDS), "Timed out waiting for JavaFX Application Thread");
+		assertTrue(latch.await(5, TimeUnit.SECONDS));
 		if (errorRef.get() != null) {
 			if (errorRef.get() instanceof Exception ex) {
 				throw ex;

@@ -3,9 +3,6 @@ package thearchis.client.gui;
 import java.util.List;
 
 import javafx.application.Platform;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Alert.AlertType;
 import javafx.stage.Stage;
 import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.gui.views.AuthenticationView;
@@ -20,9 +17,10 @@ import thearchis.common.message.response.OperationResult;
 
 public class ViewController implements ClientObserver {
 
-	private AuthenticationView authenticationView;
-	private MainMenuView mainMenuView;
-	private ShopView shopView;
+	private final ViewStageHelper viewStageHelper;
+	private final AuthenticationView authenticationView;
+	private final MainMenuView mainMenuView;
+	private final ShopView shopView;
 
 	private final Client client;
 	private final Stage stage;
@@ -36,12 +34,12 @@ public class ViewController implements ClientObserver {
 
 		this.client = client;
 
-		ViewStageHelper viewStageHelper = new ViewStageHelper(this.stage);
+		this.viewStageHelper = new ViewStageHelper(this.stage);
 		CardViewHelper cardViewHelper = new CardViewHelper();
 
-		this.authenticationView = new AuthenticationView(this.stage, this.client, viewStageHelper);
-		this.mainMenuView = new MainMenuView(this.client, viewStageHelper);
-		this.shopView = new ShopView(this.stage, this.client, viewStageHelper, cardViewHelper);
+		this.authenticationView = new AuthenticationView(this.client, this.viewStageHelper);
+		this.mainMenuView = new MainMenuView(this.client, this.viewStageHelper);
+		this.shopView = new ShopView(this.client, this.viewStageHelper, cardViewHelper);
 
 		this.client.addObserver(this);
 	}
@@ -72,12 +70,12 @@ public class ViewController implements ClientObserver {
 	@Override
 	public void onServerResponse(OperationResult<?> result) {
 		switch (result.getStatus()) {
-		case REGISTER_OK -> showSuccessMessage("Account creato con successo.");
-		case NICKNAME_ALREADY_EXISTS -> showErrorMessage("Nickname già esistente.");
+		case REGISTER_OK -> viewStageHelper.showSuccessDialog("Account creato con successo.");
+		case NICKNAME_ALREADY_EXISTS -> viewStageHelper.showErrorDialog("Nickname già esistente.");
 
 		case LOGIN_OK -> showMainMenuView();
-		case INVALID_CREDENTIALS -> showErrorMessage("Credenziali non valide.");
-		case ALREADY_LOGGED_IN -> showErrorMessage("Utente già loggato.");
+		case INVALID_CREDENTIALS -> viewStageHelper.showErrorDialog("Credenziali non valide.");
+		case ALREADY_LOGGED_IN -> viewStageHelper.showErrorDialog("Utente già loggato.");
 
 		case SHOP_OK -> showShopView();
 		case BUY_OK -> {
@@ -88,44 +86,23 @@ public class ViewController implements ClientObserver {
 				shopView.handlePackOpening(openedCards);
 			});
 		}
-		case NOT_ENOUGH_COINS -> showErrorMessage("Monete non sufficenti.");
+		case NOT_ENOUGH_COINS -> viewStageHelper.showErrorDialog("Monete non sufficienti.");
 
 		case BACKNAVIGATION_OK -> handleBackNavigation();
 
-		case BAD_REQUEST -> showErrorMessage("Richiesta non valida.");
-		case DB_ERROR -> showErrorMessage("Errore del server.");
+		case BAD_REQUEST -> viewStageHelper.showErrorDialog("Richiesta non valida.");
+		case DB_ERROR -> viewStageHelper.showErrorDialog("Errore del server.");
 		default -> {
 		}
 		}
-	}
-
-	public void showSuccessMessage(String message) {
-		Platform.runLater(() -> {
-			ButtonType okButton = new ButtonType("Ok");
-			Alert alert = new Alert(AlertType.INFORMATION, message, okButton);
-			alert.setTitle("Successo");
-			alert.setHeaderText(null);
-			alert.initOwner(stage);
-			alert.showAndWait();
-		});
-	}
-
-	public void showErrorMessage(String message) {
-		Platform.runLater(() -> {
-			ButtonType okButton = new ButtonType("Ok");
-			Alert alert = new Alert(AlertType.ERROR, message, okButton);
-			alert.setTitle("Errore");
-			alert.setHeaderText(null);
-			alert.initOwner(stage);
-			alert.showAndWait();
-		});
 	}
 
 	private void initViewController() {
 		stage.setOnCloseRequest(event -> {
 			if (!canCloseWindow()) {
 				event.consume();
-				showErrorMessage("Puoi chiudere il gioco solo dalla schermata di accesso o dal menu principale.");
+				viewStageHelper.showErrorDialog(
+						"Puoi chiudere il gioco solo dalla schermata di accesso o dal menu principale.");
 				return;
 			}
 			client.serverDisconnection();
@@ -145,7 +122,7 @@ public class ViewController implements ClientObserver {
 		switch (state) {
 		case NOT_AUTHENTICATED -> showAuthenticationView();
 		case MAIN_MENU -> showMainMenuView();
-		default -> showErrorMessage("Stato non valido per la navigazione indietro.");
+		default -> viewStageHelper.showErrorDialog("Stato non valido per la navigazione indietro.");
 		}
 	}
 

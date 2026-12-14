@@ -27,10 +27,6 @@ public class CardViewHelper {
 		Image artImage = loadCardImage(resolveCardImagePath(card));
 		double resolvedWidth = cardWidth;
 		double resolvedHeight = cardHeight;
-		if (artImage != null && artImage.getWidth() > 0 && artImage.getHeight() > 0) {
-			double ratio = artImage.getHeight() / artImage.getWidth();
-			resolvedHeight = resolvedWidth * ratio;
-		}
 
 		cardStack.setPrefSize(resolvedWidth, resolvedHeight);
 		cardStack.setMinSize(resolvedWidth, resolvedHeight);
