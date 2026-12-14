@@ -156,7 +156,6 @@ public class CardViewHelper {
 			cardContainer.getChildren().add(creatureStatsBar);
 		}
 
-		applyClassStyle(cardContainer, card);
 		cardStack.getChildren().addAll(artBackgroundView, frameOverlayView, cardContainer);
 		return cardStack;
 	}
@@ -238,13 +237,6 @@ public class CardViewHelper {
 			color = "#f97316";
 		}
 		return color;
-	}
-
-	private void applyClassStyle(VBox cardContainer, Card card) {
-		if (card != null && card.getHero() != null) {
-			String classStyle = "card-hero-" + card.getHero().name().toLowerCase();
-			cardContainer.getStyleClass().add(classStyle);
-		}
 	}
 
 	public Image loadCardImage(String imagePath) {

@@ -1,7 +1,6 @@
 package thearchis.client.gui.helpers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,7 +34,6 @@ import thearchis.common.game.card.CardRarity;
 import thearchis.common.game.card.CardType;
 import thearchis.common.game.card.Creature;
 import thearchis.common.game.card.CreatureSubtype;
-import thearchis.common.game.hero.HeroName;
 
 @ExtendWith(MockitoExtension.class)
 class CardViewHelperTest {
@@ -91,7 +89,6 @@ class CardViewHelperTest {
 		when(spell.getRarity()).thenReturn(CardRarity.RARE);
 		when(spell.getType()).thenReturn(CardType.SPELL);
 		when(spell.getDescription()).thenReturn("Infligge danni");
-		when(spell.getHero()).thenReturn(null);
 
 		AtomicReference<StackPane> paneRef = new AtomicReference<>();
 		AtomicReference<Integer> atkNodesCount = new AtomicReference<>();
@@ -129,7 +126,6 @@ class CardViewHelperTest {
 		when(creature.getDescription()).thenReturn("Descrizione");
 		when(creature.getAtk()).thenReturn(8);
 		when(creature.getDef()).thenReturn(8);
-		when(creature.getHero()).thenReturn(null);
 
 		AtomicReference<String> subtypeText = new AtomicReference<>();
 		runOnFxThread(() -> {
@@ -241,7 +237,6 @@ class CardViewHelperTest {
 		when(creature.getDescription()).thenReturn("Travolge i nemici");
 		when(creature.getAtk()).thenReturn(5);
 		when(creature.getDef()).thenReturn(6);
-		when(creature.getHero()).thenReturn(HeroName.AETHELGARD);
 
 		AtomicReference<StackPane> paneRef = new AtomicReference<>();
 		runOnFxThread(() -> {
@@ -261,15 +256,9 @@ class CardViewHelperTest {
 		AtomicReference<String> atkText = new AtomicReference<>();
 		AtomicReference<String> defText = new AtomicReference<>();
 		AtomicReference<String> subtypeText = new AtomicReference<>();
-		AtomicReference<Boolean> hasHeroStyle = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasRarityGem = new AtomicReference<>(false);
 
 		runOnFxThread(() -> {
-			for (Node node : pane.lookupAll(".card-container")) {
-				if (node.getStyleClass().contains("card-hero-warrior")) {
-					hasHeroStyle.set(true);
-				}
-			}
 			for (Node node : pane.lookupAll(".card-mana")) {
 				if (node instanceof Label label) {
 					manaText.set(label.getText());
@@ -319,8 +308,166 @@ class CardViewHelperTest {
 		assertEquals("5", atkText.get());
 		assertEquals("6", defText.get());
 		assertEquals("Bestia", subtypeText.get());
-		assertFalse(hasHeroStyle.get());
 		assertTrue(hasRarityGem.get());
+	}
+
+	@Test
+	void testCreateVisibleCardComponentAppliesRequestedDimensionsAndScaling() throws Exception {
+		Card card = mock(Card.class);
+		when(card.getId()).thenReturn(555551);
+		when(card.getName()).thenReturn("Carta Scalabile");
+		when(card.getManaCost()).thenReturn(3);
+		when(card.getRarity()).thenReturn(CardRarity.COMMON);
+		when(card.getType()).thenReturn(CardType.SPELL);
+		when(card.getDescription()).thenReturn("Effetto");
+
+		AtomicReference<StackPane> smallPaneRef = new AtomicReference<>();
+		AtomicReference<StackPane> largePaneRef = new AtomicReference<>();
+		AtomicReference<String> smallManaStyle = new AtomicReference<>();
+		AtomicReference<String> largeManaStyle = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			StackPane smallPane = helper.createVisibleCardComponent(card, 125.0, 175.0);
+			StackPane largePane = helper.createVisibleCardComponent(card, 260.0, 380.0);
+			smallPaneRef.set(smallPane);
+			largePaneRef.set(largePane);
+			for (Node node : smallPane.lookupAll(".card-mana")) {
+				if (node instanceof Label label) {
+					smallManaStyle.set(label.getStyle());
+				}
+			}
+			for (Node node : largePane.lookupAll(".card-mana")) {
+				if (node instanceof Label label) {
+					largeManaStyle.set(label.getStyle());
+				}
+			}
+		});
+		flushFxThread();
+
+		StackPane smallPane = smallPaneRef.get();
+		StackPane largePane = largePaneRef.get();
+		assertEquals(125.0, smallPane.getPrefWidth());
+		assertEquals(175.0, smallPane.getPrefHeight());
+		assertEquals(260.0, largePane.getPrefWidth());
+		assertEquals(380.0, largePane.getPrefHeight());
+		assertTrue(smallManaStyle.get().contains("-fx-font-size: 11.875px;"));
+		assertTrue(largeManaStyle.get().contains("-fx-font-size: 24.7px;"));
+	}
+
+	@Test
+	void testCreateVisibleCardComponentRarityGemColors() throws Exception {
+		Card commonCard = mock(Card.class);
+		when(commonCard.getId()).thenReturn(444441);
+		when(commonCard.getName()).thenReturn("Comune");
+		when(commonCard.getManaCost()).thenReturn(1);
+		when(commonCard.getRarity()).thenReturn(CardRarity.COMMON);
+		when(commonCard.getType()).thenReturn(CardType.SPELL);
+		when(commonCard.getDescription()).thenReturn("Desc");
+
+		Card rareCard = mock(Card.class);
+		when(rareCard.getId()).thenReturn(444442);
+		when(rareCard.getName()).thenReturn("Rara");
+		when(rareCard.getManaCost()).thenReturn(2);
+		when(rareCard.getRarity()).thenReturn(CardRarity.RARE);
+		when(rareCard.getType()).thenReturn(CardType.SPELL);
+		when(rareCard.getDescription()).thenReturn("Desc");
+
+		Card epicCard = mock(Card.class);
+		when(epicCard.getId()).thenReturn(444443);
+		when(epicCard.getName()).thenReturn("Epica");
+		when(epicCard.getManaCost()).thenReturn(3);
+		when(epicCard.getRarity()).thenReturn(CardRarity.EPIC);
+		when(epicCard.getType()).thenReturn(CardType.SPELL);
+		when(epicCard.getDescription()).thenReturn("Desc");
+
+		Card legendaryCard = mock(Card.class);
+		when(legendaryCard.getId()).thenReturn(444444);
+		when(legendaryCard.getName()).thenReturn("Leggendaria");
+		when(legendaryCard.getManaCost()).thenReturn(4);
+		when(legendaryCard.getRarity()).thenReturn(CardRarity.LEGENDARY);
+		when(legendaryCard.getType()).thenReturn(CardType.SPELL);
+		when(legendaryCard.getDescription()).thenReturn("Desc");
+
+		AtomicReference<String> commonStyle = new AtomicReference<>();
+		AtomicReference<String> rareStyle = new AtomicReference<>();
+		AtomicReference<String> epicStyle = new AtomicReference<>();
+		AtomicReference<String> legendaryStyle = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			StackPane pCommon = helper.createVisibleCardComponent(commonCard, 200.0, 280.0);
+			StackPane pRare = helper.createVisibleCardComponent(rareCard, 200.0, 280.0);
+			StackPane pEpic = helper.createVisibleCardComponent(epicCard, 200.0, 280.0);
+			StackPane pLegendary = helper.createVisibleCardComponent(legendaryCard, 200.0, 280.0);
+
+			for (Node n : pCommon.lookupAll(".card-rarity-gem")) {
+				if (n instanceof Circle c) {
+					commonStyle.set(c.getStyle());
+				}
+			}
+			for (Node n : pRare.lookupAll(".card-rarity-gem")) {
+				if (n instanceof Circle c) {
+					rareStyle.set(c.getStyle());
+				}
+			}
+			for (Node n : pEpic.lookupAll(".card-rarity-gem")) {
+				if (n instanceof Circle c) {
+					epicStyle.set(c.getStyle());
+				}
+			}
+			for (Node n : pLegendary.lookupAll(".card-rarity-gem")) {
+				if (n instanceof Circle c) {
+					legendaryStyle.set(c.getStyle());
+				}
+			}
+		});
+		flushFxThread();
+
+		assertTrue(commonStyle.get().contains("#e5e7eb"));
+		assertTrue(rareStyle.get().contains("#3b82f6"));
+		assertTrue(epicStyle.get().contains("#a855f7"));
+		assertTrue(legendaryStyle.get().contains("#f97316"));
+	}
+
+	@Test
+	void testCreateVisibleCardComponentWithNullTypeAndNullSubtype() throws Exception {
+		Creature creature = mock(Creature.class);
+		when(creature.getId()).thenReturn(333331);
+		when(creature.getName()).thenReturn("Senza Tipo");
+		when(creature.getManaCost()).thenReturn(2);
+		when(creature.getRarity()).thenReturn(null);
+		when(creature.getType()).thenReturn(null);
+		when(creature.getSubtype()).thenReturn(null);
+		when(creature.getDescription()).thenReturn("Test null");
+		when(creature.getAtk()).thenReturn(2);
+		when(creature.getDef()).thenReturn(2);
+
+		AtomicReference<String> typeText = new AtomicReference<>();
+		AtomicReference<String> subtypeText = new AtomicReference<>();
+		AtomicReference<String> gemStyle = new AtomicReference<>();
+
+		runOnFxThread(() -> {
+			StackPane pane = helper.createVisibleCardComponent(creature, 200.0, 280.0);
+			for (Node n : pane.lookupAll(".card-type")) {
+				if (n instanceof Label l) {
+					typeText.set(l.getText());
+				}
+			}
+			for (Node n : pane.lookupAll(".card-subtype")) {
+				if (n instanceof Label l) {
+					subtypeText.set(l.getText());
+				}
+			}
+			for (Node n : pane.lookupAll(".card-rarity-gem")) {
+				if (n instanceof Circle c) {
+					gemStyle.set(c.getStyle());
+				}
+			}
+		});
+		flushFxThread();
+
+		assertEquals("null", typeText.get());
+		assertEquals("null", subtypeText.get());
+		assertTrue(gemStyle.get().contains("#e5e7eb"));
 	}
 
 	@Test
