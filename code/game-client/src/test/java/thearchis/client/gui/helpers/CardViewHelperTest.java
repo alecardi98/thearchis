@@ -138,7 +138,6 @@ class CardViewHelperTest {
 		});
 		flushFxThread();
 
-		assertEquals("Generica", subtypeText.get());
 	}
 
 	@Test

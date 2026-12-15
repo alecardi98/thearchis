@@ -17,12 +17,13 @@ import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.card.Creature;
+import thearchis.common.game.hero.HeroName;
 
 public class CardViewHelper {
 
 	public StackPane createVisibleCardComponent(Card card, double cardWidth, double cardHeight) {
 		StackPane cardStack = new StackPane();
-		cardStack.setAlignment(Pos.TOP_LEFT);
+		cardStack.setAlignment(Pos.CENTER);
 
 		Image artImage = loadCardImage(resolveCardImagePath(card));
 		double resolvedWidth = cardWidth;
@@ -32,34 +33,49 @@ public class CardViewHelper {
 		cardStack.setMinSize(resolvedWidth, resolvedHeight);
 		cardStack.setMaxSize(resolvedWidth, resolvedHeight);
 
+		double targetRatio = 135.0 / 190.0;
+		double innerWidth = resolvedWidth;
+		double innerHeight = resolvedHeight;
+		if (resolvedWidth / resolvedHeight > targetRatio) {
+			innerWidth = resolvedHeight * targetRatio;
+		} else {
+			innerHeight = resolvedWidth / targetRatio;
+		}
+
+		StackPane innerCard = new StackPane();
+		innerCard.setAlignment(Pos.TOP_LEFT);
+		innerCard.setPrefSize(innerWidth, innerHeight);
+		innerCard.setMinSize(innerWidth, innerHeight);
+		innerCard.setMaxSize(innerWidth, innerHeight);
+
 		ImageView artBackgroundView = new ImageView();
 		if (artImage != null) {
 			artBackgroundView.setImage(artImage);
 		}
-		artBackgroundView.setFitWidth(resolvedWidth);
-		artBackgroundView.setFitHeight(resolvedHeight);
+		artBackgroundView.setFitWidth(innerWidth);
+		artBackgroundView.setFitHeight(innerHeight);
 		artBackgroundView.setPreserveRatio(false);
 		artBackgroundView.setSmooth(true);
 
 		String templatePath = resolveCardTemplatePath(card);
-		ImageView frameOverlayView = createCardImageView(templatePath, resolvedWidth, false);
-		frameOverlayView.setFitHeight(resolvedHeight);
+		ImageView frameOverlayView = createCardImageView(templatePath, innerWidth, false);
+		frameOverlayView.setFitHeight(innerHeight);
 		frameOverlayView.setPreserveRatio(false);
 
-		VBox cardContainer = new VBox(resolvedHeight * 0.015);
-		cardContainer.setPrefSize(resolvedWidth, resolvedHeight);
-		cardContainer.setMinSize(resolvedWidth, resolvedHeight);
-		cardContainer.setMaxSize(resolvedWidth, resolvedHeight);
-		cardContainer.setPadding(
-				new Insets(resolvedHeight * 0.04, resolvedWidth * 0.07, resolvedHeight * 0.03, resolvedWidth * 0.07));
+		VBox cardContainer = new VBox(innerHeight * 0.015);
+		cardContainer.setPrefSize(innerWidth, innerHeight);
+		cardContainer.setMinSize(innerWidth, innerHeight);
+		cardContainer.setMaxSize(innerWidth, innerHeight);
+		cardContainer
+				.setPadding(new Insets(innerHeight * 0.04, innerWidth * 0.07, innerHeight * 0.03, innerWidth * 0.07));
 		cardContainer.getStyleClass().add("card-container");
 
-		double manaFontSize = Math.max(11.0, resolvedWidth * 0.095);
-		double nameFontSize = Math.max(9.0, resolvedWidth * 0.06);
-		double typeFontSize = Math.max(9.0, resolvedWidth * 0.064);
-		double descFontSize = Math.max(8.5, resolvedWidth * 0.06);
-		double statFontSize = Math.max(10.0, resolvedWidth * 0.088);
-		double subtypeFontSize = Math.max(8.0, resolvedWidth * 0.056);
+		double manaFontSize = Math.max(11.0, innerWidth * 0.095);
+		double nameFontSize = Math.max(9.0, innerWidth * 0.06);
+		double typeFontSize = Math.max(9.0, innerWidth * 0.064);
+		double descFontSize = Math.max(8.5, innerWidth * 0.06);
+		double statFontSize = Math.max(10.0, innerWidth * 0.088);
+		double subtypeFontSize = Math.max(8.0, innerWidth * 0.056);
 
 		String darkInkStyle = "-fx-text-fill: #111827; -fx-font-weight: bold;";
 		String lightInkStyle = "-fx-text-fill: #f9fafb; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 3, 0.6, 0, 1);";
@@ -68,33 +84,38 @@ public class CardViewHelper {
 		topBar.setAlignment(Pos.CENTER);
 
 		Label manaLabel = new Label(String.valueOf(card.getManaCost()));
-		manaLabel.setMinWidth(resolvedWidth * 0.16);
-		manaLabel.setAlignment(Pos.CENTER_LEFT);
+		manaLabel.setMinWidth(innerWidth * 0.14);
+		manaLabel.setPrefWidth(innerWidth * 0.14);
+		manaLabel.setAlignment(Pos.CENTER);
+		manaLabel.setTranslateX(-innerWidth * 0.023);
+		manaLabel.setTranslateY(-innerHeight * 0.010);
 		manaLabel.setStyle(darkInkStyle + " -fx-font-size: " + manaFontSize + "px;");
 		manaLabel.getStyleClass().add("card-mana");
 
 		Region topSpacer = new Region();
 		HBox.setHgrow(topSpacer, Priority.ALWAYS);
 
-		double gemRadius = Math.max(4.0, resolvedWidth * 0.045);
+		double gemRadius = Math.max(4.0, innerWidth * 0.054);
 		Circle rarityGem = new Circle(gemRadius);
+		rarityGem.setTranslateX(innerWidth * 0.006);
+		rarityGem.setTranslateY(-innerHeight * 0.006);
 		rarityGem.setStyle("-fx-fill: " + resolveRarityColor(card.getRarity()) + ";");
 		rarityGem.getStyleClass().add("card-rarity-gem");
 
 		topBar.getChildren().addAll(manaLabel, topSpacer, rarityGem);
 
 		Region artSpacer = new Region();
-		artSpacer.setPrefHeight(resolvedHeight * 0.29);
-		artSpacer.setMinHeight(resolvedHeight * 0.29);
-		artSpacer.setMaxHeight(resolvedHeight * 0.29);
+		artSpacer.setPrefHeight(innerHeight * 0.29);
+		artSpacer.setMinHeight(innerHeight * 0.29);
+		artSpacer.setMaxHeight(innerHeight * 0.29);
 
-		double contentWidth = resolvedWidth * 0.86;
+		double contentWidth = innerWidth * 0.86;
 
 		Label nameLabel = new Label(card.getName());
 		nameLabel.setMinWidth(contentWidth);
 		nameLabel.setPrefWidth(contentWidth);
 		nameLabel.setMaxWidth(contentWidth);
-		nameLabel.setPrefHeight(resolvedHeight * 0.085);
+		nameLabel.setPrefHeight(innerHeight * 0.085);
 		nameLabel.setAlignment(Pos.CENTER);
 		nameLabel.setWrapText(true);
 		nameLabel.setStyle(lightInkStyle + " -fx-font-size: " + nameFontSize + "px;");
@@ -109,13 +130,13 @@ public class CardViewHelper {
 
 		Label descriptionLabel = new Label(card.getDescription());
 		descriptionLabel.setMaxWidth(contentWidth);
-		descriptionLabel.setPrefHeight(resolvedHeight * 0.18);
+		descriptionLabel.setPrefHeight(innerHeight * 0.18);
 		descriptionLabel.setAlignment(Pos.TOP_CENTER);
 		descriptionLabel.setWrapText(true);
 		descriptionLabel.setStyle(darkInkStyle + " -fx-font-size: " + descFontSize + "px;");
 		descriptionLabel.getStyleClass().add("card-description");
 
-		VBox lowerHalf = new VBox(resolvedHeight * 0.015, typeLabel, descriptionLabel);
+		VBox lowerHalf = new VBox(innerHeight * 0.015, typeLabel, descriptionLabel);
 		lowerHalf.setAlignment(Pos.TOP_CENTER);
 
 		Region bottomSpacer = new Region();
@@ -128,8 +149,11 @@ public class CardViewHelper {
 			creatureStatsBar.setAlignment(Pos.CENTER);
 
 			Label atkLabel = new Label(String.valueOf(creature.getAtk()));
-			atkLabel.setMinWidth(resolvedWidth * 0.18);
-			atkLabel.setAlignment(Pos.CENTER_LEFT);
+			atkLabel.setMinWidth(innerWidth * 0.15);
+			atkLabel.setPrefWidth(innerWidth * 0.15);
+			atkLabel.setAlignment(Pos.CENTER);
+			atkLabel.setTranslateX(-innerWidth * 0.021);
+			atkLabel.setTranslateY(innerHeight * 0.003);
 			atkLabel.setStyle(darkInkStyle + " -fx-font-size: " + statFontSize + "px;");
 			atkLabel.getStyleClass().add("card-attack");
 
@@ -141,14 +165,17 @@ public class CardViewHelper {
 			subtypeLabel.setAlignment(Pos.CENTER);
 			subtypeLabel.setStyle(lightInkStyle + " -fx-font-size: " + subtypeFontSize + "px;");
 			subtypeLabel.getStyleClass().add("card-subtype");
-			VBox.setMargin(subtypeLabel, new Insets(resolvedHeight * 0.012, 0, 0, 0));
+			VBox.setMargin(subtypeLabel, new Insets(innerHeight * 0.012, 0, 0, 0));
 
 			Region rightSpacer = new Region();
 			HBox.setHgrow(rightSpacer, Priority.ALWAYS);
 
 			Label defLabel = new Label(String.valueOf(creature.getDef()));
-			defLabel.setMinWidth(resolvedWidth * 0.18);
-			defLabel.setAlignment(Pos.CENTER_RIGHT);
+			defLabel.setMinWidth(innerWidth * 0.15);
+			defLabel.setPrefWidth(innerWidth * 0.15);
+			defLabel.setAlignment(Pos.CENTER);
+			defLabel.setTranslateX(innerWidth * 0.021);
+			defLabel.setTranslateY(innerHeight * 0.003);
 			defLabel.setStyle(darkInkStyle + " -fx-font-size: " + statFontSize + "px;");
 			defLabel.getStyleClass().add("card-defense");
 
@@ -156,7 +183,8 @@ public class CardViewHelper {
 			cardContainer.getChildren().add(creatureStatsBar);
 		}
 
-		cardStack.getChildren().addAll(artBackgroundView, frameOverlayView, cardContainer);
+		innerCard.getChildren().addAll(artBackgroundView, frameOverlayView, cardContainer);
+		cardStack.getChildren().add(innerCard);
 		return cardStack;
 	}
 
@@ -164,11 +192,9 @@ public class CardViewHelper {
 		String resolvedPath = null;
 		if (card != null && card.getType() != null) {
 			String typePart = card.getType().name().trim().toUpperCase();
-			String subtypePart = "NONE";
-			if (card instanceof Creature creature && creature.getSubtype() != null) {
-				subtypePart = creature.getSubtype().name().trim().toUpperCase();
-			}
-			resolvedPath = "/images/cards/templates/" + subtypePart + "_" + typePart + ".png";
+			HeroName hero = card.getHero() != null ? card.getHero() : HeroName.NONE;
+			String heroPart = hero.name().trim().toUpperCase();
+			resolvedPath = "/images/cards/templates/" + heroPart + "_" + typePart + ".png";
 		}
 		return resolvedPath;
 	}
@@ -191,7 +217,7 @@ public class CardViewHelper {
 		if (rawSubtype != null) {
 			String normalized = rawSubtype.trim().toUpperCase();
 			if ("NONE".equals(normalized)) {
-				resolved = "Generica";
+				resolved = "";
 			} else if ("BEAST".equals(normalized)) {
 				resolved = "Bestia";
 			} else if ("GOD".equals(normalized)) {

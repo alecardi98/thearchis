@@ -6,6 +6,7 @@ import javafx.application.Platform;
 import javafx.stage.Stage;
 import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.gui.views.AuthenticationView;
+import thearchis.client.gui.views.CollectionView;
 import thearchis.client.gui.helpers.CardViewHelper;
 import thearchis.client.gui.views.MainMenuView;
 import thearchis.client.gui.views.ShopView;
@@ -21,6 +22,7 @@ public class ViewController implements ClientObserver {
 	private final AuthenticationView authenticationView;
 	private final MainMenuView mainMenuView;
 	private final ShopView shopView;
+	private final CollectionView collectionView;
 
 	private final Client client;
 	private final Stage stage;
@@ -40,6 +42,7 @@ public class ViewController implements ClientObserver {
 		this.authenticationView = new AuthenticationView(this.client, this.viewStageHelper);
 		this.mainMenuView = new MainMenuView(this.client, this.viewStageHelper);
 		this.shopView = new ShopView(this.client, this.viewStageHelper, cardViewHelper);
+		this.collectionView = new CollectionView(this.client, this.viewStageHelper, cardViewHelper);
 
 		this.client.addObserver(this);
 	}
@@ -67,6 +70,12 @@ public class ViewController implements ClientObserver {
 		});
 	}
 
+	public void showCollectionView() {
+		Platform.runLater(() -> {
+			collectionView.start();
+		});
+	}
+
 	@Override
 	public void onServerResponse(OperationResult<?> result) {
 		switch (result.getStatus()) {
@@ -88,6 +97,11 @@ public class ViewController implements ClientObserver {
 		}
 		case NOT_ENOUGH_COINS -> viewStageHelper.showErrorDialog("Monete non sufficienti.");
 
+		case COLLECTION_OK -> showCollectionView();
+		case CRAFT_OK -> Platform.runLater(() -> collectionView.refreshCollectionView());
+		case NOT_ENOUGH_DUST -> viewStageHelper.showErrorDialog("Polvere non sufficiente.");
+		case DISENCHANT_OK -> Platform.runLater(() -> collectionView.refreshCollectionView());
+		case CARD_NOT_OWNED -> viewStageHelper.showErrorDialog("Carta non posseduta.");
 		case BACKNAVIGATION_OK -> handleBackNavigation();
 
 		case BAD_REQUEST -> viewStageHelper.showErrorDialog("Richiesta non valida.");

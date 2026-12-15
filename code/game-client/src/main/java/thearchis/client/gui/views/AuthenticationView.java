@@ -20,6 +20,7 @@ public class AuthenticationView {
 	private static final String BACKGROUND_PATH = "/images/game/backgrounds/authenticationBackground";
 
 	private final Client client;
+	
 	private final ViewStageHelper stageHelper;
 
 	private TextField nicknameField;
@@ -38,7 +39,6 @@ public class AuthenticationView {
 		double height = screenBounds.getHeight();
 		double minDim = Math.min(width, height);
 
-		double subtitleFontSize = Math.max(13.0, minDim * 0.02);
 		double fieldWidth = Math.min(width * 0.26, 420.0);
 		double fieldHeight = Math.max(34.0, height * 0.045);
 		double fieldFontSize = Math.max(12.0, minDim * 0.017);
@@ -51,7 +51,7 @@ public class AuthenticationView {
 
 		VBox headerBox = stageHelper.buildHeaderBox(width, height);
 
-		Label subtitleLabel = stageHelper.createSubtitleLabel("Accedi o crea un nuovo account", subtitleFontSize);
+		Label subtitleLabel = stageHelper.createSubtitleLabel("Accedi o crea un nuovo account", minDim);
 
 		nicknameField = stageHelper.createTextField("Nickname", "auth-field", fieldWidth, fieldHeight, fieldFontSize);
 

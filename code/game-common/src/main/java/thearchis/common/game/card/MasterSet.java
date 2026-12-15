@@ -162,6 +162,18 @@ public class MasterSet {
 		return cardsBySet.getOrDefault(set, Collections.emptyList());
 	}
 
+	public List<Card> getCardsByHero(HeroName hero) {
+		List<Card> result = new ArrayList<>();
+		if (hero != null) {
+			for (Card card : getAllCards().values()) {
+				if (card != null && card.getHero() == hero) {
+					result.add(card);
+				}
+			}
+		}
+		return result;
+	}
+
 	public Map<Integer, Card> getAllCards() {
 		Map<Integer, Card> allCards = new HashMap<>();
 		for (List<Card> setCards : cardsBySet.values()) {

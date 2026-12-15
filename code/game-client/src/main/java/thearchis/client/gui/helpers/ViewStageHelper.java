@@ -87,9 +87,10 @@ public class ViewStageHelper {
 		return root;
 	}
 
-	public Label createSubtitleLabel(String text, double fontSize) {
+	public Label createSubtitleLabel(String text, double minDim) {
 		Label subtitleLabel = new Label(text);
-		subtitleLabel.setStyle("-fx-font-size: " + fontSize + "px;");
+		double subtitleFontSize = Math.max(13.0, minDim * 0.02);
+		subtitleLabel.setStyle("-fx-font-size: " + subtitleFontSize + "px;");
 		subtitleLabel.getStyleClass().add("auth-subtitle");
 		return subtitleLabel;
 	}

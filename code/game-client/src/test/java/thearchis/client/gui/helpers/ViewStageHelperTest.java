@@ -162,11 +162,11 @@ class ViewStageHelperTest {
 	void testCreateSubtitleLabelConfiguresTextFontSizeAndStyleClass() throws Exception {
 		AtomicReference<Label> labelRef = new AtomicReference<>();
 
-		runOnFxThread(() -> labelRef.set(helper.createSubtitleLabel("Menu Principale", 18.5)));
+		runOnFxThread(() -> labelRef.set(helper.createSubtitleLabel("Menu Principale", 13)));
 
 		Label label = labelRef.get();
 		assertEquals("Menu Principale", label.getText());
-		assertEquals("-fx-font-size: 18.5px;", label.getStyle());
+		assertEquals("-fx-font-size: 13.0px;", label.getStyle());
 		assertTrue(label.getStyleClass().contains("auth-subtitle"));
 	}
 

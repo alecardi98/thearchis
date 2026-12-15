@@ -30,6 +30,7 @@ public class ShopView {
 	private static final String COINS_IMAGE_PATH = "/images/game/coin";
 
 	private final Client client;
+
 	private final ViewStageHelper stageHelper;
 	private final CardViewHelper cardViewHelper;
 
@@ -48,7 +49,6 @@ public class ShopView {
 		double height = screenBounds.getHeight();
 		double minDim = Math.min(width, height);
 
-		double subtitleFontSize = Math.max(14.0, minDim * 0.022);
 		double packBoxWidth = Math.max(220.0, width * 0.25);
 		double packBoxHeight = Math.max(310.0, height * 0.52);
 		double packImageWidth = Math.max(135.0, packBoxWidth * 0.72);
@@ -60,8 +60,6 @@ public class ShopView {
 		double coinsFontSize = Math.max(12.0, minDim * 0.018);
 		double coinIconSize = Math.max(24.0, minDim * 0.035);
 
-		Label subtitleLabel = stageHelper.createSubtitleLabel("Acquista pacchetti", subtitleFontSize);
-
 		HBox packsRow = new HBox(packSpacing);
 		packsRow.setAlignment(Pos.CENTER);
 
@@ -72,7 +70,7 @@ public class ShopView {
 			packsRow.getChildren().add(packCard);
 		}
 
-		VBox centerBox = new VBox(Math.max(12.0, height * 0.018), subtitleLabel, packsRow);
+		VBox centerBox = new VBox(Math.max(12.0, height * 0.018), packsRow);
 		centerBox.setAlignment(Pos.CENTER);
 
 		HBox coinsBox = buildCoinsBox(coinIconSize, coinsFontSize);
@@ -137,6 +135,7 @@ public class ShopView {
 		double minBoxDim = Math.min(boxWidth, boxHeight);
 		double boxSpacing = Math.max(6.0, minBoxDim * 0.04);
 		double actionSpacing = Math.max(6.0, boxWidth * 0.035);
+		double coinIconSize = Math.min(btnWidth * 0.35, btnHeight * 0.65);
 
 		Label setNameLabel = new Label(pack.getName());
 		setNameLabel.getStyleClass().add("pack-title");
@@ -144,8 +143,18 @@ public class ShopView {
 		ImageView packImageView = stageHelper.createImageView(getPackImagePath(pack), imageWidth, true);
 		packImageView.setFitHeight(imageMaxHeight);
 
-		Button buyButton = stageHelper.createButton("Acquista (" + pack.getCost() + ")", "btn-primary", btnWidth,
-				btnHeight, btnFontSize);
+		Button buyButton = stageHelper.createButton("", "btn-primary", btnWidth, btnHeight, btnFontSize);
+		Label priceLabel = new Label(String.valueOf(pack.getCost()));
+		priceLabel.setStyle("-fx-font-size: " + btnFontSize + "px;");
+		ImageView coinIcon = stageHelper.createImageView(COINS_IMAGE_PATH, coinIconSize, true);
+		HBox buyContent = new HBox(4.0);
+		buyContent.setAlignment(Pos.CENTER);
+		if (coinIcon.getImage() != null) {
+			buyContent.getChildren().addAll(priceLabel, coinIcon);
+		} else {
+			buyContent.getChildren().add(priceLabel);
+		}
+		buyButton.setGraphic(buyContent);
 		buyButton.setOnAction(event -> showPurchaseConfirmDialog(pack));
 
 		Button infoButton = stageHelper.createButton("Informazioni", "btn-secondary", btnWidth, btnHeight, btnFontSize);
@@ -173,7 +182,7 @@ public class ShopView {
 		int balance = client.getGameState().getUser().getCoins();
 		coinsLabel = new Label(String.valueOf(balance));
 		coinsLabel.setStyle("-fx-font-size: " + fontSize + "px;");
-		coinsLabel.getStyleClass().add("coins-label");
+		coinsLabel.getStyleClass().add("balance-label");
 
 		HBox coinsBox = new HBox(coinsSpacing);
 		coinsBox.setAlignment(Pos.CENTER_LEFT);

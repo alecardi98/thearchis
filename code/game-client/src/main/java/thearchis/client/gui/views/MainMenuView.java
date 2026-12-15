@@ -16,6 +16,7 @@ public class MainMenuView {
 	private static final String BACKGROUND_PATH = "/images/game/backgrounds/mainMenuBackground";
 
 	private final Client client;
+	
 	private final ViewStageHelper stageHelper;
 
 	private Button findMatchButton;
@@ -35,15 +36,12 @@ public class MainMenuView {
 		double height = screenBounds.getHeight();
 		double minDim = Math.min(width, height);
 
-		double subtitleFontSize = Math.max(13.0, minDim * 0.02);
 		double menuButtonWidth = Math.min(width * 0.24, 380.0);
 		double menuButtonHeight = Math.max(36.0, height * 0.052);
 		double menuButtonFontSize = Math.max(12.0, minDim * 0.019);
 		double centerSpacing = Math.max(8.0, height * 0.015);
 
 		VBox headerBox = stageHelper.buildHeaderBox(width, height);
-
-		Label subtitleLabel = stageHelper.createSubtitleLabel("Menu Principale", subtitleFontSize);
 
 		findMatchButton = stageHelper.createButton("Cerca Partita", "btn-primary", menuButtonWidth, menuButtonHeight,
 				menuButtonFontSize);
@@ -55,11 +53,11 @@ public class MainMenuView {
 				menuButtonFontSize);
 
 		// findMatchButton.setOnAction(event -> navigateToMatchmaking());
-		// collectionButton.setOnAction(event -> client.sendCollectionRequest());
+		collectionButton.setOnAction(event -> client.sendCollectionRequest());
 		// decksButton.setOnAction(event -> navigateToDecks());
 		shopButton.setOnAction(event -> client.sendShopRequest());
 
-		VBox centerBox = new VBox(centerSpacing, subtitleLabel, findMatchButton, collectionButton, decksButton,
+		VBox centerBox = new VBox(centerSpacing, findMatchButton, collectionButton, decksButton,
 				shopButton);
 		centerBox.setAlignment(Pos.TOP_CENTER);
 		BorderPane.setMargin(centerBox, new Insets(-(height * 0.04), 0, 0, 0));
