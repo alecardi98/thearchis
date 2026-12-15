@@ -21,6 +21,12 @@
 			<version>${project.version}</version>
 		</dependency>
 
+		<!-- JavaFX -->
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-controls</artifactId>
+		</dependency>
+
 		<!-- Log4j -->
 		<dependency>
 			<groupId>org.apache.logging.log4j</groupId>
@@ -45,4 +51,17 @@
 		</dependency>
 
 	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.openjfx</groupId>
+				<artifactId>javafx-maven-plugin</artifactId>
+				<version>0.0.8</version>
+				<configuration>
+					<mainClass>com.thearchis.client.gui.GUIMain</mainClass>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
 </project>

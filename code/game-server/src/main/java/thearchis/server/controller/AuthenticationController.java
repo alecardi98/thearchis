@@ -42,7 +42,7 @@ public class AuthenticationController {
 		String password = userData.getPassword();
 
 		if (nickname == null || nickname.isBlank() || password == null || password.isBlank()) {
-			logger.warn("Client #{} : handleRegister : " + msg.getData() + " rifiutata (credenziali null o vuote).",
+			logger.warn("Client #{} : handleRegister : " + msg.getType() + " rifiutata (credenziali null o vuote).",
 					clientId);
 			OperationResult<Void> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.REGISTER_RESPONSE, result));
@@ -93,8 +93,8 @@ public class AuthenticationController {
 
 		if (status == OperationStatus.LOGIN_OK) {
 			User user = result.getData();
-			clientHandler.setUser(user);
-			clientHandler.setClientState(ClientState.MAIN_MENU);
+			clientHandler.getGameState().setUser(user);
+			clientHandler.getGameState().setState(ClientState.MAIN_MENU);
 			server.registerLoggedUser(nickname, clientId);
 		}
 

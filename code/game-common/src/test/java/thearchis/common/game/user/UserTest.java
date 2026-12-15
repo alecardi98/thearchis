@@ -14,7 +14,7 @@ class UserTest {
 
 	@Test
 	@DisplayName("Costruttore: inizializza correttamente un user")
-	void testValiduserCreation() {
+	void testValidUserCreation() {
 		Collection collection = mock(Collection.class);
 		List<Deck> decks = new ArrayList<>();
 		decks.add(mock(Deck.class));

@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import thearchis.common.game.state.GameState;
 import thearchis.common.game.user.User;
 import thearchis.server.db.MongoDBManager;
 
@@ -140,9 +141,11 @@ class ServerTest {
 	void testRemoveClientAuthenticated() throws Exception {
 		ConcurrentMap<Integer, ClientHandler> activeClients = getField(server, "activeClients");
 		ClientHandler mockHandler = mock(ClientHandler.class);
+		GameState mockGameState = mock(GameState.class);
 		User mockuser = mock(User.class);
 
-		when(mockHandler.getUser()).thenReturn(mockuser);
+		when(mockHandler.getGameState()).thenReturn(mockGameState);
+		when(mockGameState.getUser()).thenReturn(mockuser);
 		when(mockuser.getNickname()).thenReturn("Herouser");
 
 		activeClients.put(10, mockHandler);
@@ -161,8 +164,10 @@ class ServerTest {
 	void testRemoveClientNotAuthenticated() throws Exception {
 		ConcurrentMap<Integer, ClientHandler> activeClients = getField(server, "activeClients");
 		ClientHandler mockHandler = mock(ClientHandler.class);
+		GameState mockGameState = mock(GameState.class);
 
-		when(mockHandler.getUser()).thenReturn(null);
+		when(mockHandler.getGameState()).thenReturn(mockGameState);
+		when(mockGameState.getUser()).thenReturn(null);
 
 		activeClients.put(20, mockHandler);
 		server.registerLoggedUser("Otheruser", 99);
@@ -229,6 +234,28 @@ class ServerTest {
 
 		assertTrue(server.isUserAuthenticated("userOne"));
 		assertEquals(5, server.getAuthenticatedUsers().get("userOne"));
+	}
+
+	@Test
+	@DisplayName("removeAuthenticatedUser: rimuove l'utente autenticato dalla mappa")
+	void testRemoveAuthenticatedUser() {
+		server.registerLoggedUser("userOne", 5);
+		assertTrue(server.isUserAuthenticated("userOne"));
+
+		server.removeAuthenticatedUser("userOne");
+
+		assertFalse(server.isUserAuthenticated("userOne"));
+		assertTrue(server.getAuthenticatedUsers().isEmpty());
+	}
+
+	@Test
+	@DisplayName("removeAuthenticatedUser: ignora nickname null senza lanciare eccezioni né alterare la mappa")
+	void testRemoveAuthenticatedUserNullNickname() {
+		server.registerLoggedUser("userOne", 5);
+
+		assertDoesNotThrow(() -> server.removeAuthenticatedUser(null));
+		assertTrue(server.isUserAuthenticated("userOne"));
+		assertEquals(1, server.getAuthenticatedUsers().size());
 	}
 
 }

@@ -7,6 +7,5 @@ public enum ClientState {
 	IN_DECKBUILDER, 
 	IN_COLLECTION, 
 	IN_QUEUE, 
-	IN_GAME,
-	LOGOUT;
+	IN_MATCH;
 }

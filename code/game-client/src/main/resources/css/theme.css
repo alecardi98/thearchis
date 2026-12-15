@@ -1,0 +1,198 @@
+.auth-root {
+    -fx-background-color: transparent;
+}
+
+.root-background {
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.auth-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0b90b;
+}
+
+.auth-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #9ca3af;
+}
+
+.auth-logo {
+    -fx-effect: dropshadow(gaussian, rgba(240, 185, 11, 0.35), 16, 0.25, 0, 2);
+}
+
+.auth-field {
+    -fx-background-color: #262b36;
+    -fx-text-fill: #f3f4f6;
+    -fx-prompt-text-fill: #6b7280;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-padding: 8 12 8 12;
+    -fx-font-size: 14px;
+    -fx-background-size: 100% 100%;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.auth-field:focused {
+    -fx-background-color: #2c3240;
+}
+
+.btn-primary {
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+    -fx-background-size: 100% 100%;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.btn-primary:hover {
+    -fx-border-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-text-fill: #f0b90b;
+}
+
+.btn-secondary {
+    -fx-text-fill: #e5e7eb;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+    -fx-background-size: 100% 100%;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.btn-secondary:hover {
+    -fx-text-fill: #f0b90b;
+}
+
+.btn-danger {
+    -fx-text-fill: #f87171;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+    -fx-background-size: 100% 100%;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.btn-danger:hover {
+    -fx-text-fill: #ffffff;
+}
+
+.hero-btn-selected {
+    -fx-background-color: #111827;
+    -fx-border-color: #f0b90b;
+    -fx-border-width: 2;
+}
+
+.pack-card {
+    -fx-background-color: rgba(38, 43, 54, 0.92);
+    -fx-background-radius: 12;
+    -fx-border-color: #374151;
+    -fx-border-radius: 12;
+    -fx-border-width: 1.5;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 14, 0.2, 0, 4);
+}
+
+.pack-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0b90b;
+}
+
+.balance-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0b90b;
+}
+
+.page-label,
+.copies-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f9fafb;
+}
+
+.card-container {
+    -fx-background-color: transparent;
+}
+
+.card-mana {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-rarity-gem {
+    -fx-stroke: #111827;
+    -fx-stroke-width: 1;
+}
+
+.card-name {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f9fafb;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 3, 0.6, 0, 1);
+}
+
+.card-type {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-description {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-attack {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-subtype {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f9fafb;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 3, 0.6, 0, 1);
+}
+
+.card-defense {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.dialog-pane {
+    -fx-background-color: rgba(38, 43, 54, 0.92);
+    -fx-border-color: #f0b90b;
+    -fx-border-width: 1.5;
+}
+
+.dialog-pane:header .header-panel {
+    -fx-background-color: rgba(30, 34, 43, 0.96);
+}
+
+.dialog-pane:header .header-panel .label {
+    -fx-text-fill: #f9fafb;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane > .content.label {
+    -fx-text-fill: #f3f4f6;
+}
+
+.dialog-pane.auth-root {
+    -fx-background-color: rgba(38, 43, 54, 0.92);
+}

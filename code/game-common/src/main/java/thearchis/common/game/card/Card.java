@@ -18,11 +18,12 @@ public abstract class Card implements Serializable {
 	private final CardType type;
 	private final CardRarity rarity;
 	private final HeroName hero;
+	private final CardSet set;
 	private final String description;
 	private final boolean constrained;
 
-	public Card(int id, String name, int manaCost, CardType type, CardRarity rarity, HeroName hero, String description,
-			Boolean constrained) {
+	public Card(int id, String name, int manaCost, CardType type, CardRarity rarity, HeroName hero, CardSet set,
+			String description, Boolean constrained) {
 		if (id < MINIMUM_ID) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : id non può essere < " + MINIMUM_ID + " (id : " + id + ").");
@@ -56,6 +57,11 @@ public abstract class Card implements Serializable {
 		}
 		this.hero = hero;
 
+		if (set == null) {
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : set non può essere null.");
+		}
+		this.set = set;
+
 		if (description == null) {
 			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : description non può essere null.");
 		}
@@ -88,6 +94,30 @@ public abstract class Card implements Serializable {
 
 	public boolean isConstrained() {
 		return constrained;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public int getManaCost() {
+		return manaCost;
+	}
+
+	public CardType getType() {
+		return type;
+	}
+
+	public HeroName getHero() {
+		return hero;
+	}
+
+	public CardSet getSet() {
+		return set;
+	}
+
+	public String getDescription() {
+		return description;
 	}
 
 }

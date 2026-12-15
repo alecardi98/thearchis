@@ -3,19 +3,22 @@ package thearchis.client.handler;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.state.ClientState;
 import thearchis.common.game.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -23,6 +26,8 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
 import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.common.message.response.OperationStatus;
 
 class ClientTest {
 
@@ -35,7 +40,7 @@ class ClientTest {
 
 	private Client createAuthenticatedSpyClient() {
 		Client spyClient = spy(new Client());
-		spyClient.setUser(mock(User.class));
+		spyClient.getGameState().setUser(mock(User.class));
 		return spyClient;
 	}
 
@@ -48,14 +53,14 @@ class ClientTest {
 	@Test
 	@DisplayName("Tutti i metodi sendRequest: non sollevano eccezioni anche senza connessione attiva")
 	void testSendRequestsNotConnected() {
-		client.setUser(mock(User.class));
+		client.getGameState().setUser(mock(User.class));
 		assertDoesNotThrow(() -> {
 			client.sendRegisterRequest("user", "pass");
 			client.sendLoginRequest("user", "pass");
 			client.sendCollectionRequest();
 			client.sendCraftRequest(1);
 			client.sendDisenchantRequest(1);
-			client.sendBackNavigationRequest(ClientState.MAIN_MENU);
+			client.sendBackNavigationRequest();
 			client.sendShopRequest();
 			client.sendBuyRequest(CardSet.CLASSIC_SET);
 		});
@@ -70,13 +75,13 @@ class ClientTest {
 
 	@Test
 	@DisplayName("Richieste post-login: con user null non chiamano sendMessage")
-	void testPostLoginRequestsWithNulluser() {
+	void testPostLoginRequestsWithNullUser() {
 		Client spyClient = spy(new Client());
 
 		spyClient.sendCollectionRequest();
 		spyClient.sendCraftRequest(42);
 		spyClient.sendDisenchantRequest(42);
-		spyClient.sendBackNavigationRequest(ClientState.MAIN_MENU);
+		spyClient.sendBackNavigationRequest();
 		spyClient.sendShopRequest();
 		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
 
@@ -264,22 +269,12 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendBackNavigationRequest: con destination null non chiama sendMessage")
-	void testSendBackNavigationRequestsNullDestination() {
-		Client spyClient = createAuthenticatedSpyClient();
-
-		spyClient.sendBackNavigationRequest(null);
-
-		verify(spyClient, never()).sendMessage(any());
-	}
-
-	@Test
-	@DisplayName("sendBackNavigationRequest: con destination valida costruisce il Message BACKNAVIGATION_REQUEST corretto")
+	@DisplayName("sendBackNavigationRequest: costruisce il Message BACKNAVIGATION_REQUEST corretto")
 	void testSendBackNavigationRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendBackNavigationRequest(ClientState.MAIN_MENU);
+		spyClient.sendBackNavigationRequest();
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
@@ -287,6 +282,57 @@ class ClientTest {
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.BACKNAVIGATION_REQUEST, sent.getType());
 		assertInstanceOf(BackNavigationRequest.class, sent.getData());
+	}
+
+	@Test
+	@DisplayName("clearUser: azzera l'utente locale del Client impostandolo a null")
+	void testClearUser() {
+		User mockUser = mock(User.class);
+		client.getGameState().setUser(mockUser);
+		assertNotNull(client.getGameState().getUser());
+
+		client.clearUser();
+
+		assertNull(client.getGameState().getUser());
+	}
+
+	@Test
+	@DisplayName("addObserver e notifyObservers: notifica tutti gli observer registrati")
+	void testAddAndNotifyObservers() {
+		ClientObserver obs1 = mock(ClientObserver.class);
+		ClientObserver obs2 = mock(ClientObserver.class);
+		OperationResult<Void> result = new OperationResult<>(OperationStatus.REGISTER_OK, null);
+
+		client.addObserver(obs1);
+		client.addObserver(obs2);
+		client.notifyObservers(result);
+
+		verify(obs1, times(1)).onServerResponse(result);
+		verify(obs2, times(1)).onServerResponse(result);
+	}
+
+	@Test
+	@DisplayName("addObserver: ignora observer null senza sollevare eccezioni")
+	void testAddNullObserver() {
+		OperationResult<Void> result = new OperationResult<>(OperationStatus.REGISTER_OK, null);
+
+		assertDoesNotThrow(() -> {
+			client.addObserver(null);
+			client.notifyObservers(result);
+		});
+	}
+
+	@Test
+	@DisplayName("removeObserver: l'observer rimosso non riceve più notifiche")
+	void testRemoveObserver() {
+		ClientObserver observer = mock(ClientObserver.class);
+		OperationResult<Void> result = new OperationResult<>(OperationStatus.LOGIN_OK, null);
+
+		client.addObserver(observer);
+		client.removeObserver(observer);
+		client.notifyObservers(result);
+
+		verify(observer, never()).onServerResponse(any());
 	}
 
 }

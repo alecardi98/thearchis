@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.logging.log4j.LogManager;
@@ -15,8 +17,11 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
 import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.response.OperationResult;
+import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.GameState;
 import thearchis.common.game.user.User;
 
 public class Client {
@@ -27,15 +32,16 @@ public class Client {
 	private ServerListener serverListener;
 	private final AtomicBoolean isDisconnecting = new AtomicBoolean(false);
 
-	private ClientState state;
-	private User user;
+	private GameState gameState;
+
+	private final List<ClientObserver> observers = new CopyOnWriteArrayList<>();
 
 	private static final String HOST = "localhost";
 //	private static final String HOST = "204.216.208.188";
 	private static final int PORT = 443;
 
 	public Client() {
-		state = ClientState.NOT_AUTHENTICATED;
+		gameState = new GameState(ClientState.NOT_AUTHENTICATED);
 	}
 
 	public void startClient() {
@@ -136,7 +142,7 @@ public class Client {
 	}
 
 	public synchronized void sendCollectionRequest() {
-		if (user == null) {
+		if (gameState.getUser() == null) {
 			logger.error("sendCollectionRequest : Errore nell'invio della " + MessageType.COLLECTION_REQUEST + " ("
 					+ User.class.getSimpleName() + " locale null).");
 			return;
@@ -147,7 +153,7 @@ public class Client {
 	}
 
 	public synchronized void sendCraftRequest(int cardId) {
-		if (user == null) {
+		if (gameState.getUser() == null) {
 			logger.error("sendCraftRequest : Errore nell'invio della " + MessageType.CRAFT_REQUEST + " ("
 					+ User.class.getSimpleName() + " locale null).");
 			return;
@@ -163,7 +169,7 @@ public class Client {
 	}
 
 	public synchronized void sendDisenchantRequest(int cardId) {
-		if (user == null) {
+		if (gameState.getUser() == null) {
 			logger.error("sendDisenchantRequest : Errore nell'invio della " + MessageType.DISENCHANT_REQUEST + " ("
 					+ User.class.getSimpleName() + " locale null).");
 			return;
@@ -178,24 +184,19 @@ public class Client {
 		sendMessage(msg);
 	}
 
-	public synchronized void sendBackNavigationRequest(ClientState destination) {
-		if (user == null) {
+	public synchronized void sendBackNavigationRequest() {
+		if (gameState.getUser() == null) {
 			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
 					+ " (" + User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		if (destination == null) {
-			logger.error("sendBackNavigationRequest : Errore nell'invio della " + MessageType.BACKNAVIGATION_REQUEST
-					+ " (destination null).");
-			return;
-		}
-		BackNavigationRequest backNavigationData = new BackNavigationRequest(destination);
+		BackNavigationRequest backNavigationData = new BackNavigationRequest();
 		Message msg = new Message(MessageType.BACKNAVIGATION_REQUEST, backNavigationData);
 		sendMessage(msg);
 	}
 
 	public synchronized void sendShopRequest() {
-		if (user == null) {
+		if (gameState.getUser() == null) {
 			logger.error("sendShopRequest : Errore nell'invio della " + MessageType.SHOP_REQUEST + " ("
 					+ User.class.getSimpleName() + " locale null).");
 			return;
@@ -206,7 +207,7 @@ public class Client {
 	}
 
 	public synchronized void sendBuyRequest(CardSet set) {
-		if (user == null) {
+		if (gameState.getUser() == null) {
 			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " ("
 					+ User.class.getSimpleName() + " locale null).");
 			return;
@@ -221,27 +222,31 @@ public class Client {
 		sendMessage(msg);
 	}
 
+	public synchronized void clearUser() {
+		gameState.setUser(null);
+	}
+
+	public void addObserver(ClientObserver observer) {
+		if (observer != null) {
+			observers.add(observer);
+		}
+	}
+
+	public void removeObserver(ClientObserver observer) {
+		observers.remove(observer);
+	}
+
+	public void notifyObservers(OperationResult<?> result) {
+		for (ClientObserver observer : observers) {
+			observer.onServerResponse(result);
+		}
+	}
+
 	/*
 	 * Getter & Setter
 	 */
-	public void setUser(User user) {
-		if (user == null) {
-			logger.error("setUser : Non può settare user null.");
-			return;
-		}
-		this.user = user;
-	}
-
-	public User getUser() {
-		return user;
-	}
-
-	public void setState(ClientState state) {
-		if (state == null) {
-			logger.error("setState : Non può settare state null.");
-			return;
-		}
-		this.state = state;
+	public GameState getGameState() {
+		return gameState;
 	}
 
 }

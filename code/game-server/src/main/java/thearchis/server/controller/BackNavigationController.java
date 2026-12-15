@@ -25,7 +25,7 @@ public class BackNavigationController {
 		int clientId = clientHandler.getClientId();
 		logger.info("Client #{} : handleBackNavigationRequest : Ricevuta " + msg.getType() + ".", clientId);
 
-		if (clientHandler.getUser() == null) {
+		if (clientHandler.getGameState().getUser() == null) {
 			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType() + " rifiutata ("
 					+ User.class.getSimpleName() + " locale null).", clientId);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -33,7 +33,7 @@ public class BackNavigationController {
 			return;
 		}
 
-		String nickname = clientHandler.getUser().getNickname();
+		String nickname = clientHandler.getGameState().getUser().getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleBackNavigationRequest : " + msg.getType()
@@ -52,32 +52,39 @@ public class BackNavigationController {
 			return;
 		}
 
-		BackNavigationRequest backNavigationData = (BackNavigationRequest) msg.getData();
-		ClientState destination = backNavigationData.getDestination();
-		ClientState start = clientHandler.getClientState();
+		ClientState start = clientHandler.getGameState().getState();
+		ClientState destination = getDestination(start);
 
-		if (!isValidTransition(start, destination)) {
-			logger.warn("Client #{} : handleBackNavigationRequest : Tentativo di navigazione non valida ({} -> {}).",
-					clientId, start, destination);
+		if (destination == start) {
+			logger.warn(
+					"Client #{} : handleBackNavigationRequest : Tentativo di backNavigation non valido (partenza da {}).",
+					clientId, start);
 			OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BAD_REQUEST, start);
 			clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 			return;
 		}
 
-		clientHandler.setClientState(destination);
-		logger.info("Client #{} : handleBackNavigationRequest : Transizione completata con successo ({} -> {}).",
-				clientId, start, destination);
+		clientHandler.getGameState().setState(destination);
+
+		if (destination == ClientState.NOT_AUTHENTICATED) {
+			server.removeAuthenticatedUser(nickname);
+			clientHandler.clearUser();
+			logger.info("Client #{} : handleBackNavigationRequest : Logout completato per l'utente {} ({} -> {}).",
+					clientId, nickname, start, destination);
+		} else {
+			logger.info("Client #{} : handleBackNavigationRequest : Transizione completata con successo ({} -> {}).",
+					clientId, start, destination);
+		}
 
 		OperationResult<ClientState> result = new OperationResult<>(OperationStatus.BACKNAVIGATION_OK, destination);
 		clientHandler.sendMessage(new Message(MessageType.BACKNAVIGATION_RESPONSE, result));
 	}
 
-	private boolean isValidTransition(ClientState start, ClientState destination) {
+	private ClientState getDestination(ClientState start) {
 		return switch (start) {
-		case IN_COLLECTION, IN_DECKBUILDER, IN_SHOP, IN_QUEUE -> destination == ClientState.MAIN_MENU;
-		case MAIN_MENU -> destination == ClientState.LOGOUT;
-		case IN_GAME, NOT_AUTHENTICATED, LOGOUT -> false;
-		default -> false;
+		case MAIN_MENU -> ClientState.NOT_AUTHENTICATED;
+		case IN_COLLECTION, IN_DECKBUILDER, IN_SHOP, IN_QUEUE -> ClientState.MAIN_MENU;
+		default -> start;
 		};
 	}
 

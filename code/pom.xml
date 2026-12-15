@@ -20,10 +20,18 @@
 	<properties>
 		<maven.compiler.release>21</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<javafx.version>21.0.5</javafx.version>
 	</properties>
 
 	<dependencyManagement>
 		<dependencies>
+
+			<!-- JavaFX -->
+			<dependency>
+				<groupId>org.openjfx</groupId>
+				<artifactId>javafx-controls</artifactId>
+				<version>${javafx.version}</version>
+			</dependency>
 
 			<!-- Log4j -->
 			<dependency>
@@ -86,6 +94,15 @@
 						</goals>
 					</execution>
 				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.2.5</version>
+				<configuration>
+					<argLine>@{argLine} -XX:+EnableDynamicAgentLoading
+						-Xshare:off</argLine>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
