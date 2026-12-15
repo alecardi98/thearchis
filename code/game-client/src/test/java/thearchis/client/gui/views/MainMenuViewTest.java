@@ -26,7 +26,6 @@ import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
@@ -225,29 +224,24 @@ class MainMenuViewTest {
 	}
 
 	@Test
-	void testStartConfiguresSubtitleAndRootStyle() throws Exception {
+	void testStartConfiguresRootStyle() throws Exception {
 		URL resolvedBg = stageHelper.resolveImageResource("/images/game/backgrounds/mainMenuBackground");
-		AtomicReference<Boolean> subtitleFoundRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasRootStyleClassRef = new AtomicReference<>(false);
+		AtomicReference<Boolean> hasRootBgClassRef = new AtomicReference<>(false);
 		AtomicReference<String> rootStyleRef = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
 			hasRootStyleClassRef.set(root.getStyleClass().contains("auth-root"));
+			hasRootBgClassRef.set(root.getStyleClass().contains("root-background"));
 			if (root instanceof BorderPane pane) {
 				rootStyleRef.set(pane.getStyle());
-			}
-			for (Node node : root.lookupAll(".label")) {
-				if (node instanceof Label label && "Menu Principale".equals(label.getText())) {
-					subtitleFoundRef.set(true);
-					break;
-				}
 			}
 		});
 
 		assertTrue(hasRootStyleClassRef.get());
-		assertTrue(subtitleFoundRef.get());
 		if (resolvedBg != null && rootStyleRef.get() != null) {
+			assertTrue(hasRootBgClassRef.get());
 			assertTrue(rootStyleRef.get().contains("-fx-background-image:"));
 		}
 	}

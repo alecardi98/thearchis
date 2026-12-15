@@ -117,21 +117,16 @@ class ShopViewTest {
 	void testStartInitializesShopSceneAndPackCards() throws Exception {
 		int expectedPacks = ShopCatalog.getInstance().getAvailablePacks().size();
 		AtomicReference<Integer> packCardCountRef = new AtomicReference<>(0);
-		AtomicReference<Boolean> hasSubtitleRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasCoinsLabelRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
 
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
 			packCardCountRef.set(root.lookupAll(".pack-card").size());
-			for (var node : root.lookupAll(".label")) {
-				if (node instanceof Label label) {
-					if ("Acquista pacchetti".equals(label.getText())) {
-						hasSubtitleRef.set(true);
-					}
-					if ("500".equals(label.getText())) {
-						hasCoinsLabelRef.set(true);
-					}
+			for (var node : root.lookupAll(".balance-label")) {
+				if (node instanceof Label label && "500".equals(label.getText())) {
+					hasCoinsLabelRef.set(true);
+					break;
 				}
 			}
 			for (var node : root.lookupAll(".button")) {
@@ -142,7 +137,6 @@ class ShopViewTest {
 		});
 
 		assertEquals(expectedPacks, packCardCountRef.get());
-		assertTrue(hasSubtitleRef.get());
 		assertTrue(hasCoinsLabelRef.get());
 		assertTrue(hasBackButtonRef.get());
 	}
@@ -171,7 +165,7 @@ class ShopViewTest {
 		AtomicReference<String> updatedTextRef = new AtomicReference<>();
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
-			for (var node : root.lookupAll(".coins-label")) {
+			for (var node : root.lookupAll(".balance-label")) {
 				if (node instanceof Label label) {
 					updatedTextRef.set(label.getText());
 					break;

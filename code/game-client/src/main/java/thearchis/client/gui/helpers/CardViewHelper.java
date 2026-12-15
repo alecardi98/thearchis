@@ -77,9 +77,6 @@ public class CardViewHelper {
 		double statFontSize = Math.max(10.0, innerWidth * 0.088);
 		double subtypeFontSize = Math.max(8.0, innerWidth * 0.056);
 
-		String darkInkStyle = "-fx-text-fill: #111827; -fx-font-weight: bold;";
-		String lightInkStyle = "-fx-text-fill: #f9fafb; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 3, 0.6, 0, 1);";
-
 		HBox topBar = new HBox();
 		topBar.setAlignment(Pos.CENTER);
 
@@ -89,7 +86,7 @@ public class CardViewHelper {
 		manaLabel.setAlignment(Pos.CENTER);
 		manaLabel.setTranslateX(-innerWidth * 0.023);
 		manaLabel.setTranslateY(-innerHeight * 0.010);
-		manaLabel.setStyle(darkInkStyle + " -fx-font-size: " + manaFontSize + "px;");
+		manaLabel.setStyle("-fx-font-size: " + manaFontSize + "px;");
 		manaLabel.getStyleClass().add("card-mana");
 
 		Region topSpacer = new Region();
@@ -118,14 +115,14 @@ public class CardViewHelper {
 		nameLabel.setPrefHeight(innerHeight * 0.085);
 		nameLabel.setAlignment(Pos.CENTER);
 		nameLabel.setWrapText(true);
-		nameLabel.setStyle(lightInkStyle + " -fx-font-size: " + nameFontSize + "px;");
+		nameLabel.setStyle("-fx-font-size: " + nameFontSize + "px;");
 		nameLabel.getStyleClass().add("card-name");
 
 		String translatedType = resolveTypeLabel(String.valueOf(card.getType()));
 		Label typeLabel = new Label(translatedType);
 		typeLabel.setMaxWidth(contentWidth);
 		typeLabel.setAlignment(Pos.CENTER);
-		typeLabel.setStyle(darkInkStyle + " -fx-font-size: " + typeFontSize + "px;");
+		typeLabel.setStyle("-fx-font-size: " + typeFontSize + "px;");
 		typeLabel.getStyleClass().add("card-type");
 
 		Label descriptionLabel = new Label(card.getDescription());
@@ -133,7 +130,7 @@ public class CardViewHelper {
 		descriptionLabel.setPrefHeight(innerHeight * 0.18);
 		descriptionLabel.setAlignment(Pos.TOP_CENTER);
 		descriptionLabel.setWrapText(true);
-		descriptionLabel.setStyle(darkInkStyle + " -fx-font-size: " + descFontSize + "px;");
+		descriptionLabel.setStyle("-fx-font-size: " + descFontSize + "px;");
 		descriptionLabel.getStyleClass().add("card-description");
 
 		VBox lowerHalf = new VBox(innerHeight * 0.015, typeLabel, descriptionLabel);
@@ -154,7 +151,7 @@ public class CardViewHelper {
 			atkLabel.setAlignment(Pos.CENTER);
 			atkLabel.setTranslateX(-innerWidth * 0.021);
 			atkLabel.setTranslateY(innerHeight * 0.003);
-			atkLabel.setStyle(darkInkStyle + " -fx-font-size: " + statFontSize + "px;");
+			atkLabel.setStyle("-fx-font-size: " + statFontSize + "px;");
 			atkLabel.getStyleClass().add("card-attack");
 
 			Region leftSpacer = new Region();
@@ -163,7 +160,7 @@ public class CardViewHelper {
 			String translatedSubtype = resolveSubtypeLabel(String.valueOf(creature.getSubtype()));
 			Label subtypeLabel = new Label(translatedSubtype);
 			subtypeLabel.setAlignment(Pos.CENTER);
-			subtypeLabel.setStyle(lightInkStyle + " -fx-font-size: " + subtypeFontSize + "px;");
+			subtypeLabel.setStyle("-fx-font-size: " + subtypeFontSize + "px;");
 			subtypeLabel.getStyleClass().add("card-subtype");
 			VBox.setMargin(subtypeLabel, new Insets(innerHeight * 0.012, 0, 0, 0));
 
@@ -176,7 +173,7 @@ public class CardViewHelper {
 			defLabel.setAlignment(Pos.CENTER);
 			defLabel.setTranslateX(innerWidth * 0.021);
 			defLabel.setTranslateY(innerHeight * 0.003);
-			defLabel.setStyle(darkInkStyle + " -fx-font-size: " + statFontSize + "px;");
+			defLabel.setStyle("-fx-font-size: " + statFontSize + "px;");
 			defLabel.getStyleClass().add("card-defense");
 
 			creatureStatsBar.getChildren().addAll(atkLabel, leftSpacer, subtypeLabel, rightSpacer, defLabel);

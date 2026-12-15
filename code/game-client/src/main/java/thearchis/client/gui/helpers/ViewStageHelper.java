@@ -209,9 +209,7 @@ public class ViewStageHelper {
 	private void appendBackgroundImageStyle(StringBuilder style, String resourcePath) {
 		URL bgUrl = resolveImageResource(resourcePath);
 		if (bgUrl != null) {
-			style.append(" -fx-background-image: url('").append(bgUrl.toExternalForm()).append("');")
-					.append(" -fx-background-size: 100% 100%;").append(" -fx-background-position: center center;")
-					.append(" -fx-background-repeat: no-repeat;");
+			style.append(" -fx-background-image: url('").append(bgUrl.toExternalForm()).append("');");
 		}
 	}
 
@@ -242,14 +240,15 @@ public class ViewStageHelper {
 	public void applyBackground(BorderPane root, String backgroundPath) {
 		URL bgUrl = resolveImageResource(backgroundPath);
 		if (bgUrl != null) {
+			if (!root.getStyleClass().contains("root-background")) {
+				root.getStyleClass().add("root-background");
+			}
 			String existingStyle = root.getStyle();
 			StringBuilder style = new StringBuilder();
 			if (existingStyle != null && !existingStyle.isBlank()) {
 				style.append(existingStyle).append(" ");
 			}
-			style.append("-fx-background-image: url('").append(bgUrl.toExternalForm()).append("');")
-					.append(" -fx-background-size: cover;").append(" -fx-background-position: center center;")
-					.append(" -fx-background-repeat: no-repeat;");
+			style.append("-fx-background-image: url('").append(bgUrl.toExternalForm()).append("');");
 			root.setStyle(style.toString());
 		}
 	}

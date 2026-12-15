@@ -246,7 +246,8 @@ class CardViewHelperTest {
 
 		StackPane pane = paneRef.get();
 		assertNotNull(pane);
-		assertEquals(3, pane.getChildren().size());
+		assertEquals(1, pane.getChildren().size());
+		assertTrue(pane.getChildren().get(0) instanceof StackPane innerCard && innerCard.getChildren().size() == 3);
 
 		AtomicReference<String> manaText = new AtomicReference<>();
 		AtomicReference<String> nameText = new AtomicReference<>();
@@ -343,14 +344,20 @@ class CardViewHelperTest {
 		});
 		flushFxThread();
 
+		double targetRatio = 135.0 / 190.0;
+		double smallInnerWidth = (125.0 / 175.0 > targetRatio) ? (175.0 * targetRatio) : 125.0;
+		double largeInnerWidth = (260.0 / 380.0 > targetRatio) ? (380.0 * targetRatio) : 260.0;
+		double expectedSmallManaFont = Math.max(11.0, smallInnerWidth * 0.095);
+		double expectedLargeManaFont = Math.max(11.0, largeInnerWidth * 0.095);
+
 		StackPane smallPane = smallPaneRef.get();
 		StackPane largePane = largePaneRef.get();
 		assertEquals(125.0, smallPane.getPrefWidth());
 		assertEquals(175.0, smallPane.getPrefHeight());
 		assertEquals(260.0, largePane.getPrefWidth());
 		assertEquals(380.0, largePane.getPrefHeight());
-		assertTrue(smallManaStyle.get().contains("-fx-font-size: 11.875px;"));
-		assertTrue(largeManaStyle.get().contains("-fx-font-size: 24.7px;"));
+		assertTrue(smallManaStyle.get().contains("-fx-font-size: " + expectedSmallManaFont + "px;"));
+		assertTrue(largeManaStyle.get().contains("-fx-font-size: " + expectedLargeManaFont + "px;"));
 	}
 
 	@Test

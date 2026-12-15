@@ -211,7 +211,8 @@ public class CollectionView {
 		});
 
 		pageLabel = new Label("1 / 1");
-		pageLabel.setStyle("-fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-text-fill: #f9fafb;");
+		pageLabel.setStyle("-fx-font-size: " + fontSize + "px;");
+		pageLabel.getStyleClass().add("page-label");
 
 		nextPageButton = stageHelper.createButton(">", "btn-secondary", btnWidth, btnHeight, fontSize);
 		nextPageButton.setOnAction(event -> {
@@ -276,11 +277,10 @@ public class CollectionView {
 		}
 		for (Node node : heroSelectorBar.getChildren()) {
 			if (node instanceof Button heroBtn && heroBtn.getUserData() instanceof HeroName hero) {
+				heroBtn.setStyle("-fx-font-size: " + actionBtnFontSize + "px;");
+				heroBtn.getStyleClass().remove("hero-btn-selected");
 				if (hero == selectedHero) {
-					heroBtn.setStyle("-fx-font-size: " + actionBtnFontSize
-							+ "px; -fx-background-color: #111827; -fx-border-color: #f0b90b; -fx-border-width: 2;");
-				} else {
-					heroBtn.setStyle("-fx-font-size: " + actionBtnFontSize + "px;");
+					heroBtn.getStyleClass().add("hero-btn-selected");
 				}
 			}
 		}
@@ -300,7 +300,8 @@ public class CollectionView {
 		}
 
 		Label copiesLabel = new Label("x" + ownedCount);
-		copiesLabel.setStyle("-fx-font-size: " + copiesFontSize + "px; -fx-font-weight: bold; -fx-text-fill: #f9fafb;");
+		copiesLabel.setStyle("-fx-font-size: " + copiesFontSize + "px;");
+		copiesLabel.getStyleClass().add("copies-label");
 
 		HBox controlsBar = new HBox(4.0);
 		controlsBar.setAlignment(Pos.CENTER);

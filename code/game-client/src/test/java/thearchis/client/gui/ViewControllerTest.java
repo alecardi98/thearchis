@@ -331,19 +331,14 @@ class ViewControllerTest {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.SHOP_OK, null));
 		flushFxThread();
 
-		AtomicReference<Boolean> hasShopSubtitleRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasCoinsLabelRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
-			for (var node : root.lookupAll(".label")) {
-				if (node instanceof Label label) {
-					if ("Acquista pacchetti".equals(label.getText())) {
-						hasShopSubtitleRef.set(true);
-					}
-					if ("150".equals(label.getText())) {
-						hasCoinsLabelRef.set(true);
-					}
+			for (var node : root.lookupAll(".balance-label")) {
+				if (node instanceof Label label && "150".equals(label.getText())) {
+					hasCoinsLabelRef.set(true);
+					break;
 				}
 			}
 			for (var node : root.lookupAll(".button")) {
@@ -353,7 +348,6 @@ class ViewControllerTest {
 			}
 		});
 
-		assertTrue(hasShopSubtitleRef.get());
 		assertTrue(hasCoinsLabelRef.get());
 		assertTrue(hasBackButtonRef.get());
 	}
@@ -389,7 +383,7 @@ class ViewControllerTest {
 		AtomicReference<Boolean> updatedCoinsRef = new AtomicReference<>(false);
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
-			for (var node : root.lookupAll(".coins-label")) {
+			for (var node : root.lookupAll(".balance-label")) {
 				if (node instanceof Label label && "250".equals(label.getText())) {
 					updatedCoinsRef.set(true);
 					break;

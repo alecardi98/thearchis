@@ -154,6 +154,7 @@ class ViewStageHelperTest {
 		assertTrue(root.getStyleClass().contains("auth-root"));
 		assertEquals(new Insets(12.0, 35.0, 12.0, 35.0), root.getPadding());
 		if (resolved != null) {
+			assertTrue(root.getStyleClass().contains("root-background"));
 			assertTrue(root.getStyle().contains("-fx-background-image: url('" + resolved.toExternalForm() + "');"));
 		}
 	}
@@ -327,6 +328,7 @@ class ViewStageHelperTest {
 		});
 
 		if (resolved != null) {
+			assertTrue(rootRef.get().getStyleClass().contains("root-background"));
 			assertTrue(rootRef.get().getStyle().contains("-fx-border-color: black;"));
 			assertTrue(rootRef.get().getStyle()
 					.contains("-fx-background-image: url('" + resolved.toExternalForm() + "');"));
