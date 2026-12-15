@@ -25,7 +25,7 @@ class DocumentMapperTest {
 
 	@Test
 	@DisplayName("parseuserFromDocument: restituisce null se il documento utente è corrotto")
-	void testParseuserCorruptedDocument() {
+	void testParseUserCorruptedDocument() {
 		Document missingNicknameDoc = new Document().append("password", "Pass123")
 				.append("collection", new Document().append("dust", 10).append("cards", new Document()))
 				.append("decks", new ArrayList<>());
@@ -58,7 +58,7 @@ class DocumentMapperTest {
 
 	@Test
 	@DisplayName("parseuserFromDocument: eseguito con successo con parsing del user")
-	void testParseuserSuccess() {
+	void testParseUserSuccess() {
 		Document fakeCollection = new Document().append("dust", 50).append("cards", new Document().append("101", 2));
 		Document fakeDeckCards = new Document().append("101", 2);
 		Document fakeDeck = new Document().append("hero", HeroName.values()[0].name()).append("cards", fakeDeckCards);

@@ -62,7 +62,7 @@ class ShopControllerTest {
 	@Mock
 	private Server mockServer;
 	@Mock
-	private User mockuser;
+	private User mockUser;
 	@Mock
 	private ShopRepository mockShopRepository;
 	@Mock
@@ -99,8 +99,8 @@ class ShopControllerTest {
 
 	private void setupAuthenticatedUser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockGameState.getUser()).thenReturn(mockuser);
-		when(mockuser.getNickname()).thenReturn("AuthenticatedUser");
+		when(mockGameState.getUser()).thenReturn(mockUser);
+		when(mockUser.getNickname()).thenReturn("AuthenticatedUser");
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
@@ -122,7 +122,7 @@ class ShopControllerTest {
 
 	@Test
 	@DisplayName("Rifiuta SHOP_REQUEST per user null")
-	void testHandleShopRequestNulluser() {
+	void testHandleShopRequestNullUser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(null);
 
@@ -144,8 +144,8 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta SHOP_REQUEST per utente non autenticato")
 	void testHandleShopRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockGameState.getUser()).thenReturn(mockuser);
-		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(mockGameState.getUser()).thenReturn(mockUser);
+		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
@@ -211,7 +211,7 @@ class ShopControllerTest {
 
 		shopController.handleShopRequest(mockClientHandler, message);
 
-		verify(mockuser, never()).setCoins(anyInt());
+		verify(mockUser, never()).setCoins(anyInt());
 		verify(mockGameState, never()).setState(ClientState.IN_SHOP);
 		verify(mockClientHandler).sendMessage(any(Message.class));
 	}
@@ -227,7 +227,7 @@ class ShopControllerTest {
 
 		shopController.handleShopRequest(mockClientHandler, message);
 
-		verify(mockuser).setCoins(250);
+		verify(mockUser).setCoins(250);
 		verify(mockGameState).setState(ClientState.IN_SHOP);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -243,7 +243,7 @@ class ShopControllerTest {
 
 	@Test
 	@DisplayName("Rifiuta BUY_REQUEST per user null")
-	void testHandleBuyRequestNulluser() {
+	void testHandleBuyRequestNullUser() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(null);
 
@@ -264,8 +264,8 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta BUY_REQUEST per utente non autenticato")
 	void testHandleBuyRequestUserNotAuthenticated() {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockGameState.getUser()).thenReturn(mockuser);
-		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(mockGameState.getUser()).thenReturn(mockUser);
+		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
@@ -386,8 +386,8 @@ class ShopControllerTest {
 
 		shopController.handleBuyRequest(mockClientHandler, message);
 
-		verify(mockuser, never()).setCoins(anyInt());
-		verify(mockuser, never()).setCollection(any());
+		verify(mockUser, never()).setCoins(anyInt());
+		verify(mockUser, never()).setCollection(any());
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(captor.capture());
@@ -436,8 +436,8 @@ class ShopControllerTest {
 		assertTrue(drawnCards.stream().anyMatch(c -> c.getRarity() != CardRarity.COMMON),
 				"Ogni pacchetto deve contenere almeno una carta RARE o superiore");
 
-		verify(mockuser).setCoins(150);
-		verify(mockuser).setCollection(updatedCollection);
+		verify(mockUser).setCoins(150);
+		verify(mockUser).setCollection(updatedCollection);
 
 		ArgumentCaptor<Message> msgCaptor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(msgCaptor.capture());

@@ -324,7 +324,7 @@ class ServerListenerTest {
 
 	@Test
 	@DisplayName("handleCraftResponse: disconnette il client senza notificare gli observer se user locale è null")
-	void testHandleCraftResponseNulluser() throws Exception {
+	void testHandleCraftResponseNullUser() throws Exception {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.CRAFT_RESPONSE,
@@ -383,7 +383,7 @@ class ServerListenerTest {
 
 	@Test
 	@DisplayName("handleDisenchantResponse: disconnette il client senza notificare gli observer se user locale è null")
-	void testHandleDisenchantResponseNulluser() throws Exception {
+	void testHandleDisenchantResponseNullUser() throws Exception {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
@@ -451,7 +451,7 @@ class ServerListenerTest {
 
 	@Test
 	@DisplayName("handleShopResponse: disconnette il client senza notificare gli observer se user locale è null")
-	void testHandleShopResponseNulluser() throws Exception {
+	void testHandleShopResponseNullUser() throws Exception {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validCoinsMsg = new Message(MessageType.SHOP_RESPONSE,
@@ -529,7 +529,7 @@ class ServerListenerTest {
 
 	@Test
 	@DisplayName("handleBuyResponse: disconnette il client senza notificare gli observer se user locale è null")
-	void testHandleBuyResponseNulluser() throws Exception {
+	void testHandleBuyResponseNullUser() throws Exception {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Collection updatedCollection = new Collection(new HashMap<>(), 100);

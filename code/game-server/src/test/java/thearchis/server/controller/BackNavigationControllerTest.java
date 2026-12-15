@@ -34,7 +34,7 @@ class BackNavigationControllerTest {
 	@Mock
 	private GameState mockGameState;
 	@Mock
-	private User mockuser;
+	private User mockUser;
 	@Mock
 	private Server mockServer;
 	@InjectMocks
@@ -56,14 +56,14 @@ class BackNavigationControllerTest {
 
 	private void setupAuthenticatedUser() {
 		lenient().when(clientHandler.getClientId()).thenReturn(1);
-		when(mockGameState.getUser()).thenReturn(mockuser);
-		when(mockuser.getNickname()).thenReturn("AuthenticatedUser");
+		when(mockGameState.getUser()).thenReturn(mockUser);
+		when(mockUser.getNickname()).thenReturn("AuthenticatedUser");
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
 	@Test
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per user null")
-	void testHandleBackNavigationNulluser() {
+	void testHandleBackNavigationNullUser() {
 		when(clientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(null);
 
@@ -84,8 +84,8 @@ class BackNavigationControllerTest {
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente non autenticato")
 	void testHandleBackNavigationUserNotAuthenticated() {
 		when(clientHandler.getClientId()).thenReturn(1);
-		when(mockGameState.getUser()).thenReturn(mockuser);
-		when(mockuser.getNickname()).thenReturn("NotAuthenticatedUser");
+		when(mockGameState.getUser()).thenReturn(mockUser);
+		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
 		Message message = new Message(MessageType.BACKNAVIGATION_REQUEST, new BackNavigationRequest());

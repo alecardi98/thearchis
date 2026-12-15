@@ -75,7 +75,7 @@ class ClientTest {
 
 	@Test
 	@DisplayName("Richieste post-login: con user null non chiamano sendMessage")
-	void testPostLoginRequestsWithNulluser() {
+	void testPostLoginRequestsWithNullUser() {
 		Client spyClient = spy(new Client());
 
 		spyClient.sendCollectionRequest();
