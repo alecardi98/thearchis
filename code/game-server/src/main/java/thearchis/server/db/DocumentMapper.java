@@ -10,9 +10,9 @@ import org.apache.logging.log4j.Logger;
 import org.bson.Document;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.Deck;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.User;
 
 public class DocumentMapper {
 
@@ -96,7 +96,7 @@ public class DocumentMapper {
 	public List<Deck> parseDecksFromDocumentList(List<Document> decksDocList) {
 		List<Deck> decks = new ArrayList<>();
 
-		if (decksDocList.isEmpty()) {
+		if (decksDocList == null || decksDocList.isEmpty()) {
 			return decks;
 		}
 
@@ -114,6 +114,11 @@ public class DocumentMapper {
 
 				HeroName hero = HeroName.valueOf(heroStr);
 				Deck deck = new Deck(hero, new HashMap<>());
+
+				Boolean battleDeckObj = deckDoc.get("battleDeck", Boolean.class);
+				if (battleDeckObj != null) {
+					deck.setBattleDeck(battleDeckObj);
+				}
 
 				Document cardsDoc = deckDoc.get("cards", Document.class);
 				if (cardsDoc == null) {
@@ -148,5 +153,4 @@ public class DocumentMapper {
 		}
 		return decks;
 	}
-
 }

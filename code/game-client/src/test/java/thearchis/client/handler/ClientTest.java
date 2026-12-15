@@ -19,12 +19,13 @@ import org.mockito.ArgumentCaptor;
 
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.DeckBuilderRequest;
 import thearchis.common.message.request.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -63,6 +64,7 @@ class ClientTest {
 			client.sendBackNavigationRequest();
 			client.sendShopRequest();
 			client.sendBuyRequest(CardSet.CLASSIC_SET);
+			client.sendDeckBuilderRequest();
 		});
 	}
 
@@ -266,6 +268,32 @@ class ClientTest {
 		assertEquals(MessageType.BUY_REQUEST, sent.getType());
 		assertInstanceOf(ShopRequest.class, sent.getData());
 		assertEquals(CardSet.CLASSIC_SET, ((ShopRequest) sent.getData()).getSet());
+	}
+
+	@Test
+	@DisplayName("sendDeckBuilderRequest: con user null non chiama sendMessage")
+	void testSendDeckBuilderRequestWithNullUser() {
+		Client spyClient = spy(new Client());
+
+		spyClient.sendDeckBuilderRequest();
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendDeckBuilderRequest: con user autenticato costruisce il Message DECKBUILDER_REQUEST corretto")
+	void testSendDeckBuilderRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendDeckBuilderRequest();
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.DECKBUILDER_REQUEST, sent.getType());
+		assertInstanceOf(DeckBuilderRequest.class, sent.getData());
 	}
 
 	@Test

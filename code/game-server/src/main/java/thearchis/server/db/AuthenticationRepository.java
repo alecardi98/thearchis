@@ -13,7 +13,7 @@ import com.mongodb.client.model.Filters;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 

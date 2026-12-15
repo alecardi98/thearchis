@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -56,9 +58,19 @@ class ShopRepositoryTest {
 		return card;
 	}
 
-	// =========================================================================
-	// TEST getShopData
-	// =========================================================================
+	@Test
+	@DisplayName("getShopData: rifiuta nickname null o vuoto senza toccare il DB")
+	void testGetShopDataInvalidNickname() {
+		OperationResult<Integer> nullResult = shopRepository.getShopData(null);
+		assertEquals(OperationStatus.BAD_REQUEST, nullResult.getStatus());
+		assertNull(nullResult.getData());
+
+		OperationResult<Integer> blankResult = shopRepository.getShopData("   ");
+		assertEquals(OperationStatus.BAD_REQUEST, blankResult.getStatus());
+		assertNull(blankResult.getData());
+
+		verify(mockUsersCollection, never()).find(any(Bson.class));
+	}
 
 	@Test
 	@DisplayName("getShopData: rifiuta se l'utente non viene trovato")
@@ -117,9 +129,23 @@ class ShopRepositoryTest {
 		assertNull(result.getData());
 	}
 
-	// =========================================================================
-	// TEST buyPack
-	// =========================================================================
+	@Test
+	@DisplayName("buyPack: rifiuta nickname null o vuoto senza toccare il DB")
+	void testBuyPackInvalidNickname() {
+		List<Card> drawnCards = List.of(mockCard(1));
+
+		OperationResult<BuyResponse> nullResult = shopRepository.buyPack(null, 100, drawnCards);
+		assertEquals(OperationStatus.BAD_REQUEST, nullResult.getStatus());
+		assertNull(nullResult.getData());
+
+		OperationResult<BuyResponse> blankResult = shopRepository.buyPack("   ", 100, drawnCards);
+		assertEquals(OperationStatus.BAD_REQUEST, blankResult.getStatus());
+		assertNull(blankResult.getData());
+
+		verify(mockUsersCollection, never()).findOneAndUpdate(any(Bson.class), any(Bson.class),
+				any(FindOneAndUpdateOptions.class));
+		verify(mockUsersCollection, never()).find(any(Bson.class));
+	}
 
 	@Test
 	@DisplayName("buyPack: restituisce BAD_REQUEST se findOneAndUpdate restituisce null e l'utente non esiste")

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.card.Card;
-import thearchis.common.game.user.Collection;
+import thearchis.common.game.state.user.Collection;
 
 class BuyResponseTest {
 

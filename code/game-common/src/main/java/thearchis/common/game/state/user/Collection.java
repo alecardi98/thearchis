@@ -1,4 +1,4 @@
-package thearchis.common.game.user;
+package thearchis.common.game.state.user;
 
 import java.io.Serializable;
 import java.util.Map;

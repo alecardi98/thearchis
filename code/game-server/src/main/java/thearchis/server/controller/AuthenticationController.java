@@ -9,7 +9,7 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 import thearchis.server.db.AuthenticationRepository;
 import thearchis.server.handler.ClientHandler;
 import thearchis.server.handler.Server;

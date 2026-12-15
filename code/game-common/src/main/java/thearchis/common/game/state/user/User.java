@@ -1,4 +1,4 @@
-package thearchis.common.game.user;
+package thearchis.common.game.state.user;
 
 import java.io.Serializable;
 import java.util.List;
@@ -74,6 +74,13 @@ public class User implements Serializable {
 			throw new IllegalArgumentException("setCoins : non può settare coins < 0.");
 		}
 		this.coins = coins;
+	}
+
+	public void setDecks(List<Deck> decks) {
+		if (decks == null) {
+			throw new IllegalArgumentException("setDecks : non può settare decks null.");
+		}
+		this.decks = decks;
 	}
 
 	public int getCoins() {

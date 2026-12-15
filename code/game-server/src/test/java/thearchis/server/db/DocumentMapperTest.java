@@ -6,8 +6,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.User;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,7 @@ class DocumentMapperTest {
 	}
 
 	@Test
-	@DisplayName("parseuserFromDocument: restituisce null se il documento utente è corrotto")
+	@DisplayName("parseUserFromDocument: restituisce null se il documento utente è corrotto")
 	void testParseUserCorruptedDocument() {
 		Document missingNicknameDoc = new Document().append("password", "Pass123")
 				.append("collection", new Document().append("dust", 10).append("cards", new Document()))
@@ -57,7 +58,7 @@ class DocumentMapperTest {
 	}
 
 	@Test
-	@DisplayName("parseuserFromDocument: eseguito con successo con parsing del user")
+	@DisplayName("parseUserFromDocument: eseguito con successo con parsing del user")
 	void testParseUserSuccess() {
 		Document fakeCollection = new Document().append("dust", 50).append("cards", new Document().append("101", 2));
 		Document fakeDeckCards = new Document().append("101", 2);
@@ -103,6 +104,42 @@ class DocumentMapperTest {
 		assertEquals(75, collection.getDust());
 		assertEquals(2, collection.getCardQuantity(101));
 		assertEquals(1, collection.getCardQuantity(102));
+	}
+
+	@Test
+	@DisplayName("parseDecksFromDocumentList: restituisce lista vuota per input null o vuoto")
+	void testParseDecksNullOrEmpty() {
+		assertTrue(documentMapper.parseDecksFromDocumentList(null).isEmpty());
+		assertTrue(documentMapper.parseDecksFromDocumentList(List.of()).isEmpty());
+	}
+
+	@Test
+	@DisplayName("parseDecksFromDocumentList: ignora documenti null o con hero non valido e parsa i mazzi validi")
+	void testParseDecksSkipsInvalidEntriesAndParsesValid() {
+		HeroName validHero = HeroName.values()[0];
+
+		Document nullHeroDoc = new Document().append("cards", new Document("101", 1));
+		Document blankHeroDoc = new Document().append("hero", "   ").append("cards", new Document("101", 1));
+		Document invalidHeroDoc = new Document().append("hero", "HERO_INESISTENTE").append("cards",
+				new Document("101", 1));
+		Document missingCardsDoc = new Document().append("hero", validHero.name()).append("battleDeck", true);
+		Document mixedCardsDoc = new Document().append("hero", validHero.name()).append("battleDeck", false)
+				.append("cards", new Document().append("101", 2).append("102", 0).append("103", -1).append("abc", 1)
+						.append("104", "nonUnNumero"));
+
+		List<Document> docs = new ArrayList<>();
+		docs.add(null);
+		docs.add(nullHeroDoc);
+		docs.add(blankHeroDoc);
+		docs.add(invalidHeroDoc);
+		docs.add(missingCardsDoc);
+		docs.add(mixedCardsDoc);
+
+		List<Deck> parsed = documentMapper.parseDecksFromDocumentList(docs);
+
+		assertEquals(2, parsed.size());
+		assertEquals(validHero, parsed.get(0).getHero());
+		assertEquals(validHero, parsed.get(1).getHero());
 	}
 
 }

@@ -14,6 +14,10 @@ public enum OperationStatus implements Serializable {
 	
 	SHOP_OK,
 	BUY_OK, NOT_ENOUGH_COINS,
+	
+	DECKBUILDER_OK,
+	MODIFYDECK_OK, DECK_NOT_VALID,
+	BATTLEDECK_OK,
 
 	BAD_REQUEST,
 	DB_ERROR;

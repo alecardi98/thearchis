@@ -16,13 +16,14 @@ import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.DeckBuilderRequest;
 import thearchis.common.message.request.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 
 public class Client {
 	private static final Logger logger = LogManager.getLogger("[" + Client.class.getSimpleName() + "]");
@@ -220,6 +221,26 @@ public class Client {
 		ShopRequest shopData = new ShopRequest(set);
 		Message msg = new Message(MessageType.BUY_REQUEST, shopData);
 		sendMessage(msg);
+	}
+
+	public synchronized void sendDeckBuilderRequest() {
+		if (gameState.getUser() == null) {
+			logger.error("sendDeckBuilderRequest : Errore nell'invio della " + MessageType.DECKBUILDER_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+
+		DeckBuilderRequest deckBuilderData = new DeckBuilderRequest();
+		Message msg = new Message(MessageType.DECKBUILDER_REQUEST, deckBuilderData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendModifyDeckRequest() {
+		// TODO
+	}
+
+	public synchronized void sendBattleDeckRequest() {
+		// TODO
 	}
 
 	public synchronized void clearUser() {

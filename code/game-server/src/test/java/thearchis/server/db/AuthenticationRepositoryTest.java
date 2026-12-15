@@ -18,7 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 

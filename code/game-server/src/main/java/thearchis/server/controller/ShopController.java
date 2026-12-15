@@ -17,7 +17,7 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.ShopRequest;

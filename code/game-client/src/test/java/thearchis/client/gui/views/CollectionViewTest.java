@@ -40,8 +40,8 @@ import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.User;
 
 @ExtendWith(MockitoExtension.class)
 class CollectionViewTest {

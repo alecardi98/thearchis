@@ -1,4 +1,4 @@
-package thearchis.common.game.user;
+package thearchis.common.game.state.user;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

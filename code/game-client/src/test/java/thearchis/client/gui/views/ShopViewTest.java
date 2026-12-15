@@ -39,7 +39,7 @@ import thearchis.common.game.card.CardSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 
 @ExtendWith(MockitoExtension.class)
 class ShopViewTest {

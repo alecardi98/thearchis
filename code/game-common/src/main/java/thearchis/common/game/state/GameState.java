@@ -2,7 +2,7 @@ package thearchis.common.game.state;
 
 import java.io.Serializable;
 
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 
 public class GameState implements Serializable {
 

@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.List;
 
 import thearchis.common.game.card.Card;
-import thearchis.common.game.user.Collection;
+import thearchis.common.game.state.user.Collection;
 
 public class BuyResponse implements Serializable {
 

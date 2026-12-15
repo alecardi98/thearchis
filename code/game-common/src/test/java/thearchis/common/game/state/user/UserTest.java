@@ -1,4 +1,4 @@
-package thearchis.common.game.user;
+package thearchis.common.game.state.user;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -82,6 +82,30 @@ class UserTest {
 		assertSame(newCollection, user.getCollection());
 
 		assertThrows(IllegalArgumentException.class, () -> user.setCollection(null));
+	}
+
+	@Test
+	@DisplayName("setCoins: IllegalArgumentException se coins < 0")
+	void testSetCoins() {
+		User user = new User("nick", 50, mock(Collection.class), Collections.emptyList(), 1, 1);
+
+		user.setCoins(120);
+		assertEquals(120, user.getCoins());
+
+		assertThrows(IllegalArgumentException.class, () -> user.setCoins(-1));
+	}
+
+	@Test
+	@DisplayName("setDecks: IllegalArgumentException se decks null")
+	void testSetDecks() {
+		User user = new User("nick", 50, mock(Collection.class), Collections.emptyList(), 1, 1);
+		List<Deck> newDecks = new ArrayList<>();
+		newDecks.add(mock(Deck.class));
+
+		user.setDecks(newDecks);
+		assertSame(newDecks, user.getDecks());
+
+		assertThrows(IllegalArgumentException.class, () -> user.setDecks(null));
 	}
 
 }

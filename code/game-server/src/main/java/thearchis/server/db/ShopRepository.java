@@ -19,7 +19,7 @@ import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.Updates;
 
 import thearchis.common.game.card.Card;
-import thearchis.common.game.user.Collection;
+import thearchis.common.game.state.user.Collection;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -38,6 +38,12 @@ public class ShopRepository {
 
 	public OperationResult<Integer> getShopData(String nickname) {
 		try {
+			if (nickname == null || nickname.isBlank()) {
+				logger.warn("getShopData : Recupero shop fallito (nickname null o vuoto).");
+				OperationResult<Integer> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
+			}
+
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
 			Document userDoc = usersCollection.find(Filters.eq("nickname", nickname))
 					.projection(Projections.include("coins")).first();
@@ -71,6 +77,12 @@ public class ShopRepository {
 
 	public OperationResult<BuyResponse> buyPack(String nickname, int cost, List<Card> drawnCards) {
 		try {
+			if (nickname == null || nickname.isBlank()) {
+				logger.warn("buyPack : Recupero shop fallito (nickname null o vuoto).");
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
+			}
+
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
 
 			Bson filter = Filters.and(Filters.eq("nickname", nickname), Filters.gte("coins", cost));

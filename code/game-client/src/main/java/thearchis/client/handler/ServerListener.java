@@ -7,11 +7,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.response.BuyResponse;
+import thearchis.common.message.response.DeckBuilderResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -79,11 +80,18 @@ public class ServerListener implements Runnable {
 		switch (msg.getType()) {
 		case REGISTER_RESPONSE -> handleRegisterResponse(msg);
 		case LOGIN_RESPONSE -> handleLoginResponse(msg);
+
 		case COLLECTION_RESPONSE -> handleCollectionResponse(msg);
 		case CRAFT_RESPONSE -> handleCraftResponse(msg);
 		case DISENCHANT_RESPONSE -> handleDisenchantResponse(msg);
+
 		case SHOP_RESPONSE -> handleShopResponse(msg);
 		case BUY_RESPONSE -> handleBuyResponse(msg);
+
+		case DECKBUILDER_RESPONSE -> handleDeckBuilderResponse(msg);
+		case MODIFYDECK_RESPONSE -> handleModifyDeckResponse(msg);
+		case BATTLEDECK_RESPONSE -> handleBattleDeckResponse(msg);
+
 		case BACKNAVIGATION_RESPONSE -> handleBackNavigationResponse(msg);
 		default ->
 			logger.warn("processMessage : " + MessageType.class.getSimpleName() + " {} non gestito, non processato.",
@@ -275,6 +283,46 @@ public class ServerListener implements Runnable {
 		}
 
 		client.notifyObservers(result);
+	}
+
+	private void handleDeckBuilderResponse(Message msg) {
+		OperationResult<?> result = extractAndValidateResult(msg);
+		if (result == null) {
+			return;
+		}
+		OperationStatus status = result.getStatus();
+		logger.info("handleDeckBuilderResponse : Esito " + MessageType.DECKBUILDER_REQUEST + " -> {}.", status);
+
+		if (status == OperationStatus.DECKBUILDER_OK) {
+			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
+					|| deckBuilderResponse.getDecks() == null) {
+				logger.fatal("[GUI] ERRORE FATALE : DeckBuilder : " + OperationStatus.DECKBUILDER_OK
+						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
+						+ " valida. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			if (client.getGameState().getUser() == null) {
+				logger.fatal("[GUI] ERRORE FATALE : DeckBuilder : " + DeckBuilderResponse.class.getSimpleName()
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			client.getGameState().getUser().setDecks(deckBuilderResponse.getDecks());
+			client.getGameState().setState(ClientState.IN_DECKBUILDER);
+		}
+
+		client.notifyObservers(result);
+	}
+
+	private void handleModifyDeckResponse(Message msg) {
+		// TODO
+	}
+
+	private void handleBattleDeckResponse(Message msg) {
+		// TODO
 	}
 
 	private void handleBackNavigationResponse(Message msg) {

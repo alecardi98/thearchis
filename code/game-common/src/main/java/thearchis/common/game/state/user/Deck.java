@@ -1,4 +1,4 @@
-package thearchis.common.game.user;
+package thearchis.common.game.state.user;
 
 import java.io.Serializable;
 import java.util.Map;
@@ -9,9 +9,9 @@ public class Deck implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
-	private final HeroName hero;
-	private boolean battleDeck; // TODO scelta del mazzo da battaglia
-	private final Map<Integer, Integer> cards; // cardId,quantity
+	private HeroName hero;
+	private boolean battleDeck;
+	private Map<Integer, Integer> cards; // cardId,quantity
 
 	public Deck(HeroName hero, Map<Integer, Integer> cards) {
 		if (hero == null) {
@@ -23,13 +23,25 @@ public class Deck implements Serializable {
 			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cards non può essere null.");
 		}
 		this.cards = cards;
+
+		this.battleDeck = false;
 	}
 
-	// TODO creazione vera di un mazzo e testare
 	public void addCard(int cardId, int quantity) {
 		if (quantity > 0) {
 			cards.put(cardId, cards.getOrDefault(cardId, 0) + quantity);
 		}
+	}
+
+	/*
+	 * Getter & Setter
+	 */
+	public void setBattleDeck(boolean battleDeck) {
+		this.battleDeck = battleDeck;
+	}
+
+	public HeroName getHero() {
+		return hero;
 	}
 
 }
