@@ -3,8 +3,6 @@ package thearchis.common.game.state.user;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import thearchis.common.game.state.user.Collection;
-
 import java.util.HashMap;
 import java.util.Map;
 
