@@ -142,4 +142,43 @@ class DocumentMapperTest {
 		assertEquals(validHero, parsed.get(1).getHero());
 	}
 
+	@Test
+	@DisplayName("toDocumentFromCollection: restituisce null per collection null e serializza dust e cards")
+	void testToDocumentFromCollection() {
+		assertNull(documentMapper.toDocumentFromCollection(null));
+
+		Collection collection = new Collection(new java.util.HashMap<>(), 120);
+		collection.addCard(101);
+		collection.addCard(101);
+		collection.addCard(205);
+
+		Document doc = documentMapper.toDocumentFromCollection(collection);
+
+		assertNotNull(doc);
+		assertEquals(120, doc.getInteger("dust"));
+		Document cardsDoc = doc.get("cards", Document.class);
+		assertNotNull(cardsDoc);
+		assertEquals(2, cardsDoc.getInteger("101"));
+		assertEquals(1, cardsDoc.getInteger("205"));
+	}
+
+	@Test
+	@DisplayName("toDocumentFromDeck: restituisce null per deck null e serializza hero, battleDeck e cards")
+	void testToDocumentFromDeck() {
+		assertNull(documentMapper.toDocumentFromDeck(null));
+
+		Deck deck = new Deck(HeroName.BRAKKAR, new java.util.HashMap<>());
+		deck.setBattleDeck(true);
+		deck.addCard(101, 2);
+
+		Document doc = documentMapper.toDocumentFromDeck(deck);
+
+		assertNotNull(doc);
+		assertEquals(HeroName.BRAKKAR.name(), doc.getString("hero"));
+		assertEquals(Boolean.TRUE, doc.getBoolean("battleDeck"));
+		Document cardsDoc = doc.get("cards", Document.class);
+		assertNotNull(cardsDoc);
+		assertEquals(2, cardsDoc.getInteger("101"));
+	}
+
 }

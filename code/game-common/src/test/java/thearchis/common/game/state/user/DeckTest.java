@@ -22,10 +22,11 @@ class DeckTest {
 	}
 
 	@Test
-	@DisplayName("Costruttore: IllegalArgumentException se hero è null")
-	void testConstructorNullHero() {
+	@DisplayName("Costruttore: IllegalArgumentException se hero è null o NONE")
+	void testConstructorInvalidHero() {
 		Map<Integer, Integer> cards = new HashMap<>();
 		assertThrows(IllegalArgumentException.class, () -> new Deck(null, cards));
+		assertThrows(IllegalArgumentException.class, () -> new Deck(HeroName.NONE, cards));
 	}
 
 	@Test

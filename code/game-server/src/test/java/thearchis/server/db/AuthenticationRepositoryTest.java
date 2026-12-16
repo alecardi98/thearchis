@@ -117,6 +117,31 @@ class AuthenticationRepositoryTest {
 	}
 
 	@Test
+	@DisplayName("registerUser: inizializza mazzi vuoti per gli eroi diversi da NONE")
+	void testRegisterUserInitialDecks() {
+		OperationResult<Void> result = authenticationRepository.registerUser("newuser", "psw");
+
+		assertEquals(OperationStatus.REGISTER_OK, result.getStatus());
+
+		ArgumentCaptor<Document> docCaptor = ArgumentCaptor.forClass(Document.class);
+		verify(mockUsersCollection).insertOne(docCaptor.capture());
+
+		Document createdDoc = docCaptor.getValue();
+		List<Document> decks = createdDoc.getList("decks", Document.class);
+		assertNotNull(decks);
+		assertEquals(4, decks.size());
+
+		for (Document deckDoc : decks) {
+			assertNotNull(deckDoc.getString("hero"));
+			assertNotEquals(HeroName.NONE.name(), deckDoc.getString("hero"));
+			assertEquals(Boolean.FALSE, deckDoc.getBoolean("battleDeck"));
+			Document cardsDoc = deckDoc.get("cards", Document.class);
+			assertNotNull(cardsDoc);
+			assertTrue(cardsDoc.isEmpty());
+		}
+	}
+
+	@Test
 	@DisplayName("loginUser: rifiuta le credenziali null/vuote senza toccare il DB")
 	void testLoginUserNullCredentials() {
 		OperationResult<User> resultBothNull = authenticationRepository.loginUser(null, null);

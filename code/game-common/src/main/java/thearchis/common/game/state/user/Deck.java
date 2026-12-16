@@ -14,8 +14,9 @@ public class Deck implements Serializable {
 	private Map<Integer, Integer> cards; // cardId,quantity
 
 	public Deck(HeroName hero, Map<Integer, Integer> cards) {
-		if (hero == null) {
-			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : hero non può essere null.");
+		if (hero == null || hero == HeroName.NONE) {
+			throw new IllegalArgumentException(
+					this.getClass().getSimpleName() + " : hero non può essere null o " + HeroName.NONE + ".");
 		}
 		this.hero = hero;
 
@@ -36,12 +37,20 @@ public class Deck implements Serializable {
 	/*
 	 * Getter & Setter
 	 */
+	public HeroName getHero() {
+		return hero;
+	}
+
 	public void setBattleDeck(boolean battleDeck) {
 		this.battleDeck = battleDeck;
 	}
 
-	public HeroName getHero() {
-		return hero;
+	public boolean isBattleDeck() {
+		return battleDeck;
+	}
+
+	public Map<Integer, Integer> getCards() {
+		return cards;
 	}
 
 }

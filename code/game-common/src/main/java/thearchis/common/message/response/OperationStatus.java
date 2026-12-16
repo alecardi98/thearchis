@@ -17,7 +17,7 @@ public enum OperationStatus implements Serializable {
 	
 	DECKBUILDER_OK,
 	MODIFYDECK_OK, DECK_NOT_VALID,
-	BATTLEDECK_OK,
+	BATTLEDECK_OK, BATTLEDECK_NOT_VALID,
 
 	BAD_REQUEST,
 	DB_ERROR;

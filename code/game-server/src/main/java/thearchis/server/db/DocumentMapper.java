@@ -153,4 +153,33 @@ public class DocumentMapper {
 		}
 		return decks;
 	}
+
+	public Document toDocumentFromCollection(Collection collection) {
+		if (collection == null) {
+			return null;
+		}
+
+		Document cardsDoc = new Document();
+		for (Map.Entry<Integer, Integer> entry : collection.getCards().entrySet()) {
+			cardsDoc.append(String.valueOf(entry.getKey()), entry.getValue());
+		}
+
+		Document result = new Document().append("dust", collection.getDust()).append("cards", cardsDoc);
+		return result;
+	}
+
+	public Document toDocumentFromDeck(Deck deck) {
+		if (deck == null) {
+			return null;
+		}
+
+		Document cardsDoc = new Document();
+		for (Map.Entry<Integer, Integer> entry : deck.getCards().entrySet()) {
+			cardsDoc.append(String.valueOf(entry.getKey()), entry.getValue());
+		}
+
+		Document result = new Document().append("hero", deck.getHero().name()).append("battleDeck", deck.isBattleDeck())
+				.append("cards", cardsDoc);
+		return result;
+	}
 }

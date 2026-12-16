@@ -1,6 +1,7 @@
 package thearchis.server.db;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -13,6 +14,9 @@ import com.mongodb.client.model.Filters;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.Deck;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -21,6 +25,10 @@ public class AuthenticationRepository {
 
 	private static final Logger logger = LogManager
 			.getLogger("[" + AuthenticationRepository.class.getSimpleName() + "]");
+
+	private static final int INITIAL_COINS = 100;
+	private static final int INITIAL_DUST = 0;
+	private static final int INITIAL_CARDS_QUANTITY = 2;
 
 	private final MongoDBManager mongoDBManager;
 	private final DocumentMapper documentMapper;
@@ -40,17 +48,27 @@ public class AuthenticationRepository {
 
 			MongoCollection<Document> users = mongoDBManager.getUsersCollection();
 
-			Document initialCards = new Document();
+			HashMap<Integer, Integer> initialCardsMap = new HashMap<>();
 			for (Card card : MasterSet.getInstance().getAllCards().values()) {
 				if (card.isConstrained()) {
-					initialCards.append(String.valueOf(card.getId()), 2);
+					initialCardsMap.put(card.getId(), INITIAL_CARDS_QUANTITY);
 				}
 			}
-			Document initialCollection = new Document().append("dust", 0).append("cards", initialCards);
+			Collection initialCollectionObj = new Collection(initialCardsMap, INITIAL_DUST);
+			Document initialCollection = documentMapper.toDocumentFromCollection(initialCollectionObj);
+
+			ArrayList<Document> initialDecks = new ArrayList<>();
+			for (HeroName hero : HeroName.values()) {
+				if (hero != HeroName.NONE) {
+					Deck deckObj = new Deck(hero, new HashMap<>());
+					Document deckDoc = documentMapper.toDocumentFromDeck(deckObj);
+					initialDecks.add(deckDoc);
+				}
+			}
 
 			Document newUser = new Document().append("nickname", nickname).append("password", password)
-					.append("coins", 100).append("wins", 0).append("losses", 0).append("collection", initialCollection)
-					.append("decks", new ArrayList<>());
+					.append("coins", INITIAL_COINS).append("wins", 0).append("losses", 0)
+					.append("collection", initialCollection).append("decks", initialDecks);
 
 			users.insertOne(newUser);
 
