@@ -93,25 +93,18 @@ class CardViewHelperTest {
 		AtomicReference<StackPane> paneRef = new AtomicReference<>();
 		AtomicReference<Integer> atkNodesCount = new AtomicReference<>();
 		AtomicReference<Integer> defNodesCount = new AtomicReference<>();
-		AtomicReference<String> typeText = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			StackPane pane = helper.createVisibleCardComponent(spell, 180.0, 250.0);
 			paneRef.set(pane);
 			atkNodesCount.set(pane.lookupAll(".card-attack").size());
 			defNodesCount.set(pane.lookupAll(".card-defense").size());
-			for (Node node : pane.lookupAll(".card-type")) {
-				if (node instanceof Label label) {
-					typeText.set(label.getText());
-				}
-			}
 		});
 		flushFxThread();
 
 		assertNotNull(paneRef.get());
 		assertEquals(0, atkNodesCount.get());
 		assertEquals(0, defNodesCount.get());
-		assertEquals("Magia", typeText.get());
 	}
 
 	@Test
@@ -251,7 +244,6 @@ class CardViewHelperTest {
 
 		AtomicReference<String> manaText = new AtomicReference<>();
 		AtomicReference<String> nameText = new AtomicReference<>();
-		AtomicReference<String> typeText = new AtomicReference<>();
 		AtomicReference<String> descText = new AtomicReference<>();
 		AtomicReference<String> atkText = new AtomicReference<>();
 		AtomicReference<String> defText = new AtomicReference<>();
@@ -267,11 +259,6 @@ class CardViewHelperTest {
 			for (Node node : pane.lookupAll(".card-name")) {
 				if (node instanceof Label label) {
 					nameText.set(label.getText());
-				}
-			}
-			for (Node node : pane.lookupAll(".card-type")) {
-				if (node instanceof Label label) {
-					typeText.set(label.getText());
 				}
 			}
 			for (Node node : pane.lookupAll(".card-description")) {
@@ -303,7 +290,6 @@ class CardViewHelperTest {
 
 		assertEquals("4", manaText.get());
 		assertEquals("Drago Antico", nameText.get());
-		assertEquals("Creatura", typeText.get());
 		assertEquals("Travolge i nemici", descText.get());
 		assertEquals("5", atkText.get());
 		assertEquals("6", defText.get());
@@ -447,17 +433,11 @@ class CardViewHelperTest {
 		when(creature.getAtk()).thenReturn(2);
 		when(creature.getDef()).thenReturn(2);
 
-		AtomicReference<String> typeText = new AtomicReference<>();
 		AtomicReference<String> subtypeText = new AtomicReference<>();
 		AtomicReference<String> gemStyle = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			StackPane pane = helper.createVisibleCardComponent(creature, 200.0, 280.0);
-			for (Node n : pane.lookupAll(".card-type")) {
-				if (n instanceof Label l) {
-					typeText.set(l.getText());
-				}
-			}
 			for (Node n : pane.lookupAll(".card-subtype")) {
 				if (n instanceof Label l) {
 					subtypeText.set(l.getText());
@@ -471,7 +451,6 @@ class CardViewHelperTest {
 		});
 		flushFxThread();
 
-		assertEquals("null", typeText.get());
 		assertEquals("null", subtypeText.get());
 		assertTrue(gemStyle.get().contains("#e5e7eb"));
 	}

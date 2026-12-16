@@ -148,11 +148,6 @@
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 3, 0.6, 0, 1);
 }
 
-.card-type {
-    -fx-font-weight: bold;
-    -fx-text-fill: #111827;
-}
-
 .card-description {
     -fx-font-weight: bold;
     -fx-text-fill: #111827;

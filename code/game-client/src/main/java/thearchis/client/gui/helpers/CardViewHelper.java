@@ -72,7 +72,6 @@ public class CardViewHelper {
 
 		double manaFontSize = Math.max(11.0, innerWidth * 0.095);
 		double nameFontSize = Math.max(9.0, innerWidth * 0.06);
-		double typeFontSize = Math.max(9.0, innerWidth * 0.064);
 		double descFontSize = Math.max(8.5, innerWidth * 0.06);
 		double statFontSize = Math.max(10.0, innerWidth * 0.088);
 		double subtypeFontSize = Math.max(8.0, innerWidth * 0.056);
@@ -118,13 +117,6 @@ public class CardViewHelper {
 		nameLabel.setStyle("-fx-font-size: " + nameFontSize + "px;");
 		nameLabel.getStyleClass().add("card-name");
 
-		String translatedType = resolveTypeLabel(String.valueOf(card.getType()));
-		Label typeLabel = new Label(translatedType);
-		typeLabel.setMaxWidth(contentWidth);
-		typeLabel.setAlignment(Pos.CENTER);
-		typeLabel.setStyle("-fx-font-size: " + typeFontSize + "px;");
-		typeLabel.getStyleClass().add("card-type");
-
 		Label descriptionLabel = new Label(card.getDescription());
 		descriptionLabel.setMaxWidth(contentWidth);
 		descriptionLabel.setPrefHeight(innerHeight * 0.18);
@@ -133,7 +125,7 @@ public class CardViewHelper {
 		descriptionLabel.setStyle("-fx-font-size: " + descFontSize + "px;");
 		descriptionLabel.getStyleClass().add("card-description");
 
-		VBox lowerHalf = new VBox(innerHeight * 0.015, typeLabel, descriptionLabel);
+		VBox lowerHalf = new VBox(innerHeight * 0.015, descriptionLabel);
 		lowerHalf.setAlignment(Pos.TOP_CENTER);
 
 		Region bottomSpacer = new Region();
@@ -194,19 +186,6 @@ public class CardViewHelper {
 			resolvedPath = "/images/cards/templates/" + heroPart + "_" + typePart + ".png";
 		}
 		return resolvedPath;
-	}
-
-	private String resolveTypeLabel(String rawType) {
-		String resolved = rawType;
-		if (rawType != null) {
-			String normalized = rawType.trim().toUpperCase();
-			if ("CREATURE".equals(normalized)) {
-				resolved = "Creatura";
-			} else if ("SPELL".equals(normalized)) {
-				resolved = "Magia";
-			}
-		}
-		return resolved;
 	}
 
 	private String resolveSubtypeLabel(String rawSubtype) {
