@@ -73,10 +73,12 @@ public class DeckBuilderRepository {
 
 	public OperationResult<DeckBuilderResponse> modifyDeck() {
 		// TODO
+		return null;
 	}
 
 	public OperationResult<DeckBuilderResponse> setBattleDeck() {
 		// TODO
+		return null;
 	}
 
 }

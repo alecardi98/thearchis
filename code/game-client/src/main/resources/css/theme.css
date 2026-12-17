@@ -145,6 +145,7 @@
 .card-name {
     -fx-font-weight: bold;
     -fx-text-fill: #f9fafb;
+    -fx-text-overrun: clip;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 3, 0.6, 0, 1);
 }
 

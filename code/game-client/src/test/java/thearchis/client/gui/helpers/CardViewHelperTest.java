@@ -22,10 +22,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -121,6 +123,7 @@ class CardViewHelperTest {
 		when(creature.getDef()).thenReturn(8);
 
 		AtomicReference<String> subtypeText = new AtomicReference<>();
+		AtomicReference<String> gemStyle = new AtomicReference<>();
 		runOnFxThread(() -> {
 			StackPane pane = helper.createVisibleCardComponent(creature, 200.0, 280.0);
 			for (Node node : pane.lookupAll(".card-subtype")) {
@@ -128,9 +131,17 @@ class CardViewHelperTest {
 					subtypeText.set(label.getText());
 				}
 			}
+			for (Node node : pane.lookupAll(".card-rarity-gem")) {
+				if (node instanceof Circle circle) {
+					gemStyle.set(circle.getStyle());
+				}
+			}
 		});
 		flushFxThread();
 
+		assertEquals("", subtypeText.get());
+		assertNotNull(gemStyle.get());
+		assertTrue(gemStyle.get().contains("#f97316"));
 	}
 
 	@Test
@@ -489,6 +500,45 @@ class CardViewHelperTest {
 
 		assertNotNull(errorRef.get());
 		assertNull(emptyPathImageRef.get());
+	}
+
+	@Test
+	void testCreateVisibleCardComponentFitsLongCardNameAndAddsTooltip() throws Exception {
+		String longName = "InvocazioneCataclismaticaSupremaDellAbissoEternoSenzaSpaziTroppoLungaDaStareSuUnaRigaSola";
+		Card longNameCard = mock(Card.class);
+		when(longNameCard.getId()).thenReturn(555559);
+		when(longNameCard.getName()).thenReturn(longName);
+		when(longNameCard.getManaCost()).thenReturn(6);
+		when(longNameCard.getRarity()).thenReturn(CardRarity.EPIC);
+		when(longNameCard.getType()).thenReturn(CardType.SPELL);
+		when(longNameCard.getDescription()).thenReturn("Effetto");
+
+		AtomicReference<Label> nameLabelRef = new AtomicReference<>();
+		runOnFxThread(() -> {
+			StackPane pane = helper.createVisibleCardComponent(longNameCard, 150.0, 210.0);
+			Scene scene = new Scene(pane);
+			scene.getRoot().applyCss();
+			scene.getRoot().layout();
+
+			StackPane innerCard = (StackPane) pane.getChildren().get(0);
+			VBox cardContainer = (VBox) innerCard.getChildren().get(2);
+			for (Node child : cardContainer.getChildren()) {
+				if (child instanceof Label label && label.getStyleClass().contains("card-name")) {
+					nameLabelRef.set(label);
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		Label nameLabel = nameLabelRef.get();
+		assertNotNull(nameLabel);
+		assertEquals(longName, nameLabel.getText());
+		assertTrue(nameLabel.isWrapText());
+		assertTrue(nameLabel.getTranslateY() > 0.0);
+		assertNotNull(nameLabel.getTooltip());
+		assertEquals(longName, nameLabel.getTooltip().getText());
+		assertTrue(nameLabel.getStyle().contains("-fx-font-size: 7.0px;"));
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {

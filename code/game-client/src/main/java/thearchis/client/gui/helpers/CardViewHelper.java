@@ -5,6 +5,7 @@ import java.net.URL;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -13,6 +14,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
 import thearchis.common.game.card.CardSet;
@@ -62,7 +66,7 @@ public class CardViewHelper {
 		frameOverlayView.setFitHeight(innerHeight);
 		frameOverlayView.setPreserveRatio(false);
 
-		VBox cardContainer = new VBox(innerHeight * 0.015);
+		VBox cardContainer = new VBox(innerHeight * 0.012);
 		cardContainer.setPrefSize(innerWidth, innerHeight);
 		cardContainer.setMinSize(innerWidth, innerHeight);
 		cardContainer.setMaxSize(innerWidth, innerHeight);
@@ -71,7 +75,7 @@ public class CardViewHelper {
 		cardContainer.getStyleClass().add("card-container");
 
 		double manaFontSize = Math.max(11.0, innerWidth * 0.095);
-		double nameFontSize = Math.max(9.0, innerWidth * 0.06);
+		double baseNameFontSize = Math.max(8.5, innerWidth * 0.06);
 		double descFontSize = Math.max(8.5, innerWidth * 0.06);
 		double statFontSize = Math.max(10.0, innerWidth * 0.088);
 		double subtypeFontSize = Math.max(8.0, innerWidth * 0.056);
@@ -101,25 +105,34 @@ public class CardViewHelper {
 		topBar.getChildren().addAll(manaLabel, topSpacer, rarityGem);
 
 		Region artSpacer = new Region();
-		artSpacer.setPrefHeight(innerHeight * 0.29);
-		artSpacer.setMinHeight(innerHeight * 0.29);
-		artSpacer.setMaxHeight(innerHeight * 0.29);
+		artSpacer.setPrefHeight(innerHeight * 0.275);
+		artSpacer.setMinHeight(innerHeight * 0.25);
+		artSpacer.setMaxHeight(innerHeight * 0.285);
 
 		double contentWidth = innerWidth * 0.86;
+		double nameMaxHeight = innerHeight * 0.105;
+		double fittedNameFontSize = computeFittedNameFontSize(card.getName(), baseNameFontSize, contentWidth,
+				nameMaxHeight);
 
 		Label nameLabel = new Label(card.getName());
 		nameLabel.setMinWidth(contentWidth);
 		nameLabel.setPrefWidth(contentWidth);
 		nameLabel.setMaxWidth(contentWidth);
-		nameLabel.setPrefHeight(innerHeight * 0.085);
+		nameLabel.setMinHeight(Region.USE_PREF_SIZE);
+		nameLabel.setPrefHeight(nameMaxHeight);
+		nameLabel.setMaxHeight(Region.USE_PREF_SIZE);
 		nameLabel.setAlignment(Pos.CENTER);
 		nameLabel.setWrapText(true);
-		nameLabel.setStyle("-fx-font-size: " + nameFontSize + "px;");
+		nameLabel.setStyle("-fx-font-size: " + fittedNameFontSize + "px;");
+		nameLabel.setTranslateY(innerHeight * 0.015);
 		nameLabel.getStyleClass().add("card-name");
+		if (card.getName() != null && !card.getName().isBlank()) {
+			nameLabel.setTooltip(new Tooltip(card.getName()));
+		}
 
 		Label descriptionLabel = new Label(card.getDescription());
 		descriptionLabel.setMaxWidth(contentWidth);
-		descriptionLabel.setPrefHeight(innerHeight * 0.18);
+		descriptionLabel.setPrefHeight(innerHeight * 0.175);
 		descriptionLabel.setAlignment(Pos.TOP_CENTER);
 		descriptionLabel.setWrapText(true);
 		descriptionLabel.setStyle("-fx-font-size: " + descFontSize + "px;");
@@ -175,6 +188,25 @@ public class CardViewHelper {
 		innerCard.getChildren().addAll(artBackgroundView, frameOverlayView, cardContainer);
 		cardStack.getChildren().add(innerCard);
 		return cardStack;
+	}
+
+	private double computeFittedNameFontSize(String text, double baseFontSize, double maxWidth, double maxHeight) {
+		if (text == null || text.isBlank() || maxWidth <= 0 || maxHeight <= 0) {
+			return baseFontSize;
+		}
+		double fontSize = baseFontSize;
+		double minFontSize = 7.0;
+		Text probe = new Text(text);
+		probe.setWrappingWidth(maxWidth);
+
+		while (fontSize > minFontSize) {
+			probe.setFont(Font.font(Font.getDefault().getFamily(), FontWeight.BOLD, fontSize));
+			if (probe.getLayoutBounds().getHeight() <= maxHeight) {
+				break;
+			}
+			fontSize -= 0.5;
+		}
+		return Math.max(minFontSize, fontSize);
 	}
 
 	private String resolveCardTemplatePath(Card card) {
