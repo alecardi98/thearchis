@@ -1,9 +1,16 @@
 package thearchis.server.controller;
 
+import java.util.Map;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import thearchis.common.game.card.Card;
+import thearchis.common.game.card.CardRarity;
+import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.user.Deck;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -18,6 +25,10 @@ import thearchis.server.handler.Server;
 public class DeckBuilderController {
 
 	private static final Logger logger = LogManager.getLogger("[" + DeckBuilderController.class.getSimpleName() + "]");
+
+	private static final int MAX_DECK_SIZE = 30;
+	private static final int MAX_COPIES_STANDARD = 2;
+	private static final int MAX_COPIES_LEGENDARY = 1;
 
 	private final DeckBuilderRepository deckBuilderRepository;
 
@@ -69,7 +80,101 @@ public class DeckBuilderController {
 	}
 
 	public void handleModifyDeckRequest(ClientHandler clientHandler, Message msg) {
-		// TODO
+		int clientId = clientHandler.getClientId();
+		logger.info("Client #{} : handleModifyDeckRequest : Ricevuta " + msg.getType() + ".", clientId);
+
+		if (clientHandler.getGameState().getUser() == null) {
+			logger.warn("Client #{} : handleModifyDeckRequest : " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
+			return;
+		}
+
+		String nickname = clientHandler.getGameState().getUser().getNickname();
+		Server server = Server.getInstance();
+		if (!server.isUserAuthenticated(nickname)) {
+			logger.warn("Client #{} : handleModifyDeckRequest : " + msg.getType()
+					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
+			return;
+		}
+
+		if (!(msg.getData() instanceof DeckBuilderRequest req) || req.getDeck() == null) {
+			logger.warn("Client #{} : handleModifyDeckRequest : " + msg.getType()
+					+ " rifiutata (payload o deck non valido).", clientId);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
+			return;
+		}
+
+		Deck deck = req.getDeck();
+		if (!isDeckValid(deck)) {
+			logger.warn("Client #{} : handleModifyDeckRequest : Mazzo {} non valido.", clientId, deck.getHero());
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECK_NOT_VALID, null);
+			clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
+			return;
+		}
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck(nickname, deck);
+		OperationStatus status = result.getStatus();
+
+		if (status == OperationStatus.MODIFYDECK_OK && result.getData() != null) {
+			clientHandler.getGameState().getUser().setDecks(result.getData().getDecks());
+		}
+
+		clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
+		logger.info("Client #{} : handleModifyDeckRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
+				status);
+	}
+
+	private boolean isDeckValid(Deck deck) {
+		if (deck == null || deck.getHero() == null || deck.getHero() == HeroName.NONE || deck.getCards() == null) {
+			logger.warn("isDeckValid : Deck non valido.");
+			return false;
+		}
+
+		HeroName deckHero = deck.getHero();
+		int totalCards = 0;
+
+		for (Map.Entry<Integer, Integer> entry : deck.getCards().entrySet()) {
+			Integer cardIdObj = entry.getKey();
+			Integer quantityObj = entry.getValue();
+
+			if (cardIdObj == null || quantityObj == null || quantityObj <= 0) {
+				logger.warn("isDeckValid : Quantità {} o cardId #{} non valido.", quantityObj, cardIdObj);
+				return false;
+			}
+
+			totalCards += quantityObj;
+			if (totalCards > MAX_DECK_SIZE) {
+				logger.warn("isDeckValid : Superato limite massimo di {} carte.", MAX_DECK_SIZE);
+				return false;
+			}
+
+			Card card = MasterSet.getInstance().getCardById(cardIdObj);
+			if (card == null) {
+				logger.warn("isDeckValid : Carta #{} inesistente in MasterSet.", cardIdObj);
+				return false;
+			}
+
+			HeroName cardHero = card.getHero();
+			if (cardHero != HeroName.NONE && cardHero != deckHero) {
+				logger.warn("isDeckValid : Carta #{} (eroe {}) non compatibile con mazzo {}.", cardIdObj, cardHero,
+						deckHero);
+				return false;
+			}
+
+			int maxCopies = (card.getRarity() == CardRarity.LEGENDARY) ? MAX_COPIES_LEGENDARY : MAX_COPIES_STANDARD;
+			if (quantityObj > maxCopies) {
+				logger.warn("isDeckValid : Troppi esemplari ({} > {}) per carta #{}.", quantityObj, maxCopies,
+						cardIdObj);
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	public void handleBattleDeckRequest(ClientHandler clientHandler, Message msg) {

@@ -318,7 +318,34 @@ public class ServerListener implements Runnable {
 	}
 
 	private void handleModifyDeckResponse(Message msg) {
-		// TODO
+		OperationResult<?> result = extractAndValidateResult(msg);
+		if (result == null) {
+			return;
+		}
+		OperationStatus status = result.getStatus();
+		logger.info("handleModifyDeckResponse : Esito " + MessageType.MODIFYDECK_REQUEST + " -> {}.", status);
+
+		if (status == OperationStatus.MODIFYDECK_OK) {
+			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
+					|| deckBuilderResponse.getDecks() == null) {
+				logger.fatal("[GUI] ERRORE FATALE : ModifyDeck : " + OperationStatus.MODIFYDECK_OK
+						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
+						+ " valida. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			if (client.getGameState().getUser() == null) {
+				logger.fatal("[GUI] ERRORE FATALE : ModifyDeck : " + DeckBuilderResponse.class.getSimpleName()
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			client.getGameState().getUser().setDecks(deckBuilderResponse.getDecks());
+		}
+
+		client.notifyObservers(result);
 	}
 
 	private void handleBattleDeckResponse(Message msg) {

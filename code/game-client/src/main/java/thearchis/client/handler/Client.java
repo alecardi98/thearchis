@@ -21,25 +21,28 @@ import thearchis.common.message.request.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
+import thearchis.common.game.state.user.Deck;
 import thearchis.common.game.state.user.User;
 
 public class Client {
 	private static final Logger logger = LogManager.getLogger("[" + Client.class.getSimpleName() + "]");
+
+	private static final String HOST = "localhost";
+//	private static final String HOST = "204.216.208.188";
+	private static final int PORT = 443;
+
 	private ObjectOutputStream out;
 	private ObjectInputStream in;
 	private Socket socket;
 	private ServerListener serverListener;
 	private final AtomicBoolean isDisconnecting = new AtomicBoolean(false);
 
-	private GameState gameState;
-
 	private final List<ClientObserver> observers = new CopyOnWriteArrayList<>();
 
-	private static final String HOST = "localhost";
-//	private static final String HOST = "204.216.208.188";
-	private static final int PORT = 443;
+	private GameState gameState;
 
 	public Client() {
 		gameState = new GameState(ClientState.NOT_AUTHENTICATED);
@@ -235,11 +238,24 @@ public class Client {
 		sendMessage(msg);
 	}
 
-	public synchronized void sendModifyDeckRequest() {
-		// TODO
+	public synchronized void sendModifyDeckRequest(Deck deck) {
+		if (gameState.getUser() == null) {
+			logger.error("sendModifyDeckRequest : Errore nell'invio della " + MessageType.MODIFYDECK_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		if (deck == null) {
+			logger.error("sendModifyDeckRequest : Errore nell'invio della " + MessageType.MODIFYDECK_REQUEST + " ("
+					+ Deck.class.getSimpleName() + " null).");
+			return;
+		}
+
+		DeckBuilderRequest deckBuilderData = new DeckBuilderRequest(deck);
+		Message msg = new Message(MessageType.MODIFYDECK_REQUEST, deckBuilderData);
+		sendMessage(msg);
 	}
 
-	public synchronized void sendBattleDeckRequest() {
+	public synchronized void sendBattleDeckRequest(HeroName hero) {
 		// TODO
 	}
 

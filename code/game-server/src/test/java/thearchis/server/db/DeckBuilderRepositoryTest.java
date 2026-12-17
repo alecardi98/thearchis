@@ -10,8 +10,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -27,6 +30,7 @@ import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
 import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.state.user.Deck;
 import thearchis.common.message.response.DeckBuilderResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -127,6 +131,156 @@ class DeckBuilderRepositoryTest {
 		when(mockUsersCollection.find(any(Bson.class))).thenThrow(new MongoException("Connection lost"));
 
 		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.getDeckBuilderData("user");
+
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertNull(result.getData());
+	}
+
+	@Test
+	@DisplayName("modifyDeck: rifiuta parametri non validi senza toccare il DB")
+	void testModifyDeckInvalidParams() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck validDeck = new Deck(HeroName.BRAKKAR, cards);
+
+		OperationResult<DeckBuilderResponse> nullNickResult = deckBuilderRepository.modifyDeck(null, validDeck);
+		assertEquals(OperationStatus.BAD_REQUEST, nullNickResult.getStatus());
+		assertNull(nullNickResult.getData());
+
+		OperationResult<DeckBuilderResponse> blankNickResult = deckBuilderRepository.modifyDeck("   ", validDeck);
+		assertEquals(OperationStatus.BAD_REQUEST, blankNickResult.getStatus());
+		assertNull(blankNickResult.getData());
+
+		OperationResult<DeckBuilderResponse> nullDeckResult = deckBuilderRepository.modifyDeck("user", null);
+		assertEquals(OperationStatus.BAD_REQUEST, nullDeckResult.getStatus());
+		assertNull(nullDeckResult.getData());
+
+		verify(mockUsersCollection, never()).find(any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: rifiuta se l'utente non viene trovato")
+	void testModifyDeckUserNotFound() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+		when(mockFindIterable.first()).thenReturn(null);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("UnknownUser", deck);
+
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: restituisce DB_ERROR se il documento utente ha collection o decks mancanti o corrotti")
+	void testModifyDeckCorruptedDocument() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Document missingCollectionDoc = new Document().append("nickname", "user").append("decks",
+				Collections.emptyList());
+		Document missingDecksDoc = new Document().append("nickname", "user").append("collection",
+				new Document().append("cards", new Document()));
+		Document wrongTypeDecksDoc = new Document().append("nickname", "user")
+				.append("collection", new Document().append("cards", new Document())).append("decks", "not_a_list");
+
+		for (Document doc : List.of(missingCollectionDoc, missingDecksDoc, wrongTypeDecksDoc)) {
+			when(mockFindIterable.first()).thenReturn(doc);
+			OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", deck);
+			assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+			assertNull(result.getData());
+		}
+
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: rifiuta se l'utente non possiede abbastanza copie di una carta")
+	void testModifyDeckInsufficientCardQuantity() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(101, 2);
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Document collectionDoc = new Document().append("cards", new Document().append("101", 1));
+		Document userDoc = new Document().append("nickname", "user").append("collection", collectionDoc).append("decks",
+				Collections.emptyList());
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", deck);
+
+		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
+		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: aggiorna il mazzo esistente dello stesso eroe, imposta battleDeck a false e salva su DB")
+	void testModifyDeckReplaceExistingDeckSuccess() {
+		Map<Integer, Integer> newCards = new HashMap<>();
+		newCards.put(101, 2);
+		Deck modifiedDeck = new Deck(HeroName.BRAKKAR, newCards);
+		modifiedDeck.setBattleDeck(true);
+
+		Document oldBrakkarDeckDoc = new Document().append("hero", HeroName.BRAKKAR.name()).append("battleDeck", true)
+				.append("cards", new Document().append("101", 1));
+		Document malakorDeckDoc = new Document().append("hero", HeroName.MALAKOR.name()).append("battleDeck", false)
+				.append("cards", new Document().append("201", 1));
+
+		List<Document> initialDecks = new ArrayList<>();
+		initialDecks.add(oldBrakkarDeckDoc);
+		initialDecks.add(malakorDeckDoc);
+
+		Document collectionDoc = new Document().append("cards", new Document().append("101", 2).append("201", 1));
+		Document userDoc = new Document().append("nickname", "user").append("collection", collectionDoc).append("decks",
+				initialDecks);
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", modifiedDeck);
+
+		assertEquals(OperationStatus.MODIFYDECK_OK, result.getStatus());
+		assertNotNull(result.getData());
+		assertEquals(2, result.getData().getDecks().size());
+
+		Deck updatedBrakkarDeck = result.getData().getDecks().stream().filter(d -> d.getHero() == HeroName.BRAKKAR)
+				.findFirst().orElseThrow();
+		assertEquals(2, updatedBrakkarDeck.getCards().get(101));
+		assertEquals(false, updatedBrakkarDeck.isBattleDeck());
+		assertEquals(false, modifiedDeck.isBattleDeck());
+
+		verify(mockUsersCollection).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: aggiunge un nuovo mazzo se non esiste per l'eroe indicato")
+	void testModifyDeckAddNewDeckSuccess() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(101, 1);
+		Deck newDeck = new Deck(HeroName.BRAKKAR, cards);
+
+		Document collectionDoc = new Document().append("cards", new Document().append("101", 2));
+		Document userDoc = new Document().append("nickname", "user").append("collection", collectionDoc).append("decks",
+				new ArrayList<>());
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", newDeck);
+
+		assertEquals(OperationStatus.MODIFYDECK_OK, result.getStatus());
+		assertNotNull(result.getData());
+		assertEquals(1, result.getData().getDecks().size());
+		assertEquals(HeroName.BRAKKAR, result.getData().getDecks().get(0).getHero());
+		assertEquals(false, result.getData().getDecks().get(0).isBattleDeck());
+
+		verify(mockUsersCollection).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: gestisce MongoException restituendo DB_ERROR")
+	void testModifyDeckMongoExceptionReturnsDbError() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+		when(mockUsersCollection.find(any(Bson.class))).thenThrow(new MongoException("Connection lost"));
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", deck);
 
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		assertNull(result.getData());

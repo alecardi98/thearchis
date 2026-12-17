@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+
 import static org.mockito.Mockito.times;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
+import thearchis.common.game.state.user.Deck;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -65,6 +67,7 @@ class ClientTest {
 			client.sendShopRequest();
 			client.sendBuyRequest(CardSet.CLASSIC_SET);
 			client.sendDeckBuilderRequest();
+			client.sendModifyDeckRequest(mock(Deck.class));
 		});
 	}
 
@@ -86,6 +89,8 @@ class ClientTest {
 		spyClient.sendBackNavigationRequest();
 		spyClient.sendShopRequest();
 		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
+		spyClient.sendDeckBuilderRequest();
+		spyClient.sendModifyDeckRequest(mock(Deck.class));
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -294,6 +299,34 @@ class ClientTest {
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.DECKBUILDER_REQUEST, sent.getType());
 		assertInstanceOf(DeckBuilderRequest.class, sent.getData());
+	}
+
+	@Test
+	@DisplayName("sendModifyDeckRequest: con deck null non chiama sendMessage")
+	void testSendModifyDeckRequestNullDeck() {
+		Client spyClient = createAuthenticatedSpyClient();
+
+		spyClient.sendModifyDeckRequest(null);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendModifyDeckRequest: con deck valido costruisce il Message MODIFYDECK_REQUEST corretto")
+	void testSendModifyDeckRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		Deck mockDeck = mock(Deck.class);
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendModifyDeckRequest(mockDeck);
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.MODIFYDECK_REQUEST, sent.getType());
+		assertInstanceOf(DeckBuilderRequest.class, sent.getData());
+		assertEquals(mockDeck, ((DeckBuilderRequest) sent.getData()).getDeck());
 	}
 
 	@Test

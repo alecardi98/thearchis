@@ -629,6 +629,84 @@ class ServerListenerTest {
 	}
 
 	@Test
+	@DisplayName("handleModifyDeckResponse: aggiorna mazzi del user su MODIFYDECK_OK valido e notifica gli observer per tutti gli status")
+	void testHandleModifyDeckResponseSuccess() throws Exception {
+		User mockuser = mock(User.class);
+		when(mockGameState.getUser()).thenReturn(mockuser);
+
+		List<Deck> updatedDecks = new ArrayList<>();
+		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(updatedDecks);
+
+		Message okMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.MODIFYDECK_OK, deckBuilderResponse));
+		Message deckNotValidMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.DECK_NOT_VALID, null));
+		Message badReqMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.BAD_REQUEST, null));
+		Message dbErrMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.DB_ERROR, null));
+		Message unknownStatusMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.LOGIN_OK, null));
+
+		ObjectInputStream in = createInputStream(okMsg, deckNotValidMsg, badReqMsg, dbErrMsg, unknownStatusMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+
+		assertDoesNotThrow(() -> serverListener.run());
+		verify(mockuser, times(1)).setDecks(updatedDecks);
+		verify(mockClient, times(5)).notifyObservers(any(OperationResult.class));
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleModifyDeckResponse: disconnette il client senza notificare gli observer se payload non contiene una DeckBuilderResponse valida")
+	void testHandleModifyDeckResponseInvalidPayload() throws Exception {
+		Message nullPayloadMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.MODIFYDECK_OK, null));
+
+		DeckBuilderResponse nullDecksResponse = mock(DeckBuilderResponse.class, withSettings().serializable());
+		lenient().when(nullDecksResponse.getDecks()).thenReturn(null);
+		Message nullDecksPayloadMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.MODIFYDECK_OK, nullDecksResponse));
+
+		ObjectInputStream in = createInputStream(nullPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, never()).notifyObservers(any());
+		verify(mockClient, times(1)).serverDisconnection();
+
+		reset(mockClient, mockGameState);
+		lenient().when(mockClient.getGameState()).thenReturn(mockGameState);
+
+		ObjectInputStream in2 = createInputStream(nullDecksPayloadMsg, null);
+		serverListener = new ServerListener(in2, mockClient);
+		lenient().doAnswer(inv -> {
+			serverListener.stopListener();
+			return null;
+		}).when(mockClient).serverDisconnection();
+		serverListener.run();
+
+		verify(mockClient, never()).notifyObservers(any());
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
+	@DisplayName("handleModifyDeckResponse: disconnette il client senza notificare gli observer se user locale è null")
+	void testHandleModifyDeckResponseNullUser() throws Exception {
+		when(mockGameState.getUser()).thenReturn(null);
+
+		Message validPayloadMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
+				new OperationResult<>(OperationStatus.MODIFYDECK_OK, new DeckBuilderResponse(new ArrayList<>())));
+
+		ObjectInputStream in = createInputStream(validPayloadMsg, null);
+		serverListener = new ServerListener(in, mockClient);
+		serverListener.run();
+
+		verify(mockClient, never()).notifyObservers(any());
+		verify(mockClient, times(1)).serverDisconnection();
+	}
+
+	@Test
 	@DisplayName("handleBackNavigationResponse: aggiorna stato su BACKNAVIGATION_OK, notifica gli observer e gestisce errori senza clearUser")
 	void testHandleBackNavigationResponseSuccess() throws Exception {
 		Message okMsg = new Message(MessageType.BACKNAVIGATION_RESPONSE,

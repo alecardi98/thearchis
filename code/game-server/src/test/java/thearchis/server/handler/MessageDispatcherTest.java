@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
+import thearchis.common.game.state.user.Deck;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
@@ -253,6 +254,24 @@ class MessageDispatcherTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST per utente non IN_DECKBUILDER")
+	void testDispatchInvalidModifyDeckRequest() {
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+
+		Message modifyDeckMsg = new Message(MessageType.MODIFYDECK_REQUEST, new DeckBuilderRequest(mock(Deck.class)));
+		messageDispatcher.dispatch(mockClientHandler, modifyDeckMsg);
+
+		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler, times(1)).sendMessage(messageCaptor.capture());
+
+		Message response = messageCaptor.getValue();
+		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+	}
+
+	@Test
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente in stato non valido")
 	void testDispatchInvalidBackNavigationRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
@@ -374,6 +393,20 @@ class MessageDispatcherTest {
 
 		DeckBuilderController deckController = mockedDeckController.constructed().get(0);
 		verify(deckController).handleDeckBuilderRequest(mockClientHandler, validDeckBuilderMsg);
+	}
+
+	@Test
+	@DisplayName("Inoltra MODIFYDECK_REQUEST a DeckBuilderController")
+	void testDispatchValidModifyDeckRequest() {
+		when(mockGameState.getState()).thenReturn(ClientState.IN_DECKBUILDER);
+
+		Message validModifyDeckMsg = new Message(MessageType.MODIFYDECK_REQUEST,
+				new DeckBuilderRequest(mock(Deck.class)));
+
+		messageDispatcher.dispatch(mockClientHandler, validModifyDeckMsg);
+
+		DeckBuilderController deckController = mockedDeckController.constructed().get(0);
+		verify(deckController).handleModifyDeckRequest(mockClientHandler, validModifyDeckMsg);
 	}
 
 	@Test
