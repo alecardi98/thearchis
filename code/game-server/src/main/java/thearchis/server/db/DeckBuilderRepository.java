@@ -15,9 +15,10 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.Updates;
 
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.message.response.DeckBuilderResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -61,8 +62,9 @@ public class DeckBuilderRepository {
 				return result;
 			}
 
-			List<Deck> decks = documentMapper.parseDecksFromDocumentList(decksDocList);
-			DeckBuilderResponse response = new DeckBuilderResponse(decks);
+			List<Deck> parsedDecks = documentMapper.parseDecksFromDocumentList(decksDocList);
+			DeckList deckList = new DeckList(parsedDecks);
+			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
 			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECKBUILDER_OK,
 					response);
 			return result;
@@ -154,10 +156,16 @@ public class DeckBuilderRepository {
 				updatedDecksList.add(updatedDeckDoc);
 			}
 
-			usersCollection.updateOne(filter, Updates.set("decks", updatedDecksList));
+			List<Deck> parsedDecks = documentMapper.parseDecksFromDocumentList(updatedDecksList);
+			DeckList deckList = new DeckList(parsedDecks);
+			List<Document> normalizedDecksDocList = new ArrayList<>();
+			for (Deck normalizedDeck : deckList.getDecks()) {
+				normalizedDecksDocList.add(documentMapper.toDocumentFromDeck(normalizedDeck));
+			}
 
-			List<Deck> updatedDecks = documentMapper.parseDecksFromDocumentList(updatedDecksList);
-			DeckBuilderResponse response = new DeckBuilderResponse(updatedDecks);
+			usersCollection.updateOne(filter, Updates.set("decks", normalizedDecksDocList));
+
+			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
 			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.MODIFYDECK_OK,
 					response);
 			logger.info("Utente {} : modifyDeck : Mazzo {} aggiornato con successo.", nickname, deck.getHero());

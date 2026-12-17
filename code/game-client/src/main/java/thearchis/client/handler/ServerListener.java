@@ -295,7 +295,7 @@ public class ServerListener implements Runnable {
 
 		if (status == OperationStatus.DECKBUILDER_OK) {
 			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
-					|| deckBuilderResponse.getDecks() == null) {
+					|| deckBuilderResponse.getDeckList() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : DeckBuilder : " + OperationStatus.DECKBUILDER_OK
 						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
 						+ " valida. Disconnessione.");
@@ -310,7 +310,7 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			client.getGameState().getUser().setDecks(deckBuilderResponse.getDecks());
+			client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
 			client.getGameState().setState(ClientState.IN_DECKBUILDER);
 		}
 
@@ -327,7 +327,7 @@ public class ServerListener implements Runnable {
 
 		if (status == OperationStatus.MODIFYDECK_OK) {
 			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
-					|| deckBuilderResponse.getDecks() == null) {
+					|| deckBuilderResponse.getDeckList() == null) {
 				logger.fatal("[GUI] ERRORE FATALE : ModifyDeck : " + OperationStatus.MODIFYDECK_OK
 						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
 						+ " valida. Disconnessione.");
@@ -342,7 +342,7 @@ public class ServerListener implements Runnable {
 				return;
 			}
 
-			client.getGameState().getUser().setDecks(deckBuilderResponse.getDecks());
+			client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
 		}
 
 		client.notifyObservers(result);

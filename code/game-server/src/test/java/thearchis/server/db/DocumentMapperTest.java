@@ -5,9 +5,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
-import thearchis.common.game.state.user.Deck;
 import thearchis.common.game.state.user.User;
 
 import java.util.ArrayList;
@@ -77,7 +77,7 @@ class DocumentMapperTest {
 		assertEquals(2, user.getLosses());
 		assertEquals(50, user.getCollection().getDust());
 		assertEquals(2, user.getCollection().getCardQuantity(101));
-		assertEquals(1, user.getDecks().size());
+		assertEquals(HeroName.values().length - 1, user.getDeckList().getDecks().size());
 	}
 
 	@Test

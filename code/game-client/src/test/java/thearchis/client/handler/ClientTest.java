@@ -20,7 +20,7 @@ import org.mockito.ArgumentCaptor;
 
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;

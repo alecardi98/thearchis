@@ -22,4 +22,11 @@ class CollectionRequestTest {
 		assertThrows(IllegalArgumentException.class, () -> new CollectionRequest(-1));
 	}
 
+	@Test
+	@DisplayName("Costruttore: overload inizializza correttamente cardId")
+	void testOverloadConstructor() {
+		CollectionRequest request = new CollectionRequest();
+		assertEquals(request.getCardId(), CollectionRequest.getCollectionRequestValue());
+	}
+
 }

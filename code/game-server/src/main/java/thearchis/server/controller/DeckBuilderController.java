@@ -8,9 +8,9 @@ import org.apache.logging.log4j.Logger;
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
 import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.state.user.Deck;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -71,7 +71,7 @@ public class DeckBuilderController {
 
 		if (status == OperationStatus.DECKBUILDER_OK && result.getData() != null) {
 			clientHandler.getGameState().setState(ClientState.IN_DECKBUILDER);
-			clientHandler.getGameState().getUser().setDecks(result.getData().getDecks());
+			clientHandler.getGameState().getUser().setDeckList(result.getData().getDeckList());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.DECKBUILDER_RESPONSE, result));
@@ -121,7 +121,7 @@ public class DeckBuilderController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.MODIFYDECK_OK && result.getData() != null) {
-			clientHandler.getGameState().getUser().setDecks(result.getData().getDecks());
+			clientHandler.getGameState().getUser().setDeckList(result.getData().getDeckList());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));

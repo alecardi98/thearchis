@@ -3,9 +3,11 @@ package thearchis.common.game.state.user;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
+
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -16,54 +18,57 @@ class UserTest {
 	@DisplayName("Costruttore: inizializza correttamente un user")
 	void testValidUserCreation() {
 		Collection collection = mock(Collection.class);
-		List<Deck> decks = new ArrayList<>();
-		decks.add(mock(Deck.class));
+		HeroName validHero = HeroName.values()[0] != HeroName.NONE ? HeroName.values()[0] : HeroName.values()[1];
+		ArrayList<Deck> decks = new ArrayList<>();
+		decks.add(new Deck(validHero, new HashMap<>()));
+		DeckList deckList = new DeckList(decks);
 
-		User user = new User("nick", 100, collection, decks, 1, 0);
+		User user = new User("nick", 100, collection, deckList, 1, 0);
 
 		assertEquals("nick", user.getNickname());
 		assertEquals(100, user.getCoins());
 		assertSame(collection, user.getCollection());
-		assertSame(decks, user.getDecks());
-		assertSame(1, user.getWins());
-		assertSame(0, user.getLosses());
+		assertSame(deckList, user.getDeckList());
+		assertEquals(1, user.getWins());
+		assertEquals(0, user.getLosses());
 	}
 
 	@Test
 	@DisplayName("Costruttore: IllegalArgumentException per nickname null o vuoto")
 	void testConstructorInvalidNickname() {
 		Collection collection = mock(Collection.class);
-		List<Deck> decks = Collections.emptyList();
+		DeckList deckList = new DeckList(new ArrayList<>());
 
-		assertThrows(IllegalArgumentException.class, () -> new User(null, 100, collection, decks, 0, 0));
-		assertThrows(IllegalArgumentException.class, () -> new User("   ", 100, collection, decks, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> new User(null, 100, collection, deckList, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> new User("   ", 100, collection, deckList, 0, 0));
 	}
 
 	@Test
 	@DisplayName("Costruttore: IllegalArgumentException per valori numerici negativi")
 	void testConstructorNegativeNumbers() {
 		Collection collection = mock(Collection.class);
-		List<Deck> decks = Collections.emptyList();
+		DeckList deckList = new DeckList(new ArrayList<>());
 
-		assertThrows(IllegalArgumentException.class, () -> new User("nick", -1, collection, decks, 0, 0));
-		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, collection, decks, -1, 0));
-		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, collection, decks, 0, -1));
+		assertThrows(IllegalArgumentException.class, () -> new User("nick", -1, collection, deckList, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, collection, deckList, -1, 0));
+		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, collection, deckList, 0, -1));
 	}
 
 	@Test
-	@DisplayName("Costruttore: IllegalArgumentException per collection o decks null")
+	@DisplayName("Costruttore: IllegalArgumentException per collection o deckList null")
 	void testConstructorNullObjects() {
 		Collection collection = mock(Collection.class);
-		List<Deck> decks = Collections.emptyList();
+		DeckList deckList = new DeckList(new ArrayList<>());
 
-		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, null, decks, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, null, deckList, 0, 0));
 		assertThrows(IllegalArgumentException.class, () -> new User("nick", 100, collection, null, 0, 0));
 	}
 
 	@Test
 	@DisplayName("setNickname: IllegalArgumentException se nickname null o vuoto")
 	void testSetNickname() {
-		User user = new User("nick", 50, mock(Collection.class), Collections.emptyList(), 1, 1);
+		DeckList deckList = new DeckList(new ArrayList<>());
+		User user = new User("nick", 50, mock(Collection.class), deckList, 1, 1);
 
 		user.setNickname("user");
 		assertEquals("user", user.getNickname());
@@ -75,7 +80,8 @@ class UserTest {
 	@Test
 	@DisplayName("setCollection: IllegalArgumentException se collection null")
 	void testSetCollection() {
-		User user = new User("nick", 50, mock(Collection.class), Collections.emptyList(), 1, 1);
+		DeckList deckList = new DeckList(new ArrayList<>());
+		User user = new User("nick", 50, mock(Collection.class), deckList, 1, 1);
 		Collection newCollection = mock(Collection.class);
 
 		user.setCollection(newCollection);
@@ -87,7 +93,8 @@ class UserTest {
 	@Test
 	@DisplayName("setCoins: IllegalArgumentException se coins < 0")
 	void testSetCoins() {
-		User user = new User("nick", 50, mock(Collection.class), Collections.emptyList(), 1, 1);
+		DeckList deckList = new DeckList(new ArrayList<>());
+		User user = new User("nick", 50, mock(Collection.class), deckList, 1, 1);
 
 		user.setCoins(120);
 		assertEquals(120, user.getCoins());
@@ -96,16 +103,19 @@ class UserTest {
 	}
 
 	@Test
-	@DisplayName("setDecks: IllegalArgumentException se decks null")
-	void testSetDecks() {
-		User user = new User("nick", 50, mock(Collection.class), Collections.emptyList(), 1, 1);
-		List<Deck> newDecks = new ArrayList<>();
-		newDecks.add(mock(Deck.class));
+	@DisplayName("setDeckList: IllegalArgumentException se deckList null")
+	void testSetDeckList() {
+		DeckList initialDeckList = new DeckList(new ArrayList<>());
+		User user = new User("nick", 50, mock(Collection.class), initialDeckList, 1, 1);
+		HeroName validHero = HeroName.values()[0] != HeroName.NONE ? HeroName.values()[0] : HeroName.values()[1];
+		ArrayList<Deck> decks = new ArrayList<>();
+		decks.add(new Deck(validHero, new HashMap<>()));
+		DeckList newDeckList = new DeckList(decks);
 
-		user.setDecks(newDecks);
-		assertSame(newDecks, user.getDecks());
+		user.setDeckList(newDeckList);
+		assertSame(newDeckList, user.getDeckList());
 
-		assertThrows(IllegalArgumentException.class, () -> user.setDecks(null));
+		assertThrows(IllegalArgumentException.class, () -> user.setDeckList(null));
 	}
 
 }

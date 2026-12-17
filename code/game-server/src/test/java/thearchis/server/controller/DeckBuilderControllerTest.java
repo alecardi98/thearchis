@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -31,10 +30,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
 import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -179,7 +179,7 @@ class DeckBuilderControllerTest {
 
 		deckBuilderController.handleDeckBuilderRequest(mockClientHandler, message);
 
-		verify(mockUser, never()).setDecks(anyList());
+		verify(mockUser, never()).setDeckList(any(DeckList.class));
 		verify(mockGameState, never()).setState(ClientState.IN_DECKBUILDER);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -197,9 +197,12 @@ class DeckBuilderControllerTest {
 	void testHandleDeckBuilderRequestSuccess() {
 		setupAuthenticatedUser();
 
+		Deck mockDeck = mock(Deck.class);
+		when(mockDeck.getHero()).thenReturn(HeroName.BRAKKAR);
 		List<Deck> fakeDecks = new ArrayList<>();
-		fakeDecks.add(mock(Deck.class));
-		DeckBuilderResponse fakeResponseData = new DeckBuilderResponse(fakeDecks);
+		fakeDecks.add(mockDeck);
+		DeckList fakeDeckList = new DeckList(fakeDecks);
+		DeckBuilderResponse fakeResponseData = new DeckBuilderResponse(fakeDeckList);
 
 		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
 				.thenReturn(new OperationResult<>(OperationStatus.DECKBUILDER_OK, fakeResponseData));
@@ -208,7 +211,7 @@ class DeckBuilderControllerTest {
 
 		deckBuilderController.handleDeckBuilderRequest(mockClientHandler, message);
 
-		verify(mockUser).setDecks(fakeDecks);
+		verify(mockUser).setDeckList(fakeDeckList);
 		verify(mockGameState).setState(ClientState.IN_DECKBUILDER);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
@@ -447,7 +450,7 @@ class DeckBuilderControllerTest {
 
 			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
 
-			verify(mockUser, never()).setDecks(anyList());
+			verify(mockUser, never()).setDeckList(any(DeckList.class));
 
 			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 			verify(mockClientHandler).sendMessage(captor.capture());
@@ -475,7 +478,8 @@ class DeckBuilderControllerTest {
 
 		List<Deck> updatedDecks = new ArrayList<>();
 		updatedDecks.add(deck);
-		DeckBuilderResponse fakeResponseData = new DeckBuilderResponse(updatedDecks);
+		DeckList updatedDeckList = new DeckList(updatedDecks);
+		DeckBuilderResponse fakeResponseData = new DeckBuilderResponse(updatedDeckList);
 
 		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
 			MasterSet mockMasterSet = mock(MasterSet.class);
@@ -489,7 +493,7 @@ class DeckBuilderControllerTest {
 
 			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
 
-			verify(mockUser).setDecks(updatedDecks);
+			verify(mockUser).setDeckList(updatedDeckList);
 
 			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 			verify(mockClientHandler).sendMessage(captor.capture());

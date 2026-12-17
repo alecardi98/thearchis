@@ -14,9 +14,9 @@ import com.mongodb.client.model.Filters;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.MasterSet;
-import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.state.user.Collection;
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -57,13 +57,11 @@ public class AuthenticationRepository {
 			Collection initialCollectionObj = new Collection(initialCardsMap, INITIAL_DUST);
 			Document initialCollection = documentMapper.toDocumentFromCollection(initialCollectionObj);
 
+			DeckList initialDeckList = new DeckList(new ArrayList<>());
 			ArrayList<Document> initialDecks = new ArrayList<>();
-			for (HeroName hero : HeroName.values()) {
-				if (hero != HeroName.NONE) {
-					Deck deckObj = new Deck(hero, new HashMap<>());
-					Document deckDoc = documentMapper.toDocumentFromDeck(deckObj);
-					initialDecks.add(deckDoc);
-				}
+			for (Deck deckObj : initialDeckList.getDecks()) {
+				Document deckDoc = documentMapper.toDocumentFromDeck(deckObj);
+				initialDecks.add(deckDoc);
 			}
 
 			Document newUser = new Document().append("nickname", nickname).append("password", password)
@@ -134,4 +132,5 @@ public class AuthenticationRepository {
 			return result;
 		}
 	}
+
 }

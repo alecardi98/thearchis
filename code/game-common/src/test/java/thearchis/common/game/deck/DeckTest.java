@@ -1,4 +1,4 @@
-package thearchis.common.game.state.user;
+package thearchis.common.game.deck;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +33,35 @@ class DeckTest {
 	@DisplayName("Costruttore: IllegalArgumentException se cards è null")
 	void testConstructorNullCards() {
 		assertThrows(IllegalArgumentException.class, () -> new Deck(HeroName.LYRA, null));
+	}
+
+	@Test
+	@DisplayName("addCard: aggiunge una carta se esiste già nella mappa o se non esiste, e non fa nulla se quantità non > 0")
+	void testAddCard() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.AETHELGARD, cards);
+
+		deck.addCard(10, 0);
+		assertFalse(deck.getCards().containsKey(10));
+
+		deck.addCard(10, 1);
+		assertTrue(deck.getCards().containsKey(10));
+
+		deck.addCard(10, 1);
+		assertEquals(deck.getCards().get(10), 2);
+	}
+
+	@Test
+	@DisplayName("Getter&Setter: verifica che i getter ed i setter funzionino")
+	void testGetterSetter() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.AETHELGARD, cards);
+
+		assertEquals(deck.getHero(), HeroName.AETHELGARD);
+		assertEquals(deck.getCards(), cards);
+
+		deck.setBattleDeck(true);
+		assertTrue(deck.isBattleDeck());
 	}
 
 }

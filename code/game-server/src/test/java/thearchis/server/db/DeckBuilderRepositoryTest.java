@@ -3,7 +3,6 @@ package thearchis.server.db;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -29,8 +28,8 @@ import com.mongodb.MongoException;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.state.user.Deck;
 import thearchis.common.message.response.DeckBuilderResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -104,8 +103,8 @@ class DeckBuilderRepositoryTest {
 
 		assertEquals(OperationStatus.DECKBUILDER_OK, result.getStatus());
 		assertNotNull(result.getData());
-		assertNotNull(result.getData().getDecks());
-		assertTrue(result.getData().getDecks().isEmpty());
+		assertNotNull(result.getData().getDeckList());
+		assertEquals(HeroName.values().length - 1, result.getData().getDeckList().getDecks().size());
 	}
 
 	@Test
@@ -121,8 +120,10 @@ class DeckBuilderRepositoryTest {
 
 		assertEquals(OperationStatus.DECKBUILDER_OK, result.getStatus());
 		assertNotNull(result.getData());
-		assertEquals(1, result.getData().getDecks().size());
-		assertEquals(HeroName.values()[0], result.getData().getDecks().get(0).getHero());
+		assertEquals(HeroName.values().length - 1, result.getData().getDeckList().getDecks().size());
+		Deck foundDeck = result.getData().getDeckList().getDecks().stream()
+				.filter(d -> d.getHero() == HeroName.values()[0]).findFirst().orElseThrow();
+		assertEquals(HeroName.values()[0], foundDeck.getHero());
 	}
 
 	@Test
@@ -239,10 +240,10 @@ class DeckBuilderRepositoryTest {
 
 		assertEquals(OperationStatus.MODIFYDECK_OK, result.getStatus());
 		assertNotNull(result.getData());
-		assertEquals(2, result.getData().getDecks().size());
+		assertEquals(HeroName.values().length - 1, result.getData().getDeckList().getDecks().size());
 
-		Deck updatedBrakkarDeck = result.getData().getDecks().stream().filter(d -> d.getHero() == HeroName.BRAKKAR)
-				.findFirst().orElseThrow();
+		Deck updatedBrakkarDeck = result.getData().getDeckList().getDecks().stream()
+				.filter(d -> d.getHero() == HeroName.BRAKKAR).findFirst().orElseThrow();
 		assertEquals(2, updatedBrakkarDeck.getCards().get(101));
 		assertEquals(false, updatedBrakkarDeck.isBattleDeck());
 		assertEquals(false, modifiedDeck.isBattleDeck());
@@ -266,9 +267,11 @@ class DeckBuilderRepositoryTest {
 
 		assertEquals(OperationStatus.MODIFYDECK_OK, result.getStatus());
 		assertNotNull(result.getData());
-		assertEquals(1, result.getData().getDecks().size());
-		assertEquals(HeroName.BRAKKAR, result.getData().getDecks().get(0).getHero());
-		assertEquals(false, result.getData().getDecks().get(0).isBattleDeck());
+		assertEquals(HeroName.values().length - 1, result.getData().getDeckList().getDecks().size());
+		Deck addedDeck = result.getData().getDeckList().getDecks().stream().filter(d -> d.getHero() == HeroName.BRAKKAR)
+				.findFirst().orElseThrow();
+		assertEquals(HeroName.BRAKKAR, addedDeck.getHero());
+		assertEquals(false, addedDeck.isBattleDeck());
 
 		verify(mockUsersCollection).updateOne(any(Bson.class), any(Bson.class));
 	}

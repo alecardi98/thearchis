@@ -68,4 +68,13 @@ class CollectionTest {
 		assertFalse(collection.removeCard(5));
 	}
 
+	@Test
+	@DisplayName("getCards: ritorna correttamente cards")
+	void testGetCards() {
+		Map<Integer, Integer> map = new HashMap<>();
+		Collection collection = new Collection(map, 100);
+
+		assertEquals(map, collection.getCards());
+	}
+
 }

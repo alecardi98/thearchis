@@ -9,9 +9,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bson.Document;
 
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 
 public class DocumentMapper {
@@ -46,12 +47,13 @@ public class DocumentMapper {
 				return null;
 			}
 			List<Deck> decks = parseDecksFromDocumentList(decksDocList);
+			DeckList deckList = new DeckList(decks);
 
 			int coins = userDoc.getInteger("coins", 0);
 			int wins = userDoc.getInteger("wins", 0);
 			int losses = userDoc.getInteger("losses", 0);
 
-			User result = new User(nickname, coins, collection, decks, wins, losses);
+			User result = new User(nickname, coins, collection, deckList, wins, losses);
 			return result;
 
 		} catch (ClassCastException | IllegalArgumentException e) {

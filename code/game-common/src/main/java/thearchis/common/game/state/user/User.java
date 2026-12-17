@@ -1,7 +1,6 @@
 package thearchis.common.game.state.user;
 
 import java.io.Serializable;
-import java.util.List;
 
 public class User implements Serializable {
 
@@ -10,12 +9,13 @@ public class User implements Serializable {
 	private String nickname;
 	private int coins;
 	private Collection collection;
-	private List<Deck> decks;
+	private DeckList deckList;
 	private int wins;
 	private int losses;
 
-	public User(String nickname, int coins, Collection collection, List<Deck> decks, int wins, int losses) {
-		if (nickname == null || nickname.isBlank()) {
+	public User(String nickname, int coins, Collection collection, DeckList deckList, int wins, int losses) {
+		if (nickname == null || nickname.isBlank()
+				) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : nickname non può essere null o vuoto.");
 		}
@@ -31,10 +31,10 @@ public class User implements Serializable {
 		}
 		this.collection = collection;
 
-		if (decks == null) {
-			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : decks non può essere null.");
+		if (deckList == null) {
+			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : deckList non può essere null.");
 		}
-		this.decks = decks;
+		this.deckList = deckList;
 
 		if (wins < 0) {
 			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : wins non può essere < 0.");
@@ -76,11 +76,11 @@ public class User implements Serializable {
 		this.coins = coins;
 	}
 
-	public void setDecks(List<Deck> decks) {
-		if (decks == null) {
-			throw new IllegalArgumentException("setDecks : non può settare decks null.");
+	public void setDeckList(DeckList deckList) {
+		if (deckList == null) {
+			throw new IllegalArgumentException("setDeckList : non può settare deckList null.");
 		}
-		this.decks = decks;
+		this.deckList = deckList;
 	}
 
 	public int getCoins() {
@@ -91,8 +91,8 @@ public class User implements Serializable {
 		return collection;
 	}
 
-	public List<Deck> getDecks() {
-		return decks;
+	public DeckList getDeckList() {
+		return deckList;
 	}
 
 	public int getWins() {

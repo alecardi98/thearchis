@@ -33,7 +33,7 @@ import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.game.state.user.Collection;
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -554,8 +554,8 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		List<Deck> decks = new ArrayList<>();
-		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(decks);
+		DeckList deckList = new DeckList(new ArrayList<>());
+		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(deckList);
 
 		Message okMsg = new Message(MessageType.DECKBUILDER_RESPONSE,
 				new OperationResult<>(OperationStatus.DECKBUILDER_OK, deckBuilderResponse));
@@ -570,7 +570,7 @@ class ServerListenerTest {
 		serverListener = new ServerListener(in, mockClient);
 
 		assertDoesNotThrow(() -> serverListener.run());
-		verify(mockuser, times(1)).setDecks(decks);
+		verify(mockuser, times(1)).setDeckList(any(DeckList.class));
 		verify(mockGameState, times(1)).setState(ClientState.IN_DECKBUILDER);
 		verify(mockClient, times(4)).notifyObservers(any(OperationResult.class));
 		verify(mockClient, times(1)).serverDisconnection();
@@ -583,7 +583,7 @@ class ServerListenerTest {
 				new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
 
 		DeckBuilderResponse nullDecksResponse = mock(DeckBuilderResponse.class, withSettings().serializable());
-		lenient().when(nullDecksResponse.getDecks()).thenReturn(null);
+		lenient().when(nullDecksResponse.getDeckList()).thenReturn(null);
 		Message nullDecksPayloadMsg = new Message(MessageType.DECKBUILDER_RESPONSE,
 				new OperationResult<>(OperationStatus.DECKBUILDER_OK, nullDecksResponse));
 
@@ -617,7 +617,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.DECKBUILDER_RESPONSE,
-				new OperationResult<>(OperationStatus.DECKBUILDER_OK, new DeckBuilderResponse(new ArrayList<>())));
+				new OperationResult<>(OperationStatus.DECKBUILDER_OK, new DeckBuilderResponse(mock(DeckList.class))));
 
 		ObjectInputStream in = createInputStream(validPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);
@@ -634,7 +634,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		List<Deck> updatedDecks = new ArrayList<>();
+		DeckList updatedDecks = new DeckList(new ArrayList<>());
 		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(updatedDecks);
 
 		Message okMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
@@ -652,7 +652,7 @@ class ServerListenerTest {
 		serverListener = new ServerListener(in, mockClient);
 
 		assertDoesNotThrow(() -> serverListener.run());
-		verify(mockuser, times(1)).setDecks(updatedDecks);
+		verify(mockuser, times(1)).setDeckList(any(DeckList.class));
 		verify(mockClient, times(5)).notifyObservers(any(OperationResult.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
@@ -664,7 +664,7 @@ class ServerListenerTest {
 				new OperationResult<>(OperationStatus.MODIFYDECK_OK, null));
 
 		DeckBuilderResponse nullDecksResponse = mock(DeckBuilderResponse.class, withSettings().serializable());
-		lenient().when(nullDecksResponse.getDecks()).thenReturn(null);
+		lenient().when(nullDecksResponse.getDeckList()).thenReturn(null);
 		Message nullDecksPayloadMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
 				new OperationResult<>(OperationStatus.MODIFYDECK_OK, nullDecksResponse));
 
@@ -696,7 +696,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
-				new OperationResult<>(OperationStatus.MODIFYDECK_OK, new DeckBuilderResponse(new ArrayList<>())));
+				new OperationResult<>(OperationStatus.MODIFYDECK_OK, new DeckBuilderResponse(mock(DeckList.class))));
 
 		ObjectInputStream in = createInputStream(validPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);

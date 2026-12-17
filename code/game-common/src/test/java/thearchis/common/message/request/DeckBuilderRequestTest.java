@@ -7,7 +7,7 @@ import static org.mockito.Mockito.mock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.deck.Deck;
 
 class DeckBuilderRequestTest {
 

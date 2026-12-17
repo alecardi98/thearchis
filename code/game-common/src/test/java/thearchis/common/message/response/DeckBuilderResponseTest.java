@@ -3,44 +3,47 @@ package thearchis.common.message.response;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.HashMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.state.user.DeckList;
 
 class DeckBuilderResponseTest {
 
 	@Test
-	@DisplayName("Costruttore: inizializza correttamente la lista di mazzi e la restituisce con getDecks()")
+	@DisplayName("Costruttore: inizializza correttamente la DeckList e la restituisce con getDeckList()")
 	void testValidDeckBuilderResponseCreation() {
-		List<Deck> decks = new ArrayList<>();
-		decks.add(mock(Deck.class));
+		HeroName validHero = HeroName.values()[0] != HeroName.NONE ? HeroName.values()[0] : HeroName.values()[1];
+		Deck deck = new Deck(validHero, new HashMap<>());
+		ArrayList<Deck> decks = new ArrayList<>();
+		decks.add(deck);
+		DeckList deckList = new DeckList(decks);
 
-		DeckBuilderResponse response = new DeckBuilderResponse(decks);
+		DeckBuilderResponse response = new DeckBuilderResponse(deckList);
 
-		assertSame(decks, response.getDecks());
-		assertEquals(1, response.getDecks().size());
+		assertSame(deckList, response.getDeckList());
+		assertEquals(HeroName.values().length - 1, response.getDeckList().getDecks().size());
 	}
 
 	@Test
-	@DisplayName("Costruttore: accetta una lista vuota di mazzi")
+	@DisplayName("Costruttore: accetta una DeckList costruita da lista vuota e la normalizza")
 	void testEmptyDecksList() {
-		List<Deck> emptyDecks = Collections.emptyList();
+		DeckList emptyDeckList = new DeckList(new ArrayList<>());
 
-		DeckBuilderResponse response = new DeckBuilderResponse(emptyDecks);
+		DeckBuilderResponse response = new DeckBuilderResponse(emptyDeckList);
 
-		assertSame(emptyDecks, response.getDecks());
-		assertEquals(0, response.getDecks().size());
+		assertSame(emptyDeckList, response.getDeckList());
+		assertEquals(HeroName.values().length - 1, response.getDeckList().getDecks().size());
 	}
 
 	@Test
-	@DisplayName("Costruttore: lancia IllegalArgumentException se decks è null")
+	@DisplayName("Costruttore: lancia IllegalArgumentException se deckList è null")
 	void testNullDecksThrowsException() {
 		assertThrows(IllegalArgumentException.class, () -> new DeckBuilderResponse(null));
 	}

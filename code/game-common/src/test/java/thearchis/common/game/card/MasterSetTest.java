@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import thearchis.common.game.hero.HeroName;
+
 import java.util.List;
 import java.util.Map;
 
@@ -88,6 +90,25 @@ class MasterSetTest {
 	@DisplayName("getInstance: restituisce lo stesso singleton")
 	void testGetInstance() {
 		assertSame(masterSet, MasterSet.getInstance());
+	}
+
+	@Test
+	@DisplayName("getCardsByHero: restituisce solo carte con stesso HeroName, e le restituisce tutte.")
+	void testGetCardsByHero() {
+		HeroName heroToSearch = HeroName.NONE;
+		List<Card> cards = masterSet.getCardsByHero(heroToSearch);
+
+		for (Card card : cards) {
+			assertEquals(card.getHero(), heroToSearch);
+		}
+
+		Map<Integer, Card> masterSetCards = masterSet.getAllCards();
+		for (Map.Entry<Integer, Card> entry : masterSetCards.entrySet()) {
+			if (entry.getValue().getHero() == heroToSearch) {
+				assertTrue(cards.contains(entry.getValue()));
+				
+			}
+		}
 	}
 
 }

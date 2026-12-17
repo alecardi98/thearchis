@@ -12,9 +12,9 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.card.CardSet;
+import thearchis.common.game.deck.Deck;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.state.user.Deck;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;

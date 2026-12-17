@@ -2,7 +2,7 @@ package thearchis.common.message.request;
 
 import java.io.Serializable;
 
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.deck.Deck;
 
 public class DeckBuilderRequest implements Serializable {
 

@@ -109,4 +109,24 @@ class CardConstructorTest {
 				HeroName.NONE, CardSet.BASE_SET, "Desc", true, CreatureSubtype.BEAST, -1, 3));
 	}
 
+	@Test
+	@DisplayName("Getters: verifica che i getter ritornino i valori corretti.")
+	void testGetters() {
+		Creature creature = new Creature(2, "Scudiero", 0, CardRarity.COMMON, HeroName.AETHELGARD, CardSet.BASE_SET,
+				"Difensore", false, CreatureSubtype.HUMAN, 0, 1);
+
+		assertEquals(creature.getCraftCost(), creature.getRarity().getCraftCost());
+		assertEquals(creature.getDisenchantValue(), creature.getRarity().getDisenchantValue());
+		assertEquals(creature.getRarity(), CardRarity.COMMON);
+		assertEquals(creature.getName(), "Scudiero");
+		assertEquals(creature.getManaCost(), 0);
+		assertEquals(creature.getType(), CardType.CREATURE);
+		assertEquals(creature.getHero(), HeroName.AETHELGARD);
+		assertEquals(creature.getSet(), CardSet.BASE_SET);
+		assertEquals(creature.getDescription(), "Difensore");
+		assertEquals(creature.getSubtype(), CreatureSubtype.HUMAN);
+		assertEquals(creature.getAtk(), 0);
+		assertEquals(creature.getDef(), 1);
+	}
+
 }

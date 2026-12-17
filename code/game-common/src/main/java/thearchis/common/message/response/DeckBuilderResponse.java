@@ -1,26 +1,28 @@
 package thearchis.common.message.response;
 
 import java.io.Serializable;
-import java.util.List;
 
-import thearchis.common.game.state.user.Deck;
+import thearchis.common.game.state.user.DeckList;
 
 public class DeckBuilderResponse implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
-	private List<Deck> decks;
+	private final DeckList deckList;
 
-	public DeckBuilderResponse(List<Deck> decks) {
-		if (decks == null) {
+	public DeckBuilderResponse(DeckList deckList) {
+		if (deckList == null) {
 			throw new IllegalArgumentException(
-					DeckBuilderResponse.class.getSimpleName() + " : decks non può essere null.");
+					DeckBuilderResponse.class.getSimpleName() + " : deckList non può essere null.");
 		}
-		this.decks = decks;
+		this.deckList = deckList;
 	}
 
-	public List<Deck> getDecks() {
-		return decks;
+	/*
+	 * Getter & Setter
+	 */
+	public DeckList getDeckList() {
+		return deckList;
 	}
 
 }
