@@ -23,7 +23,7 @@ class DeckListTest {
 
 	private HeroName getFirstPlayableHero() {
 		for (HeroName hero : HeroName.values()) {
-			if (hero != HeroName.NONE) {
+			if (hero.isPlayable()) {
 				return hero;
 			}
 		}
@@ -33,7 +33,7 @@ class DeckListTest {
 	private HeroName getSecondPlayableHero() {
 		HeroName first = getFirstPlayableHero();
 		for (HeroName hero : HeroName.values()) {
-			if (hero != HeroName.NONE && hero != first) {
+			if (hero.isPlayable() && hero != first) {
 				return hero;
 			}
 		}
@@ -43,7 +43,7 @@ class DeckListTest {
 	private long expectedPlayableHeroesCount() {
 		int count = 0;
 		for (HeroName hero : HeroName.values()) {
-			if (hero != HeroName.NONE) {
+			if (hero.isPlayable()) {
 				count++;
 			}
 		}
@@ -96,7 +96,7 @@ class DeckListTest {
 		assertEquals(expectedPlayableHeroesCount(), deckList.getDecks().size());
 		for (Deck deck : deckList.getDecks()) {
 			assertNotNull(deck);
-			assertTrue(deck.getHero() != null && deck.getHero() != HeroName.NONE);
+			assertTrue(deck.getHero() != null && deck.getHero().isPlayable());
 			assertTrue(deck.getCards().isEmpty());
 		}
 	}

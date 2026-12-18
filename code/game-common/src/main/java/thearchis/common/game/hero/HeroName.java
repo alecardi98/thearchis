@@ -6,4 +6,8 @@ public enum HeroName {
 	AETHELGARD, // la divinità
 	LYRA, // l'umana
 	NONE; // classe generica
+
+	public boolean isPlayable() {
+		return this != NONE;
+	}
 }

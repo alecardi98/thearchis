@@ -20,7 +20,8 @@ import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -104,17 +105,17 @@ public class ShopController {
 			return;
 		}
 
-		if (!(msg.getData() instanceof ShopRequest)) {
+		if (!(msg.getData() instanceof BuyRequest)) {
 			logger.warn("Client #{} : handleBuyRequest : " + msg.getType() + " rifiutata (payload non di tipo "
-					+ ShopRequest.class.getSimpleName() + ").", clientId);
+					+ BuyRequest.class.getSimpleName() + ").", clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
 			return;
 		}
 
-		ShopRequest shopRequest = (ShopRequest) msg.getData();
+		BuyRequest shopRequest = (BuyRequest) msg.getData();
 		CardSet set = shopRequest.getSet();
-		if (!shopRequest.validSetToBuy(set)) {
+		if (!shopRequest.validSetToBuy()) {
 			logger.warn("Client #{} : handleBuyRequest : " + msg.getType() + " rifiutata (set richiesto non valido).",
 					clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);

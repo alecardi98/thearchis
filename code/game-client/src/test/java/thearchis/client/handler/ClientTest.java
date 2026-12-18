@@ -26,9 +26,12 @@ import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
-import thearchis.common.message.request.CollectionRequest;
-import thearchis.common.message.request.DeckBuilderRequest;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
+import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -51,6 +54,12 @@ class ClientTest {
 	@DisplayName("sendMessage: con socket disconnesso gestisce l'assenza senza lanciare eccezioni")
 	void testSendMessageNotConnected() {
 		assertDoesNotThrow(() -> client.sendMessage("TestMessage"));
+	}
+
+	@Test
+	@DisplayName("sendMessage: non invia Message null")
+	void testSendMessageNullMessage() {
+		assertDoesNotThrow(() -> client.sendMessage(null));
 	}
 
 	@Test
@@ -201,7 +210,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.CRAFT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionRequest.class, sent.getData());
+		assertInstanceOf(CraftDisenchantRequest.class, sent.getData());
 	}
 
 	@Test
@@ -228,7 +237,7 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.DISENCHANT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionRequest.class, sent.getData());
+		assertInstanceOf(CraftDisenchantRequest.class, sent.getData());
 	}
 
 	@Test
@@ -271,8 +280,8 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.BUY_REQUEST, sent.getType());
-		assertInstanceOf(ShopRequest.class, sent.getData());
-		assertEquals(CardSet.CLASSIC_SET, ((ShopRequest) sent.getData()).getSet());
+		assertInstanceOf(BuyRequest.class, sent.getData());
+		assertEquals(CardSet.CLASSIC_SET, ((BuyRequest) sent.getData()).getSet());
 	}
 
 	@Test
@@ -325,8 +334,8 @@ class ClientTest {
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.MODIFYDECK_REQUEST, sent.getType());
-		assertInstanceOf(DeckBuilderRequest.class, sent.getData());
-		assertEquals(mockDeck, ((DeckBuilderRequest) sent.getData()).getDeck());
+		assertInstanceOf(ModifyDeckRequest.class, sent.getData());
+		assertEquals(mockDeck, ((ModifyDeckRequest) sent.getData()).getDeck());
 	}
 
 	@Test
@@ -381,6 +390,16 @@ class ClientTest {
 			client.addObserver(null);
 			client.notifyObservers(result);
 		});
+	}
+
+	@Test
+	@DisplayName("notifyObservers: con result null non notifica gli observer")
+	void testNotifyObserversNullResult() {
+		ClientObserver observer = mock(ClientObserver.class);
+		client.addObserver(observer);
+
+		assertDoesNotThrow(() -> client.notifyObservers(null));
+		verify(observer, never()).onServerResponse(any());
 	}
 
 	@Test

@@ -1,6 +1,6 @@
-package thearchis.common.message.request;
+package thearchis.common.message.request.deckbuilder;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
@@ -9,22 +9,22 @@ import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.deck.Deck;
 
-class DeckBuilderRequestTest {
+class ModifyDeckRequestTest {
 
 	@Test
 	@DisplayName("Costruttore con deck valido: imposta correttamente il deck")
 	void testConstructorWithValidDeck() {
 		Deck mockDeck = mock(Deck.class);
 
-		DeckBuilderRequest request = new DeckBuilderRequest(mockDeck);
+		ModifyDeckRequest request = new ModifyDeckRequest(mockDeck);
 
-		assertEquals(mockDeck, request.getDeck());
+		assertSame(mockDeck, request.getDeck());
 	}
 
 	@Test
 	@DisplayName("Costruttore con deck null: lancia IllegalArgumentException")
 	void testConstructorWithNullDeck() {
-		assertThrows(IllegalArgumentException.class, () -> new DeckBuilderRequest(null));
+		assertThrows(IllegalArgumentException.class, () -> new ModifyDeckRequest(null));
 	}
 
 }

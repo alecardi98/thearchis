@@ -1,27 +1,21 @@
-package thearchis.common.message.request;
+package thearchis.common.message.request.collection;
 
 import java.io.Serializable;
 
 import thearchis.common.game.card.Card;
 
-public class CollectionRequest implements Serializable {
+public class CraftDisenchantRequest implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
-	public static final int COLLECTION_REQUEST_VALUE = 0;
-	
 	private int cardId;
 
-	public CollectionRequest(int cardId) {
+	public CraftDisenchantRequest(int cardId) {
 		if (cardId < Card.MINIMUM_ID) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : cardId non può essere < " + Card.MINIMUM_ID + ".");
 		}
 		this.cardId = cardId;
-	}
-
-	public CollectionRequest() {
-		this.cardId = COLLECTION_REQUEST_VALUE;
 	}
 
 	/*
@@ -31,7 +25,4 @@ public class CollectionRequest implements Serializable {
 		return cardId;
 	}
 
-	public static int getCollectionRequestValue() {
-		return COLLECTION_REQUEST_VALUE;
-	}
 }

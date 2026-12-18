@@ -14,9 +14,9 @@ public class Deck implements Serializable {
 	private Map<Integer, Integer> cards; // cardId,quantity
 
 	public Deck(HeroName hero, Map<Integer, Integer> cards) {
-		if (hero == null || hero == HeroName.NONE) {
+		if (hero == null || !hero.isPlayable()) {
 			throw new IllegalArgumentException(
-					this.getClass().getSimpleName() + " : hero non può essere null o " + HeroName.NONE + ".");
+					this.getClass().getSimpleName() + " : hero non può essere null o non giocabile.");
 		}
 		this.hero = hero;
 

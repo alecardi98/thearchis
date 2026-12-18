@@ -18,7 +18,7 @@ import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
-import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 import thearchis.server.db.AuthenticationRepository;
@@ -72,7 +72,7 @@ class AuthenticationControllerTest {
 	@Test
 	@DisplayName("Rifiuta REGISTER_REQUEST per payload errato")
 	void testHandleRegisterBadPayload() {
-		Message message = new Message(MessageType.REGISTER_REQUEST, new CollectionRequest(2));
+		Message message = new Message(MessageType.REGISTER_REQUEST, new CollectionRequest());
 
 		authenticationController.handleRegister(clientHandler, message);
 
@@ -168,7 +168,7 @@ class AuthenticationControllerTest {
 	@Test
 	@DisplayName("Rifiuta LOGIN_REQUEST per payload errato")
 	void testHandleLoginBadPayload() {
-		Message message = new Message(MessageType.LOGIN_REQUEST, new CollectionRequest(2));
+		Message message = new Message(MessageType.LOGIN_REQUEST, new CollectionRequest());
 
 		authenticationController.handleLogin(clientHandler, message);
 
@@ -242,6 +242,32 @@ class AuthenticationControllerTest {
 
 			OperationResult<?> result = (OperationResult<?>) response.getData();
 			assertEquals(OperationStatus.ALREADY_LOGGED_IN, result.getStatus());
+		}
+	}
+
+	@Test
+	@DisplayName("Non aggiorna stato o sessione se LOGIN_REQUEST fallisce")
+	void testHandleLoginFailure() {
+		try (MockedStatic<Server> mockedServer = mockStatic(Server.class)) {
+			mockedServer.when(Server::getInstance).thenReturn(mockServer);
+			when(mockServer.isUserAuthenticated("ValidUser")).thenReturn(false);
+			when(mockAuthenticationRepository.loginUser("ValidUser", "WrongPass"))
+					.thenReturn(new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null));
+
+			AuthenticationRequest credentials = new AuthenticationRequest("ValidUser", "WrongPass");
+			Message message = new Message(MessageType.LOGIN_REQUEST, credentials);
+
+			authenticationController.handleLogin(clientHandler, message);
+
+			verify(mockGameState, never()).setUser(any());
+			verify(mockGameState, never()).setState(any());
+			verify(mockServer, never()).registerLoggedUser(any(), anyInt());
+
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(clientHandler).sendMessage(captor.capture());
+			assertEquals(MessageType.LOGIN_RESPONSE, captor.getValue().getType());
+			assertEquals(OperationStatus.INVALID_CREDENTIALS,
+					((OperationResult<?>) captor.getValue().getData()).getStatus());
 		}
 	}
 

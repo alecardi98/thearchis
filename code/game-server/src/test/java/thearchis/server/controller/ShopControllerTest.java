@@ -44,7 +44,8 @@ import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.BackNavigationRequest;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -217,6 +218,22 @@ class ShopControllerTest {
 	}
 
 	@Test
+	@DisplayName("Non aggiorna stato client a IN_SHOP se SHOP_OK ha data null")
+	void testHandleShopRequestOkNullData() {
+		setupAuthenticatedUser();
+		when(mockShopRepository.getShopData("AuthenticatedUser"))
+				.thenReturn(new OperationResult<>(OperationStatus.SHOP_OK, null));
+
+		Message message = new Message(MessageType.SHOP_REQUEST, new ShopRequest());
+
+		shopController.handleShopRequest(mockClientHandler, message);
+
+		verify(mockUser, never()).setCoins(anyInt());
+		verify(mockGameState, never()).setState(ClientState.IN_SHOP);
+		verify(mockClientHandler).sendMessage(any(Message.class));
+	}
+
+	@Test
 	@DisplayName("Accetta SHOP_REQUEST, aggiorna coins del user e stato client a IN_SHOP")
 	void testHandleShopRequestSuccess() {
 		setupAuthenticatedUser();
@@ -247,7 +264,7 @@ class ShopControllerTest {
 		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(null);
 
-		Message message = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
+		Message message = new Message(MessageType.BUY_REQUEST, new BuyRequest(CardSet.CLASSIC_SET));
 
 		shopController.handleBuyRequest(mockClientHandler, message);
 
@@ -268,7 +285,7 @@ class ShopControllerTest {
 		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
+		Message message = new Message(MessageType.BUY_REQUEST, new BuyRequest(CardSet.CLASSIC_SET));
 
 		shopController.handleBuyRequest(mockClientHandler, message);
 
@@ -286,36 +303,29 @@ class ShopControllerTest {
 	void testHandleBuyRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.BUY_REQUEST, new BackNavigationRequest());
+		for (Object payload : List.of(new BackNavigationRequest())) {
+			Message message = new Message(MessageType.BUY_REQUEST, payload);
+			shopController.handleBuyRequest(mockClientHandler, message);
 
-		shopController.handleBuyRequest(mockClientHandler, message);
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(mockClientHandler).sendMessage(captor.capture());
+
+			Message response = captor.getValue();
+			assertEquals(MessageType.BUY_RESPONSE, response.getType());
+			OperationResult<?> result = (OperationResult<?>) response.getData();
+			assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		}
+
+		Message nullMessage = new Message(MessageType.BUY_REQUEST, null);
+		shopController.handleBuyRequest(mockClientHandler, nullMessage);
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
+		verify(mockClientHandler, org.mockito.Mockito.times(2)).sendMessage(captor.capture());
 
 		Message response = captor.getValue();
 		assertEquals(MessageType.BUY_RESPONSE, response.getType());
 		OperationResult<?> result = (OperationResult<?>) response.getData();
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
-	}
-
-	@Test
-	@DisplayName("Rifiuta BUY_REQUEST se il set richiesto non è acquistabile (es. ShopRequest senza set)")
-	void testHandleBuyRequestInvalidSetToBuy() {
-		setupAuthenticatedUser();
-
-		Message message = new Message(MessageType.BUY_REQUEST, new ShopRequest());
-
-		shopController.handleBuyRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.BUY_RESPONSE, response.getType());
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
-		verify(mockShopCatalog, never()).getPackBySet(any());
 	}
 
 	@Test
@@ -323,10 +333,32 @@ class ShopControllerTest {
 	void testHandleBuyRequestPackNotFound() {
 		setupAuthenticatedUser();
 		CardSet validSet = CardSet.values()[0];
-		ShopRequest mockRequest = mock(ShopRequest.class);
+		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy(validSet)).thenReturn(true);
+		when(mockRequest.validSetToBuy()).thenReturn(true);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(null);
+
+		Message message = new Message(MessageType.BUY_REQUEST, mockRequest);
+
+		shopController.handleBuyRequest(mockClientHandler, message);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.BUY_RESPONSE, response.getType());
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		verify(mockShopRepository, never()).buyPack(any(), anyInt(), anyList());
+	}
+
+	@Test
+	@DisplayName("Rifiuta BUY_REQUEST se il set richiesto non è acquistabile")
+	void testHandleBuyRequestInvalidSet() {
+		setupAuthenticatedUser();
+		BuyRequest mockRequest = mock(BuyRequest.class);
+		when(mockRequest.getSet()).thenReturn(CardSet.values()[0]);
+		when(mockRequest.validSetToBuy()).thenReturn(false);
 
 		Message message = new Message(MessageType.BUY_REQUEST, mockRequest);
 
@@ -347,9 +379,9 @@ class ShopControllerTest {
 	void testHandleBuyRequestEmptyCardPoolThrows() {
 		setupAuthenticatedUser();
 		CardSet validSet = CardSet.values()[0];
-		ShopRequest mockRequest = mock(ShopRequest.class);
+		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy(validSet)).thenReturn(true);
+		when(mockRequest.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
@@ -364,13 +396,48 @@ class ShopControllerTest {
 	}
 
 	@Test
+	@DisplayName("Applica fallback su COMMON se nel set mancano carte RARE e superiori")
+	void testHandleBuyRequestFallbackToCommonPool() {
+		setupAuthenticatedUser();
+		CardSet validSet = CardSet.values()[0];
+		BuyRequest mockRequest = mock(BuyRequest.class);
+		when(mockRequest.getSet()).thenReturn(validSet);
+		when(mockRequest.validSetToBuy()).thenReturn(true);
+
+		Pack pack = mockPack(validSet, 100, 5);
+		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
+
+		Card common = mockCard(1, CardRarity.COMMON, false);
+		when(mockMasterSet.getCardsBySet(validSet)).thenReturn(List.of(common));
+
+		Collection updatedCollection = new Collection(new HashMap<>(), 50);
+
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<List<Card>> cardsCaptor = ArgumentCaptor.forClass(List.class);
+
+		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), cardsCaptor.capture())).thenAnswer(inv -> {
+			List<Card> generated = inv.getArgument(2);
+			BuyResponse buyResponse = new BuyResponse(150, updatedCollection, generated);
+			return new OperationResult<>(OperationStatus.BUY_OK, buyResponse);
+		});
+
+		Message message = new Message(MessageType.BUY_REQUEST, mockRequest);
+
+		shopController.handleBuyRequest(mockClientHandler, message);
+
+		List<Card> drawnCards = cardsCaptor.getValue();
+		assertEquals(5, drawnCards.size());
+		assertTrue(drawnCards.stream().allMatch(c -> c.getId() == 1));
+	}
+
+	@Test
 	@DisplayName("Gestisce NOT_ENOUGH_COINS senza aggiornare coins o collection del user")
 	void testHandleBuyRequestNotEnoughCoins() {
 		setupAuthenticatedUser();
 		CardSet validSet = CardSet.values()[0];
-		ShopRequest mockRequest = mock(ShopRequest.class);
+		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy(validSet)).thenReturn(true);
+		when(mockRequest.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
@@ -396,13 +463,44 @@ class ShopControllerTest {
 	}
 
 	@Test
+	@DisplayName("Non aggiorna coins o collection se BUY_OK ha data null")
+	void testHandleBuyRequestOkNullData() {
+		setupAuthenticatedUser();
+		CardSet validSet = CardSet.values()[0];
+		BuyRequest mockRequest = mock(BuyRequest.class);
+		when(mockRequest.getSet()).thenReturn(validSet);
+		when(mockRequest.validSetToBuy()).thenReturn(true);
+
+		Pack pack = mockPack(validSet, 100, 5);
+		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
+
+		Card common = mockCard(1, CardRarity.COMMON, false);
+		when(mockMasterSet.getCardsBySet(validSet)).thenReturn(List.of(common));
+
+		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), anyList()))
+				.thenReturn(new OperationResult<>(OperationStatus.BUY_OK, null));
+
+		Message message = new Message(MessageType.BUY_REQUEST, mockRequest);
+
+		shopController.handleBuyRequest(mockClientHandler, message);
+
+		verify(mockUser, never()).setCoins(anyInt());
+		verify(mockUser, never()).setCollection(any());
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+		assertEquals(MessageType.BUY_RESPONSE, captor.getValue().getType());
+		assertEquals(OperationStatus.BUY_OK, ((OperationResult<?>) captor.getValue().getData()).getStatus());
+	}
+
+	@Test
 	@DisplayName("Accetta BUY_REQUEST, genera il pacchetto con almeno 1 carta RARE+ e aggiorna user")
 	void testHandleBuyRequestSuccessAndPityGuarantee() {
 		setupAuthenticatedUser();
 		CardSet validSet = CardSet.values()[0];
-		ShopRequest mockRequest = mock(ShopRequest.class);
+		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy(validSet)).thenReturn(true);
+		when(mockRequest.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);

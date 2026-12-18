@@ -28,7 +28,7 @@ public class DeckList implements Serializable {
 						DeckList.class.getSimpleName() + " : deckList non può contenere elementi null.");
 			}
 			HeroName hero = deck.getHero();
-			if (hero == null || hero == HeroName.NONE) {
+			if (hero == null || !hero.isPlayable()) {
 				throw new IllegalArgumentException(
 						DeckList.class.getSimpleName() + " : eroe non valido (" + hero + ").");
 			}
@@ -52,7 +52,7 @@ public class DeckList implements Serializable {
 	}
 
 	public void useAsBattleDeck(HeroName hero) {
-		if (hero != null && hero != HeroName.NONE) {
+		if (hero != null && hero.isPlayable()) {
 			for (Deck deck : decks) {
 				if (hero == deck.getHero()) {
 					deck.setBattleDeck(true);

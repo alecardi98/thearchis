@@ -19,9 +19,12 @@ import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
-import thearchis.common.message.request.CollectionRequest;
-import thearchis.common.message.request.DeckBuilderRequest;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
+import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 import thearchis.server.controller.AuthenticationController;
@@ -168,7 +171,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidCraftRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message craftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(2));
+		Message craftMsg = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, craftMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -186,7 +189,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidDisenchantRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message disenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(2));
+		Message disenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(2));
 		messageDispatcher.dispatch(mockClientHandler, disenchantMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -222,7 +225,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidBuyRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message buyMsg = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
+		Message buyMsg = new Message(MessageType.BUY_REQUEST, new BuyRequest(CardSet.CLASSIC_SET));
 		messageDispatcher.dispatch(mockClientHandler, buyMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -258,7 +261,7 @@ class MessageDispatcherTest {
 	void testDispatchInvalidModifyDeckRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
 
-		Message modifyDeckMsg = new Message(MessageType.MODIFYDECK_REQUEST, new DeckBuilderRequest(mock(Deck.class)));
+		Message modifyDeckMsg = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(mock(Deck.class)));
 		messageDispatcher.dispatch(mockClientHandler, modifyDeckMsg);
 
 		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -335,7 +338,7 @@ class MessageDispatcherTest {
 	void testDispatchValidCraftRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.IN_COLLECTION);
 
-		Message validCraftMsg = new Message(MessageType.CRAFT_REQUEST, new CollectionRequest(101));
+		Message validCraftMsg = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(101));
 
 		messageDispatcher.dispatch(mockClientHandler, validCraftMsg);
 
@@ -348,7 +351,7 @@ class MessageDispatcherTest {
 	void testDispatchValidDisenchantRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.IN_COLLECTION);
 
-		Message validDisenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CollectionRequest(101));
+		Message validDisenchantMsg = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(101));
 
 		messageDispatcher.dispatch(mockClientHandler, validDisenchantMsg);
 
@@ -374,7 +377,7 @@ class MessageDispatcherTest {
 	void testDispatchValidBuyRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.IN_SHOP);
 
-		Message validBuyMsg = new Message(MessageType.BUY_REQUEST, new ShopRequest(CardSet.CLASSIC_SET));
+		Message validBuyMsg = new Message(MessageType.BUY_REQUEST, new BuyRequest(CardSet.CLASSIC_SET));
 
 		messageDispatcher.dispatch(mockClientHandler, validBuyMsg);
 
@@ -401,7 +404,7 @@ class MessageDispatcherTest {
 		when(mockGameState.getState()).thenReturn(ClientState.IN_DECKBUILDER);
 
 		Message validModifyDeckMsg = new Message(MessageType.MODIFYDECK_REQUEST,
-				new DeckBuilderRequest(mock(Deck.class)));
+				new ModifyDeckRequest(mock(Deck.class)));
 
 		messageDispatcher.dispatch(mockClientHandler, validModifyDeckMsg);
 

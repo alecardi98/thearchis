@@ -8,6 +8,7 @@ import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -309,8 +310,8 @@ public class ServerListener implements Runnable {
 				client.serverDisconnection();
 				return;
 			}
-
-			client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
+			DeckList deckList = deckBuilderResponse.getDeckList();
+			client.getGameState().getUser().setDeckList(deckList);
 			client.getGameState().setState(ClientState.IN_DECKBUILDER);
 		}
 
@@ -341,8 +342,8 @@ public class ServerListener implements Runnable {
 				client.serverDisconnection();
 				return;
 			}
-
-			client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
+			DeckList deckList = deckBuilderResponse.getDeckList();
+			client.getGameState().getUser().setDeckList(deckList);
 		}
 
 		client.notifyObservers(result);

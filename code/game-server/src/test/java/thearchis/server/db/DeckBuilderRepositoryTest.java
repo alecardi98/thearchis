@@ -252,6 +252,69 @@ class DeckBuilderRepositoryTest {
 	}
 
 	@Test
+	@DisplayName("modifyDeck: restituisce DB_ERROR se collection non è un Document valido")
+	void testModifyDeckInvalidCollectionTypeReturnsDbError() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Document userDoc = new Document().append("nickname", "user").append("collection", "not_a_document")
+				.append("decks", Collections.emptyList());
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", deck);
+
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: restituisce DB_ERROR se collection non è mappabile")
+	void testModifyDeckUnparseableCollectionReturnsDbError() {
+		Map<Integer, Integer> cards = new HashMap<>();
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Document userDoc = new Document().append("nickname", "user").append("collection", new Document())
+				.append("decks", Collections.emptyList());
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", deck);
+
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: ignora duplicati dello stesso eroe e mazzi null nella lista esistente")
+	void testModifyDeckDuplicateHeroDecksAndNullEntries() {
+		Map<Integer, Integer> newCards = new HashMap<>();
+		newCards.put(101, 2);
+		Deck modifiedDeck = new Deck(HeroName.BRAKKAR, newCards);
+
+		Document firstBrakkarDeckDoc = new Document().append("hero", HeroName.BRAKKAR.name()).append("battleDeck", true)
+				.append("cards", new Document().append("101", 1));
+		Document duplicateBrakkarDeckDoc = new Document().append("hero", HeroName.BRAKKAR.name())
+				.append("battleDeck", false).append("cards", new Document().append("101", 1));
+
+		List<Document> initialDecks = new ArrayList<>();
+		initialDecks.add(null);
+		initialDecks.add(firstBrakkarDeckDoc);
+		initialDecks.add(duplicateBrakkarDeckDoc);
+
+		Document collectionDoc = new Document().append("cards", new Document().append("101", 2));
+		Document userDoc = new Document().append("nickname", "user").append("collection", collectionDoc).append("decks",
+				initialDecks);
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.modifyDeck("user", modifiedDeck);
+
+		assertEquals(OperationStatus.MODIFYDECK_OK, result.getStatus());
+		assertNotNull(result.getData());
+		verify(mockUsersCollection).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
 	@DisplayName("modifyDeck: aggiunge un nuovo mazzo se non esiste per l'eroe indicato")
 	void testModifyDeckAddNewDeckSuccess() {
 		Map<Integer, Integer> cards = new HashMap<>();

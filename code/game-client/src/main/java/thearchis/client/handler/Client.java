@@ -15,14 +15,16 @@ import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
-import thearchis.common.message.request.CollectionRequest;
-import thearchis.common.message.request.DeckBuilderRequest;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
+import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
-import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.game.state.user.User;
@@ -167,7 +169,7 @@ public class Client {
 					+ " (cardId non valido).");
 			return;
 		}
-		CollectionRequest collectionData = new CollectionRequest(cardId);
+		CraftDisenchantRequest collectionData = new CraftDisenchantRequest(cardId);
 		Message msg = new Message(MessageType.CRAFT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -183,7 +185,7 @@ public class Client {
 					+ " (cardId non valido).");
 			return;
 		}
-		CollectionRequest collectionData = new CollectionRequest(cardId);
+		CraftDisenchantRequest collectionData = new CraftDisenchantRequest(cardId);
 		Message msg = new Message(MessageType.DISENCHANT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -221,7 +223,7 @@ public class Client {
 					+ CardSet.BASE_SET + ").");
 			return;
 		}
-		ShopRequest shopData = new ShopRequest(set);
+		BuyRequest shopData = new BuyRequest(set);
 		Message msg = new Message(MessageType.BUY_REQUEST, shopData);
 		sendMessage(msg);
 	}
@@ -250,12 +252,12 @@ public class Client {
 			return;
 		}
 
-		DeckBuilderRequest deckBuilderData = new DeckBuilderRequest(deck);
+		ModifyDeckRequest deckBuilderData = new ModifyDeckRequest(deck);
 		Message msg = new Message(MessageType.MODIFYDECK_REQUEST, deckBuilderData);
 		sendMessage(msg);
 	}
 
-	public synchronized void sendBattleDeckRequest(HeroName hero) {
+	public synchronized void sendBattleDeckRequest() {
 		// TODO
 	}
 
@@ -274,8 +276,12 @@ public class Client {
 	}
 
 	public void notifyObservers(OperationResult<?> result) {
-		for (ClientObserver observer : observers) {
-			observer.onServerResponse(result);
+		if (result != null) {
+			for (ClientObserver observer : observers) {
+				observer.onServerResponse(result);
+			}
+		} else {
+			logger.warn("notifyObservers : result non può essere null.");
 		}
 	}
 

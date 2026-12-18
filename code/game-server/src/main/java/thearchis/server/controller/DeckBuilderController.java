@@ -11,10 +11,12 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
-import thearchis.common.message.request.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
 import thearchis.common.message.response.DeckBuilderResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -70,8 +72,9 @@ public class DeckBuilderController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.DECKBUILDER_OK && result.getData() != null) {
+			DeckList deckList = result.getData().getDeckList();
+			clientHandler.getGameState().getUser().setDeckList(deckList);
 			clientHandler.getGameState().setState(ClientState.IN_DECKBUILDER);
-			clientHandler.getGameState().getUser().setDeckList(result.getData().getDeckList());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.DECKBUILDER_RESPONSE, result));
@@ -101,7 +104,7 @@ public class DeckBuilderController {
 			return;
 		}
 
-		if (!(msg.getData() instanceof DeckBuilderRequest req) || req.getDeck() == null) {
+		if (!(msg.getData() instanceof ModifyDeckRequest req) || req.getDeck() == null) {
 			logger.warn("Client #{} : handleModifyDeckRequest : " + msg.getType()
 					+ " rifiutata (payload o deck non valido).", clientId);
 			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
@@ -121,7 +124,8 @@ public class DeckBuilderController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.MODIFYDECK_OK && result.getData() != null) {
-			clientHandler.getGameState().getUser().setDeckList(result.getData().getDeckList());
+			DeckList deckList = result.getData().getDeckList();
+			clientHandler.getGameState().getUser().setDeckList(deckList);
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
@@ -130,7 +134,7 @@ public class DeckBuilderController {
 	}
 
 	private boolean isDeckValid(Deck deck) {
-		if (deck == null || deck.getHero() == null || deck.getHero() == HeroName.NONE || deck.getCards() == null) {
+		if (deck == null || deck.getHero() == null || !deck.getHero().isPlayable() || deck.getCards() == null) {
 			logger.warn("isDeckValid : Deck non valido.");
 			return false;
 		}

@@ -16,7 +16,6 @@ import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.Updates;
 
 import thearchis.common.game.deck.Deck;
-import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
 import thearchis.common.game.state.user.DeckList;
 import thearchis.common.message.response.DeckBuilderResponse;
@@ -83,7 +82,7 @@ public class DeckBuilderRepository {
 	public OperationResult<DeckBuilderResponse> modifyDeck(String nickname, Deck deck) {
 		try {
 			if (nickname == null || nickname.isBlank() || deck == null || deck.getHero() == null
-					|| deck.getHero() == HeroName.NONE || deck.getCards() == null) {
+					|| !deck.getHero().isPlayable() || deck.getCards() == null) {
 				logger.warn("modifyDeck : Modifica mazzo fallita (parametri non validi).");
 				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 				return result;

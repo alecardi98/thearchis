@@ -18,7 +18,9 @@ class DeckTest {
 		Map<Integer, Integer> cards = new HashMap<>();
 		cards.put(1, 2);
 
-		assertDoesNotThrow(() -> new Deck(HeroName.AETHELGARD, cards));
+		Deck deck = assertDoesNotThrow(() -> new Deck(HeroName.AETHELGARD, cards));
+		assertNotNull(deck);
+		assertFalse(deck.isBattleDeck());
 	}
 
 	@Test
@@ -36,7 +38,7 @@ class DeckTest {
 	}
 
 	@Test
-	@DisplayName("addCard: aggiunge una carta se esiste già nella mappa o se non esiste, e non fa nulla se quantità non > 0")
+	@DisplayName("addCard: aggiunge una carta se esiste già nella mappa o se non esiste, e non fa nulla se quantità <= 0")
 	void testAddCard() {
 		Map<Integer, Integer> cards = new HashMap<>();
 		Deck deck = new Deck(HeroName.AETHELGARD, cards);
@@ -44,11 +46,14 @@ class DeckTest {
 		deck.addCard(10, 0);
 		assertFalse(deck.getCards().containsKey(10));
 
+		deck.addCard(10, -2);
+		assertFalse(deck.getCards().containsKey(10));
+
 		deck.addCard(10, 1);
 		assertTrue(deck.getCards().containsKey(10));
 
 		deck.addCard(10, 1);
-		assertEquals(deck.getCards().get(10), 2);
+		assertEquals(2, deck.getCards().get(10));
 	}
 
 	@Test
@@ -57,8 +62,9 @@ class DeckTest {
 		Map<Integer, Integer> cards = new HashMap<>();
 		Deck deck = new Deck(HeroName.AETHELGARD, cards);
 
-		assertEquals(deck.getHero(), HeroName.AETHELGARD);
-		assertEquals(deck.getCards(), cards);
+		assertEquals(HeroName.AETHELGARD, deck.getHero());
+		assertEquals(cards, deck.getCards());
+		assertFalse(deck.isBattleDeck());
 
 		deck.setBattleDeck(true);
 		assertTrue(deck.isBattleDeck());
