@@ -21,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -28,6 +29,7 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.collection.CollectionRequest;
 import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.BattleDeckRequest;
 import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
 import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
 import thearchis.common.message.request.shop.BuyRequest;
@@ -77,6 +79,7 @@ class ClientTest {
 			client.sendBuyRequest(CardSet.CLASSIC_SET);
 			client.sendDeckBuilderRequest();
 			client.sendModifyDeckRequest(mock(Deck.class));
+			client.sendBattleDeckRequest(HeroName.AETHELGARD);
 		});
 	}
 
@@ -336,6 +339,45 @@ class ClientTest {
 		assertEquals(MessageType.MODIFYDECK_REQUEST, sent.getType());
 		assertInstanceOf(ModifyDeckRequest.class, sent.getData());
 		assertEquals(mockDeck, ((ModifyDeckRequest) sent.getData()).getDeck());
+	}
+
+	@Test
+	@DisplayName("sendBattleDeckRequest: con user null non chiama sendMessage")
+	void testSendBattleDeckRequestWithNullUser() {
+		Client spyClient = spy(new Client());
+
+		spyClient.sendBattleDeckRequest(HeroName.values()[0]);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendBattleDeckRequest: con hero null o non giocabile non chiama sendMessage")
+	void testSendBattleDeckRequestInvalidHero() {
+		Client spyClient = createAuthenticatedSpyClient();
+
+		spyClient.sendBattleDeckRequest(null);
+		spyClient.sendBattleDeckRequest(HeroName.NONE);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendBattleDeckRequest: con hero valido costruisce il Message BATTLEDECK_REQUEST corretto")
+	void testSendBattleDeckRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		HeroName playableHero = HeroName.values()[0];
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendBattleDeckRequest(playableHero);
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.BATTLEDECK_REQUEST, sent.getType());
+		assertInstanceOf(BattleDeckRequest.class, sent.getData());
+		assertEquals(playableHero, ((BattleDeckRequest) sent.getData()).getHero());
 	}
 
 	@Test

@@ -15,6 +15,7 @@ import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
+import thearchis.common.message.request.deckbuilder.BattleDeckRequest;
 import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
 import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
 import thearchis.common.message.response.DeckBuilderResponse;
@@ -94,7 +95,8 @@ public class DeckBuilderController {
 			return;
 		}
 
-		String nickname = clientHandler.getGameState().getUser().getNickname();
+		User user = clientHandler.getGameState().getUser();
+		String nickname = user.getNickname();
 		Server server = Server.getInstance();
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleModifyDeckRequest : " + msg.getType()
@@ -115,7 +117,8 @@ public class DeckBuilderController {
 		Deck deck = req.getDeck();
 		if (!isDeckValid(deck)) {
 			logger.warn("Client #{} : handleModifyDeckRequest : Mazzo {} non valido.", clientId, deck.getHero());
-			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECK_NOT_VALID, null);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECK_NOT_VALID,
+					buildFallbackResponse(user));
 			clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
 			return;
 		}
@@ -125,12 +128,19 @@ public class DeckBuilderController {
 
 		if (status == OperationStatus.MODIFYDECK_OK && result.getData() != null) {
 			DeckList deckList = result.getData().getDeckList();
-			clientHandler.getGameState().getUser().setDeckList(deckList);
+			user.setDeckList(deckList);
+		} else if (status == OperationStatus.DECK_NOT_VALID && result.getData() == null) {
+			result = new OperationResult<>(status, buildFallbackResponse(user));
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.MODIFYDECK_RESPONSE, result));
 		logger.info("Client #{} : handleModifyDeckRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
 				status);
+	}
+
+	private DeckBuilderResponse buildFallbackResponse(User user) {
+		DeckList currentDeckList = user.getDeckList();
+		return currentDeckList != null ? new DeckBuilderResponse(currentDeckList) : null;
 	}
 
 	private boolean isDeckValid(Deck deck) {
@@ -182,7 +192,119 @@ public class DeckBuilderController {
 	}
 
 	public void handleBattleDeckRequest(ClientHandler clientHandler, Message msg) {
-		// TODO
+		int clientId = clientHandler.getClientId();
+		logger.info("Client #{} : handleBattleDeckRequest : Ricevuta " + msg.getType() + ".", clientId);
+
+		if (clientHandler.getGameState().getUser() == null) {
+			logger.warn("Client #{} : handleBattleDeckRequest : " + msg.getType() + " rifiutata ("
+					+ User.class.getSimpleName() + " locale null).", clientId);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+			return;
+		}
+
+		User user = clientHandler.getGameState().getUser();
+		String nickname = user.getNickname();
+		Server server = Server.getInstance();
+		if (!server.isUserAuthenticated(nickname)) {
+			logger.warn("Client #{} : handleBattleDeckRequest : " + msg.getType()
+					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+			return;
+		}
+
+		if (!(msg.getData() instanceof BattleDeckRequest req)) {
+			logger.warn("Client #{} : handleBattleDeckRequest : " + msg.getType() + " rifiutata (payload non di tipo "
+					+ BattleDeckRequest.class.getSimpleName() + ").", clientId);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+			return;
+		}
+
+		HeroName hero = req.getHero();
+		if (hero == null || !hero.isPlayable()) {
+			logger.warn("Client #{} : handleBattleDeckRequest : eroe {} non valido.", clientId, hero);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+			return;
+		}
+
+		OperationResult<DeckBuilderResponse> loadResult = deckBuilderRepository.getDeckBuilderData(nickname);
+		OperationStatus loadStatus = loadResult.getStatus();
+
+		if (loadStatus != OperationStatus.DECKBUILDER_OK || loadResult.getData() == null
+				|| loadResult.getData().getDeckList() == null) {
+			OperationStatus errorStatus = (loadStatus == OperationStatus.DB_ERROR) ? OperationStatus.DB_ERROR
+					: OperationStatus.BAD_REQUEST;
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(errorStatus, null);
+			clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+			logger.warn("Client #{} : handleBattleDeckRequest : Impossibile leggere i mazzi dal DB (status {}).",
+					clientId, errorStatus);
+			return;
+		}
+
+		DeckList dbDeckList = loadResult.getData().getDeckList();
+		Deck targetDeck = null;
+		if (dbDeckList.getDecks() != null) {
+			for (Deck deck : dbDeckList.getDecks()) {
+				if (deck != null && deck.getHero() == hero) {
+					targetDeck = deck;
+					break;
+				}
+			}
+		}
+
+		if (!isDeckValid(targetDeck) || !isBattleDeckReady(targetDeck)) {
+			logger.warn(
+					"Client #{} : handleBattleDeckRequest : Mazzo {} non valido o non pronto per la battaglia (DB).",
+					clientId, hero);
+			user.setDeckList(dbDeckList);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BATTLEDECK_NOT_VALID,
+					new DeckBuilderResponse(dbDeckList));
+			clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+			return;
+		}
+
+		for (Deck deck : dbDeckList.getDecks()) {
+			if (deck != null) {
+				deck.setBattleDeck(deck.getHero() == hero);
+			}
+		}
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.setBattleDeck(nickname, hero, dbDeckList);
+		OperationStatus status = result.getStatus();
+
+		if (status == OperationStatus.BATTLEDECK_OK && result.getData() != null) {
+			DeckList deckList = result.getData().getDeckList();
+			user.setDeckList(deckList);
+		}
+
+		clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
+		logger.info("Client #{} : handleBattleDeckRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
+				status);
+	}
+
+	private boolean isBattleDeckReady(Deck deck) {
+		if (deck == null || deck.getCards() == null) {
+			return false;
+		}
+
+		int totalCards = 0;
+		for (Integer quantity : deck.getCards().values()) {
+			if (quantity == null || quantity <= 0) {
+				return false;
+			}
+			totalCards += quantity;
+		}
+
+		if (totalCards != MAX_DECK_SIZE) {
+			logger.warn("isBattleDeckReady : Mazzo {} ha {} carte (richieste {}).", deck.getHero(), totalCards,
+					MAX_DECK_SIZE);
+			return false;
+		}
+
+		return true;
 	}
 
 }

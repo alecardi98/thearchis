@@ -30,6 +30,7 @@ import com.mongodb.client.MongoCollection;
 
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.message.response.DeckBuilderResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -350,6 +351,162 @@ class DeckBuilderRepositoryTest {
 
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		assertNull(result.getData());
+	}
+
+	@Test
+	@DisplayName("setBattleDeck: rifiuta parametri non validi senza toccare il DB")
+	void testSetBattleDeckInvalidParams() {
+		DeckList validDeckList = new DeckList(List.of(new Deck(HeroName.BRAKKAR, new HashMap<>())));
+
+		OperationResult<DeckBuilderResponse> nullNick = deckBuilderRepository.setBattleDeck(null, HeroName.BRAKKAR,
+				validDeckList);
+		assertEquals(OperationStatus.BAD_REQUEST, nullNick.getStatus());
+		assertNull(nullNick.getData());
+
+		OperationResult<DeckBuilderResponse> blankNick = deckBuilderRepository.setBattleDeck("   ", HeroName.BRAKKAR,
+				validDeckList);
+		assertEquals(OperationStatus.BAD_REQUEST, blankNick.getStatus());
+		assertNull(blankNick.getData());
+
+		OperationResult<DeckBuilderResponse> nullHero = deckBuilderRepository.setBattleDeck("user", null,
+				validDeckList);
+		assertEquals(OperationStatus.BAD_REQUEST, nullHero.getStatus());
+		assertNull(nullHero.getData());
+
+		OperationResult<DeckBuilderResponse> unplayableHero = deckBuilderRepository.setBattleDeck("user", HeroName.NONE,
+				validDeckList);
+		assertEquals(OperationStatus.BAD_REQUEST, unplayableHero.getStatus());
+		assertNull(unplayableHero.getData());
+
+		OperationResult<DeckBuilderResponse> nullDeckList = deckBuilderRepository.setBattleDeck("user",
+				HeroName.BRAKKAR, null);
+		assertEquals(OperationStatus.BAD_REQUEST, nullDeckList.getStatus());
+		assertNull(nullDeckList.getData());
+
+		DeckList nullDecksList = org.mockito.Mockito.mock(DeckList.class);
+		when(nullDecksList.getDecks()).thenReturn(null);
+		OperationResult<DeckBuilderResponse> nullDecks = deckBuilderRepository.setBattleDeck("user", HeroName.BRAKKAR,
+				nullDecksList);
+		assertEquals(OperationStatus.BAD_REQUEST, nullDecks.getStatus());
+		assertNull(nullDecks.getData());
+
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("setBattleDeck: restituisce BAD_REQUEST se nessun documento viene aggiornato")
+	void testSetBattleDeckUserNotFound() {
+		DeckList deckList = new DeckList(List.of(new Deck(HeroName.BRAKKAR, new HashMap<>())));
+		com.mongodb.client.result.UpdateResult updateResult = org.mockito.Mockito
+				.mock(com.mongodb.client.result.UpdateResult.class);
+		when(updateResult.getMatchedCount()).thenReturn(0L);
+		when(mockUsersCollection.updateOne(any(Bson.class), any(Bson.class))).thenReturn(updateResult);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.setBattleDeck("UnknownUser",
+				HeroName.BRAKKAR, deckList);
+
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertNull(result.getData());
+	}
+
+	@Test
+	@DisplayName("setBattleDeck: aggiorna i mazzi su DB e restituisce BATTLEDECK_OK")
+	void testSetBattleDeckSuccess() {
+		Deck brakkarDeck = new Deck(HeroName.BRAKKAR, new HashMap<>());
+		brakkarDeck.setBattleDeck(true);
+		DeckList deckList = new DeckList(List.of(brakkarDeck));
+
+		com.mongodb.client.result.UpdateResult updateResult = org.mockito.Mockito
+				.mock(com.mongodb.client.result.UpdateResult.class);
+		when(updateResult.getMatchedCount()).thenReturn(1L);
+		when(mockUsersCollection.updateOne(any(Bson.class), any(Bson.class))).thenReturn(updateResult);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.setBattleDeck("user", HeroName.BRAKKAR,
+				deckList);
+
+		assertEquals(OperationStatus.BATTLEDECK_OK, result.getStatus());
+		assertNotNull(result.getData());
+		assertEquals(deckList, result.getData().getDeckList());
+		verify(mockUsersCollection).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("setBattleDeck: gestisce MongoException restituendo DB_ERROR")
+	void testSetBattleDeckMongoExceptionReturnsDbError() {
+		DeckList deckList = new DeckList(List.of(new Deck(HeroName.BRAKKAR, new HashMap<>())));
+		when(mockUsersCollection.updateOne(any(Bson.class), any(Bson.class)))
+				.thenThrow(new MongoException("Write failed"));
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.setBattleDeck("user", HeroName.BRAKKAR,
+				deckList);
+
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertNull(result.getData());
+	}
+
+	@Test
+	@DisplayName("setBattleDeck: gestisce ClassCastException restituendo DB_ERROR")
+	void testSetBattleDeckClassCastExceptionReturnsDbError() {
+		DocumentMapper mockMapper = org.mockito.Mockito.mock(DocumentMapper.class);
+		DeckBuilderRepository repoWithMockMapper = new DeckBuilderRepository(mockDbManager, mockMapper);
+
+		Deck brakkarDeck = new Deck(HeroName.BRAKKAR, new HashMap<>());
+		DeckList deckList = new DeckList(List.of(brakkarDeck));
+		when(mockMapper.toDocumentFromDeck(brakkarDeck)).thenThrow(new ClassCastException("Invalid field"));
+
+		OperationResult<DeckBuilderResponse> result = repoWithMockMapper.setBattleDeck("user", HeroName.BRAKKAR,
+				deckList);
+
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("modifyDeck: rifiuta deck con eroe null, non giocabile o mappa carte null")
+	void testModifyDeckInvalidDeckFields() {
+		Deck nullHeroDeck = org.mockito.Mockito.mock(Deck.class);
+		when(nullHeroDeck.getHero()).thenReturn(null);
+		OperationResult<DeckBuilderResponse> nullHeroResult = deckBuilderRepository.modifyDeck("user", nullHeroDeck);
+		assertEquals(OperationStatus.BAD_REQUEST, nullHeroResult.getStatus());
+		assertNull(nullHeroResult.getData());
+
+		Deck unplayableHeroDeck = org.mockito.Mockito.mock(Deck.class);
+		when(unplayableHeroDeck.getHero()).thenReturn(HeroName.NONE);
+		OperationResult<DeckBuilderResponse> unplayableHeroResult = deckBuilderRepository.modifyDeck("user",
+				unplayableHeroDeck);
+		assertEquals(OperationStatus.BAD_REQUEST, unplayableHeroResult.getStatus());
+		assertNull(unplayableHeroResult.getData());
+
+		Deck nullCardsDeck = org.mockito.Mockito.mock(Deck.class);
+		when(nullCardsDeck.getHero()).thenReturn(HeroName.BRAKKAR);
+		when(nullCardsDeck.getCards()).thenReturn(null);
+		OperationResult<DeckBuilderResponse> nullCardsResult = deckBuilderRepository.modifyDeck("user", nullCardsDeck);
+		assertEquals(OperationStatus.BAD_REQUEST, nullCardsResult.getStatus());
+		assertNull(nullCardsResult.getData());
+
+		verify(mockUsersCollection, never()).find(any(Bson.class));
+	}
+
+	@Test
+	@DisplayName("getDeckBuilderData: verifica anche le quantità delle carte mappate nel deck")
+	void testGetDeckBuilderDataCardsQuantities() {
+		HeroName targetHero = HeroName.values()[0];
+		Document deckCardsDoc = new Document().append("101", 2).append("102", 1);
+		Document deckDoc = new Document().append("hero", targetHero.name()).append("cards", deckCardsDoc);
+		Document userDoc = new Document().append("nickname", "ExistingUser").append("decks", List.of(deckDoc));
+
+		when(mockFindIterable.first()).thenReturn(userDoc);
+
+		OperationResult<DeckBuilderResponse> result = deckBuilderRepository.getDeckBuilderData("ExistingUser");
+
+		assertEquals(OperationStatus.DECKBUILDER_OK, result.getStatus());
+		assertNotNull(result.getData());
+
+		Deck foundDeck = result.getData().getDeckList().getDecks().stream().filter(d -> d.getHero() == targetHero)
+				.findFirst().orElseThrow();
+		assertEquals(2, foundDeck.getCards().get(101));
+		assertEquals(1, foundDeck.getCards().get(102));
 	}
 
 }

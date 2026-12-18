@@ -123,7 +123,7 @@ public class ServerListener implements Runnable {
 				client.getGameState().setUser(user);
 				client.getGameState().setState(ClientState.MAIN_MENU);
 			} else {
-				logger.fatal("[GUI] ERRORE FATALE : Login : " + OperationStatus.LOGIN_OK
+				logger.fatal("ERRORE FATALE : Login : " + OperationStatus.LOGIN_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + User.class.getSimpleName()
 						+ " valido. Disconnessione.");
 				client.serverDisconnection();
@@ -144,7 +144,7 @@ public class ServerListener implements Runnable {
 
 		if (status == OperationStatus.COLLECTION_OK) {
 			if (!(result.getData() instanceof Collection collection)) {
-				logger.fatal("[GUI] ERRORE FATALE : Collezione : " + OperationStatus.COLLECTION_OK
+				logger.fatal("ERRORE FATALE : Collezione : " + OperationStatus.COLLECTION_OK
 						+ " ma il payload ricevuto non contiene una " + Collection.class.getSimpleName()
 						+ " valida. Disconnessione.");
 				client.serverDisconnection();
@@ -152,7 +152,7 @@ public class ServerListener implements Runnable {
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Collezione : " + Collection.class.getSimpleName()
+				logger.fatal("ERRORE FATALE : Collezione : " + Collection.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
@@ -175,7 +175,7 @@ public class ServerListener implements Runnable {
 
 		if (status == OperationStatus.CRAFT_OK) {
 			if (!(result.getData() instanceof Collection collection)) {
-				logger.fatal("[GUI] ERRORE FATALE : Craft : " + OperationStatus.CRAFT_OK
+				logger.fatal("ERRORE FATALE : Craft : " + OperationStatus.CRAFT_OK
 						+ " ma il payload ricevuto non contiene una " + Collection.class.getSimpleName()
 						+ " valida. Disconnessione.");
 				client.serverDisconnection();
@@ -183,8 +183,8 @@ public class ServerListener implements Runnable {
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Craft : " + Collection.class.getSimpleName()
-						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
+				logger.fatal("ERRORE FATALE : Craft : " + Collection.class.getSimpleName() + " valida ma l'oggetto "
+						+ User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
@@ -205,7 +205,7 @@ public class ServerListener implements Runnable {
 
 		if (status == OperationStatus.DISENCHANT_OK) {
 			if (!(result.getData() instanceof Collection collection)) {
-				logger.fatal("[GUI] ERRORE FATALE : Disenchant : " + OperationStatus.DISENCHANT_OK
+				logger.fatal("ERRORE FATALE : Disenchant : " + OperationStatus.DISENCHANT_OK
 						+ " ma il payload ricevuto non contiene una " + Collection.class.getSimpleName()
 						+ " valida. Disconnessione.");
 				client.serverDisconnection();
@@ -213,7 +213,7 @@ public class ServerListener implements Runnable {
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Disenchant : " + Collection.class.getSimpleName()
+				logger.fatal("ERRORE FATALE : Disenchant : " + Collection.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
@@ -235,14 +235,14 @@ public class ServerListener implements Runnable {
 
 		if (status == OperationStatus.SHOP_OK) {
 			if (!(result.getData() instanceof Integer coins) || coins < 0) {
-				logger.fatal("[GUI] ERRORE FATALE : Shop : " + OperationStatus.SHOP_OK
+				logger.fatal("ERRORE FATALE : Shop : " + OperationStatus.SHOP_OK
 						+ " ma il payload ricevuto non contiene un valore coins valido. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Shop : Coins validi ma l'oggetto " + User.class.getSimpleName()
+				logger.fatal("ERRORE FATALE : Shop : Coins validi ma l'oggetto " + User.class.getSimpleName()
 						+ " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
@@ -266,15 +266,15 @@ public class ServerListener implements Runnable {
 		if (status == OperationStatus.BUY_OK) {
 			if (!(result.getData() instanceof BuyResponse buyResponse) || buyResponse.getCoins() < 0
 					|| buyResponse.getCollection() == null || buyResponse.getCards() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Buy : " + OperationStatus.BUY_OK
+				logger.fatal("ERRORE FATALE : Buy : " + OperationStatus.BUY_OK
 						+ " ma il payload ricevuto non è valido. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : Buy : " + BuyResponse.class.getSimpleName()
-						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
+				logger.fatal("ERRORE FATALE : Buy : " + BuyResponse.class.getSimpleName() + " valida ma l'oggetto "
+						+ User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
@@ -297,7 +297,7 @@ public class ServerListener implements Runnable {
 		if (status == OperationStatus.DECKBUILDER_OK) {
 			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
 					|| deckBuilderResponse.getDeckList() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : DeckBuilder : " + OperationStatus.DECKBUILDER_OK
+				logger.fatal("ERRORE FATALE : DeckBuilder : " + OperationStatus.DECKBUILDER_OK
 						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
 						+ " valida. Disconnessione.");
 				client.serverDisconnection();
@@ -305,7 +305,7 @@ public class ServerListener implements Runnable {
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : DeckBuilder : " + DeckBuilderResponse.class.getSimpleName()
+				logger.fatal("ERRORE FATALE : DeckBuilder : " + DeckBuilderResponse.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
@@ -329,7 +329,7 @@ public class ServerListener implements Runnable {
 		if (status == OperationStatus.MODIFYDECK_OK) {
 			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
 					|| deckBuilderResponse.getDeckList() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : ModifyDeck : " + OperationStatus.MODIFYDECK_OK
+				logger.fatal("ERRORE FATALE : ModifyDeck : " + OperationStatus.MODIFYDECK_OK
 						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
 						+ " valida. Disconnessione.");
 				client.serverDisconnection();
@@ -337,20 +337,61 @@ public class ServerListener implements Runnable {
 			}
 
 			if (client.getGameState().getUser() == null) {
-				logger.fatal("[GUI] ERRORE FATALE : ModifyDeck : " + DeckBuilderResponse.class.getSimpleName()
+				logger.fatal("ERRORE FATALE : ModifyDeck : " + DeckBuilderResponse.class.getSimpleName()
 						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
+
 			DeckList deckList = deckBuilderResponse.getDeckList();
 			client.getGameState().getUser().setDeckList(deckList);
+		} else if (status == OperationStatus.DECK_NOT_VALID) {
+			if (result.getData() instanceof DeckBuilderResponse deckBuilderResponse
+					&& deckBuilderResponse.getDeckList() != null && client.getGameState().getUser() != null) {
+				client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
+				logger.warn("handleModifyDeckResponse : Mazzo non valido, ripristinata DeckList precedente.");
+			}
 		}
 
 		client.notifyObservers(result);
 	}
 
 	private void handleBattleDeckResponse(Message msg) {
-		// TODO
+		OperationResult<?> result = extractAndValidateResult(msg);
+		if (result == null) {
+			return;
+		}
+		OperationStatus status = result.getStatus();
+		logger.info("handleBattleDeckResponse : Esito " + MessageType.BATTLEDECK_REQUEST + " -> {}.", status);
+
+		if (status == OperationStatus.BATTLEDECK_OK) {
+			if (!(result.getData() instanceof DeckBuilderResponse deckBuilderResponse)
+					|| deckBuilderResponse.getDeckList() == null) {
+				logger.fatal("ERRORE FATALE : BattleDeck : " + OperationStatus.BATTLEDECK_OK
+						+ " ma il payload ricevuto non contiene una " + DeckBuilderResponse.class.getSimpleName()
+						+ " valida. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			if (client.getGameState().getUser() == null) {
+				logger.fatal("ERRORE FATALE : BattleDeck : " + DeckBuilderResponse.class.getSimpleName()
+						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
+				client.serverDisconnection();
+				return;
+			}
+
+			DeckList deckList = deckBuilderResponse.getDeckList();
+			client.getGameState().getUser().setDeckList(deckList);
+		} else if (status == OperationStatus.BATTLEDECK_NOT_VALID) {
+			if (result.getData() instanceof DeckBuilderResponse deckBuilderResponse
+					&& deckBuilderResponse.getDeckList() != null && client.getGameState().getUser() != null) {
+				client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
+				logger.warn("handleBattleDeckResponse : Mazzo non idoneo alla battaglia, ripristinata DeckList.");
+			}
+		}
+
+		client.notifyObservers(result);
 	}
 
 	private void handleBackNavigationResponse(Message msg) {
@@ -368,7 +409,7 @@ public class ServerListener implements Runnable {
 					client.clearUser();
 				}
 			} else {
-				logger.fatal("[GUI] ERRORE FATALE : BackNavigation : " + OperationStatus.BACKNAVIGATION_OK
+				logger.fatal("ERRORE FATALE : BackNavigation : " + OperationStatus.BACKNAVIGATION_OK
 						+ " ma il payload ricevuto non contiene un oggetto " + ClientState.class.getSimpleName()
 						+ " valido. Disconnessione.");
 				client.serverDisconnection();

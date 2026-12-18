@@ -16,6 +16,7 @@ import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.Updates;
 
 import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
 import thearchis.common.game.state.user.DeckList;
 import thearchis.common.message.response.DeckBuilderResponse;
@@ -181,9 +182,41 @@ public class DeckBuilderRepository {
 		}
 	}
 
-	public OperationResult<DeckBuilderResponse> setBattleDeck() {
-		// TODO
-		return null;
+	public OperationResult<DeckBuilderResponse> setBattleDeck(String nickname, HeroName hero,
+			DeckList updatedDeckList) {
+		try {
+			if (nickname == null || nickname.isBlank() || hero == null || !hero.isPlayable() || updatedDeckList == null
+					|| updatedDeckList.getDecks() == null) {
+				logger.warn("setBattleDeck : Impostazione mazzo battaglia fallita (parametri non validi).");
+				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			}
+
+			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
+			Bson filter = Filters.eq("nickname", nickname);
+
+			List<Document> normalizedDecksDocList = new ArrayList<>();
+			for (Deck deck : updatedDeckList.getDecks()) {
+				if (deck != null) {
+					normalizedDecksDocList.add(documentMapper.toDocumentFromDeck(deck));
+				}
+			}
+
+			var updateResult = usersCollection.updateOne(filter, Updates.set("decks", normalizedDecksDocList));
+			if (updateResult.getMatchedCount() == 0) {
+				logger.warn("Utente {} : setBattleDeck : Utente non trovato.", nickname);
+				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			}
+
+			DeckBuilderResponse response = new DeckBuilderResponse(updatedDeckList);
+			logger.info("Utente {} : setBattleDeck : Mazzo {} impostato come battaglia.", nickname, hero);
+			return new OperationResult<>(OperationStatus.BATTLEDECK_OK, response);
+		} catch (ClassCastException e) {
+			logger.error("Utente {} : setBattleDeck : Documento corrotto ('decks' non valido).", nickname);
+			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+		} catch (MongoException e) {
+			logger.error("Utente {} : setBattleDeck : Errore MongoDB ({}).", nickname, e.getMessage());
+			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+		}
 	}
 
 }

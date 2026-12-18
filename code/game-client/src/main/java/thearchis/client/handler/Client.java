@@ -17,6 +17,7 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.collection.CollectionRequest;
 import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.BattleDeckRequest;
 import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
 import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
 import thearchis.common.message.request.shop.BuyRequest;
@@ -25,6 +26,7 @@ import thearchis.common.message.response.OperationResult;
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.game.state.user.User;
@@ -257,8 +259,21 @@ public class Client {
 		sendMessage(msg);
 	}
 
-	public synchronized void sendBattleDeckRequest() {
-		// TODO
+	public synchronized void sendBattleDeckRequest(HeroName hero) {
+		if (gameState.getUser() == null) {
+			logger.error("sendBattleDeckRequest : Errore nell'invio della " + MessageType.BATTLEDECK_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		if (hero == null || !hero.isPlayable()) {
+			logger.error("sendBattleDeckRequest : Errore nell'invio della " + MessageType.BATTLEDECK_REQUEST + " ("
+					+ HeroName.class.getSimpleName() + " non valido).");
+			return;
+		}
+
+		BattleDeckRequest deckBuilderData = new BattleDeckRequest(hero);
+		Message msg = new Message(MessageType.BATTLEDECK_REQUEST, deckBuilderData);
+		sendMessage(msg);
 	}
 
 	public synchronized void clearUser() {
