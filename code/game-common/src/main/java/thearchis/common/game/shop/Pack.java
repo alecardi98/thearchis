@@ -26,7 +26,7 @@ public class Pack implements Serializable {
 	private final int cost;
 
 	public Pack(CardSet set, String name, String description, int cost) {
-		if (set == null || !set.validSetToBuy()) {
+		if (set == null || !set.isSetBuyable()) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : set non può essere null o non acquistabile.");
 		}

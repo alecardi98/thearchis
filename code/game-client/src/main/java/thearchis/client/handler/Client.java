@@ -220,7 +220,7 @@ public class Client {
 					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		if (set == null || !set.validSetToBuy()) {
+		if (set == null || !set.isSetBuyable()) {
 			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST
 					+ " (set null o non acquistabile).");
 			return;

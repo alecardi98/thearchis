@@ -11,7 +11,7 @@ public class BuyRequest implements Serializable {
 	private CardSet set;
 
 	public BuyRequest(CardSet set) {
-		if (set == null || !set.validSetToBuy()) {
+		if (set == null || !set.isSetBuyable()) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : set non può essere non acquistabile o null.");
 		}

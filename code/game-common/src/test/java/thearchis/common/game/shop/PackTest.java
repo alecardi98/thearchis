@@ -29,7 +29,7 @@ class PackTest {
 
 	private CardSet getValidPackSet() {
 		for (CardSet set : CardSet.values()) {
-			if (set.validSetToBuy()) {
+			if (set.isSetBuyable()) {
 				return set;
 			}
 		}

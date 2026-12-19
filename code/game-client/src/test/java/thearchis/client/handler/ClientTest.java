@@ -266,7 +266,7 @@ class ClientTest {
 
 		spyClient.sendBuyRequest(null);
 		for (CardSet set : CardSet.values()) {
-			if (!set.validSetToBuy()) {
+			if (!set.isSetBuyable()) {
 				spyClient.sendBuyRequest(set);
 			}
 		}
@@ -281,7 +281,7 @@ class ClientTest {
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
 		for (CardSet set : CardSet.values()) {
-			if (set.validSetToBuy()) {
+			if (set.isSetBuyable()) {
 				spyClient.sendBuyRequest(set);
 			}
 		}

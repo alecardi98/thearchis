@@ -11,12 +11,12 @@ class CardSetTest {
 	@Test
 	@DisplayName("validSetToBuy: restituisce false per i set non acquistabili")
 	void testBaseSetIsNotValidToBuy() {
-		assertFalse(CardSet.BASE_SET.validSetToBuy());
+		assertFalse(CardSet.BASE_SET.isSetBuyable());
 	}
 
 	@Test
 	@DisplayName("validSetToBuy: restituisce true per i set acquistabili")
 	void testClassicSetIsValidToBuy() {
-		assertTrue(CardSet.CLASSIC_SET.validSetToBuy());
+		assertTrue(CardSet.CLASSIC_SET.isSetBuyable());
 	}
 }

@@ -42,7 +42,7 @@ class ShopCatalogTest {
 	@DisplayName("Recupero pacchetto esistente tramite CardSet")
 	void testGetPackBySetSuccess() {
 		for (CardSet set : CardSet.values()) {
-			if (set.validSetToBuy()) {
+			if (set.isSetBuyable()) {
 				Pack pack = shopCatalog.getPackBySet(set);
 				assertNotNull(pack, "Il pacchetto per il set " + set + " deve esistere nel catalogo");
 				assertEquals(set, pack.getSet());
@@ -71,7 +71,7 @@ class ShopCatalogTest {
 		for (Pack pack : packs) {
 			assertNotNull(pack);
 			assertNotNull(pack.getSet());
-			assertTrue(pack.getSet().validSetToBuy());
+			assertTrue(pack.getSet().isSetBuyable());
 			assertNotNull(pack.getDescription());
 			assertTrue(pack.getCost() > 0);
 		}

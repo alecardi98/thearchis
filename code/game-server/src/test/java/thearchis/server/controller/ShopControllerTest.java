@@ -259,7 +259,7 @@ class ShopControllerTest {
 		setupAuthenticatedUser();
 
 		for (CardSet set : CardSet.values()) {
-			if (set.validSetToBuy()) {
+			if (set.isSetBuyable()) {
 				continue;
 			}
 
@@ -282,7 +282,7 @@ class ShopControllerTest {
 		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(validSet.validSetToBuy()).thenReturn(true);
+		when(validSet.isSetBuyable()).thenReturn(true);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(null);
 
 		shopController.handleBuyRequest(mockClientHandler, new Message(MessageType.BUY_REQUEST, mockRequest));
@@ -298,7 +298,7 @@ class ShopControllerTest {
 		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(validSet.validSetToBuy()).thenReturn(true);
+		when(validSet.isSetBuyable()).thenReturn(true);
 
 		List<Card> cards = List.of(mock(Card.class));
 		Pack pack = stubPackForBuy(validSet, 100, cards);
@@ -320,7 +320,7 @@ class ShopControllerTest {
 		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(validSet.validSetToBuy()).thenReturn(true);
+		when(validSet.isSetBuyable()).thenReturn(true);
 
 		List<Card> cards = List.of(mock(Card.class));
 		Pack pack = stubPackForBuy(validSet, 100, cards);
@@ -342,7 +342,7 @@ class ShopControllerTest {
 		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(validSet.validSetToBuy()).thenReturn(true);
+		when(validSet.isSetBuyable()).thenReturn(true);
 
 		List<Card> cards = List.of(mock(Card.class));
 		Pack pack = stubPackForBuy(validSet, 100, cards);
@@ -364,7 +364,7 @@ class ShopControllerTest {
 		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(validSet.validSetToBuy()).thenReturn(true);
+		when(validSet.isSetBuyable()).thenReturn(true);
 
 		List<Card> cards = List.of(mock(Card.class));
 		Pack pack = stubPackForBuy(validSet, 100, cards);
@@ -386,7 +386,7 @@ class ShopControllerTest {
 		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(validSet.validSetToBuy()).thenReturn(true);
+		when(validSet.isSetBuyable()).thenReturn(true);
 
 		List<Card> drawnCards = List.of(mock(Card.class));
 		Pack pack = stubPackForBuy(validSet, 100, drawnCards);

@@ -22,7 +22,7 @@ class BuyRequestTest {
 	void testConstructorInvalidFields() {
 		assertThrows(IllegalArgumentException.class, () -> new BuyRequest(null));
 		for (CardSet set : CardSet.values()) {
-			if (!set.validSetToBuy()) {
+			if (!set.isSetBuyable()) {
 				assertThrows(IllegalArgumentException.class, () -> new BuyRequest(CardSet.BASE_SET));
 			}
 		}
