@@ -1,19 +1,12 @@
 package thearchis.server.controller;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import thearchis.common.game.card.Card;
-import thearchis.common.game.card.CardRarity;
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.ClientState;
@@ -133,8 +126,13 @@ public class ShopController {
 			return;
 		}
 
+		pack.generatePack();
+
 		int cost = pack.getCost();
-		List<Card> drawnCards = generatePack(clientId, pack);
+		List<Card> drawnCards = pack.getCards();
+		List<Integer> cardIds = drawnCards.stream().map(Card::getId).toList();
+
+		logger.info("Client #{} : generatePack : generate carte {} del set {}.", clientId, cardIds, set);
 
 		OperationResult<BuyResponse> result = shopRepository.buyPack(nickname, cost, drawnCards);
 		OperationStatus status = result.getStatus();
@@ -147,80 +145,6 @@ public class ShopController {
 		clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));
 		logger.info("Client #{} : handleBuyRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
 				status);
-	}
-
-	private List<Card> generatePack(int clientId, Pack pack) {
-		CardSet set = pack.getSet();
-		int cardsPerPack = pack.getCardsPerPack();
-
-		Map<CardRarity, List<Card>> pool = MasterSet.getInstance().getCardsBySet(set).stream()
-				.filter(card -> !card.isConstrained()).collect(Collectors.groupingBy(Card::getRarity));
-
-		Random random = ThreadLocalRandom.current();
-		List<Card> drawnCards = new ArrayList<>(cardsPerPack);
-		boolean hasRareOrHigher = false;
-
-		for (int i = 0; i < cardsPerPack; i++) {
-			CardRarity rarity = rollRarity(random, false);
-			if (rarity != CardRarity.COMMON) {
-				hasRareOrHigher = true;
-			}
-			Card drawn = pickCardFromPool(pool, rarity, set, random);
-			drawnCards.add(drawn);
-		}
-
-		if (!hasRareOrHigher) {
-			CardRarity guaranteedRarity = rollRarity(random, true);
-			Card guaranteedCard = pickCardFromPool(pool, guaranteedRarity, set, random);
-			drawnCards.set(cardsPerPack - 1, guaranteedCard);
-		}
-
-		List<Integer> cardIds = drawnCards.stream().map(Card::getId).toList();
-		logger.info("Client #{} : generatePack : generate carte {} del set {}.", clientId, cardIds, set);
-		return drawnCards;
-	}
-
-	private CardRarity rollRarity(Random random, boolean guaranteedRareOrHigher) {
-		double totalWeight = 0.0;
-		for (CardRarity rarity : CardRarity.values()) {
-			if (guaranteedRareOrHigher && rarity == CardRarity.COMMON) {
-				continue;
-			}
-			totalWeight += rarity.getDropChance();
-		}
-
-		double roll = random.nextDouble() * totalWeight;
-		double cumulative = 0.0;
-
-		for (CardRarity rarity : CardRarity.values()) {
-			if (guaranteedRareOrHigher && rarity == CardRarity.COMMON) {
-				continue;
-			}
-			cumulative += rarity.getDropChance();
-			if (roll < cumulative) {
-				return rarity;
-			}
-		}
-
-		return guaranteedRareOrHigher ? CardRarity.RARE : CardRarity.COMMON;
-	}
-
-	private Card pickCardFromPool(Map<CardRarity, List<Card>> pool, CardRarity targetRarity, CardSet set,
-			Random random) {
-		List<Card> candidates = pool.get(targetRarity);
-
-		if (candidates == null || candidates.isEmpty()) {
-			candidates = pool.get(CardRarity.RARE);
-		}
-		if (candidates == null || candidates.isEmpty()) {
-			candidates = pool.get(CardRarity.COMMON);
-		}
-		if (candidates == null || candidates.isEmpty()) {
-			throw new IllegalStateException("Nessuna carta sbustabile disponibile per il set " + set);
-		}
-
-		Card selected = candidates.get(random.nextInt(candidates.size()));
-		return selected;
 	}
 
 }
