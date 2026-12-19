@@ -332,10 +332,10 @@ class ShopControllerTest {
 	@DisplayName("Rifiuta BUY_REQUEST se ShopCatalog non trova il pacchetto per il set")
 	void testHandleBuyRequestPackNotFound() {
 		setupAuthenticatedUser();
-		CardSet validSet = CardSet.values()[0];
+		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy()).thenReturn(true);
+		when(validSet.validSetToBuy()).thenReturn(true);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(null);
 
 		Message message = new Message(MessageType.BUY_REQUEST, mockRequest);
@@ -357,8 +357,7 @@ class ShopControllerTest {
 	void testHandleBuyRequestInvalidSet() {
 		setupAuthenticatedUser();
 		BuyRequest mockRequest = mock(BuyRequest.class);
-		when(mockRequest.getSet()).thenReturn(CardSet.values()[0]);
-		when(mockRequest.validSetToBuy()).thenReturn(false);
+		when(mockRequest.getSet()).thenReturn(CardSet.BASE_SET);
 
 		Message message = new Message(MessageType.BUY_REQUEST, mockRequest);
 
@@ -378,10 +377,10 @@ class ShopControllerTest {
 	@DisplayName("Lancia IllegalStateException in generatePack se non ci sono carte sbustabili nel set")
 	void testHandleBuyRequestEmptyCardPoolThrows() {
 		setupAuthenticatedUser();
-		CardSet validSet = CardSet.values()[0];
+		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy()).thenReturn(true);
+		when(validSet.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
@@ -399,10 +398,10 @@ class ShopControllerTest {
 	@DisplayName("Applica fallback su COMMON se nel set mancano carte RARE e superiori")
 	void testHandleBuyRequestFallbackToCommonPool() {
 		setupAuthenticatedUser();
-		CardSet validSet = CardSet.values()[0];
+		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy()).thenReturn(true);
+		when(validSet.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
@@ -434,10 +433,10 @@ class ShopControllerTest {
 	@DisplayName("Gestisce NOT_ENOUGH_COINS senza aggiornare coins o collection del user")
 	void testHandleBuyRequestNotEnoughCoins() {
 		setupAuthenticatedUser();
-		CardSet validSet = CardSet.values()[0];
+		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy()).thenReturn(true);
+		when(validSet.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
@@ -466,10 +465,10 @@ class ShopControllerTest {
 	@DisplayName("Non aggiorna coins o collection se BUY_OK ha data null")
 	void testHandleBuyRequestOkNullData() {
 		setupAuthenticatedUser();
-		CardSet validSet = CardSet.values()[0];
+		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy()).thenReturn(true);
+		when(validSet.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);
@@ -497,10 +496,10 @@ class ShopControllerTest {
 	@DisplayName("Accetta BUY_REQUEST, genera il pacchetto con almeno 1 carta RARE+ e aggiorna user")
 	void testHandleBuyRequestSuccessAndPityGuarantee() {
 		setupAuthenticatedUser();
-		CardSet validSet = CardSet.values()[0];
+		CardSet validSet = mock(CardSet.class);
 		BuyRequest mockRequest = mock(BuyRequest.class);
 		when(mockRequest.getSet()).thenReturn(validSet);
-		when(mockRequest.validSetToBuy()).thenReturn(true);
+		when(validSet.validSetToBuy()).thenReturn(true);
 
 		Pack pack = mockPack(validSet, 100, 5);
 		when(mockShopCatalog.getPackBySet(validSet)).thenReturn(pack);

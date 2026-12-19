@@ -115,7 +115,7 @@ public class ShopController {
 
 		BuyRequest shopRequest = (BuyRequest) msg.getData();
 		CardSet set = shopRequest.getSet();
-		if (!shopRequest.validSetToBuy()) {
+		if (!set.validSetToBuy()) {
 			logger.warn("Client #{} : handleBuyRequest : " + msg.getType() + " rifiutata (set richiesto non valido).",
 					clientId);
 			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);

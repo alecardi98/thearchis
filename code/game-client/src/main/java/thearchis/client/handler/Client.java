@@ -220,9 +220,9 @@ public class Client {
 					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		if (set == CardSet.BASE_SET || set == null) {
-			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (set null o "
-					+ CardSet.BASE_SET + ").");
+		if (set == null || !set.validSetToBuy()) {
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST
+					+ " (set null o non acquistabile).");
 			return;
 		}
 		BuyRequest shopData = new BuyRequest(set);

@@ -33,7 +33,7 @@ class ShopCatalogTest {
 		List<Pack> packs = shopCatalog.getAvailablePacks();
 		assertFalse(packs.isEmpty(), "La lista dei pacchetti disponibili non deve essere vuota");
 		assertEquals(CardSet.values().length - 1, packs.size(),
-				"Deve esserci un pacchetto per ogni CardSet acquistabile (escluso BASE_SET)");
+				"Deve esserci un pacchetto per ogni CardSet acquistabile");
 		assertThrows(UnsupportedOperationException.class, () -> packs.remove(0),
 				"La lista restituita da getAvailablePacks() deve essere non modificabile");
 	}
@@ -42,21 +42,22 @@ class ShopCatalogTest {
 	@DisplayName("Recupero pacchetto esistente tramite CardSet")
 	void testGetPackBySetSuccess() {
 		for (CardSet set : CardSet.values()) {
-			if (set != CardSet.BASE_SET) {
+			if (set.validSetToBuy()) {
 				Pack pack = shopCatalog.getPackBySet(set);
 				assertNotNull(pack, "Il pacchetto per il set " + set + " deve esistere nel catalogo");
 				assertEquals(set, pack.getSet());
 				assertTrue(pack.getCost() > 0);
 				assertNotNull(pack.getName());
 				assertFalse(pack.getName().isBlank(), "Il nome del pacchetto non deve essere vuoto o solo spazi");
-				assertFalse(pack.getDescription().isBlank(), "La descrizione del pacchetto non deve essere vuota o solo spazi");
+				assertFalse(pack.getDescription().isBlank(),
+						"La descrizione del pacchetto non deve essere vuota o solo spazi");
 				assertNotNull(pack.getDescription());
 			}
 		}
 	}
 
 	@Test
-	@DisplayName("Recupero pacchetto per BASE_SET o null restituisce null")
+	@DisplayName("Recupero pacchetto per pacchetto non acquistabile o null restituisce null")
 	void testGetPackBySetNotFound() {
 		assertNull(shopCatalog.getPackBySet(CardSet.BASE_SET),
 				"BASE_SET non deve avere un pacchetto acquistabile nello shop");
@@ -70,7 +71,7 @@ class ShopCatalogTest {
 		for (Pack pack : packs) {
 			assertNotNull(pack);
 			assertNotNull(pack.getSet());
-			assertNotEquals(CardSet.BASE_SET, pack.getSet());
+			assertTrue(pack.getSet().validSetToBuy());
 			assertNotNull(pack.getDescription());
 			assertTrue(pack.getCost() > 0);
 		}

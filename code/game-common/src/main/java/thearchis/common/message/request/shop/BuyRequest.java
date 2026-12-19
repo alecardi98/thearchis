@@ -11,15 +11,11 @@ public class BuyRequest implements Serializable {
 	private CardSet set;
 
 	public BuyRequest(CardSet set) {
-		this.set = set;
-		if (!this.validSetToBuy()) {
+		if (set == null || !set.validSetToBuy()) {
 			throw new IllegalArgumentException(
-					this.getClass().getSimpleName() + " : set non può essere BASE_SET o null.");
+					this.getClass().getSimpleName() + " : set non può essere non acquistabile o null.");
 		}
-	}
-
-	public boolean validSetToBuy() {
-		return set != CardSet.BASE_SET && set != null;
+		this.set = set;
 	}
 
 	/*

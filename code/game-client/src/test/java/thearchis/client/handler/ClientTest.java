@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import thearchis.client.gui.ClientObserver;
+import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
@@ -103,6 +104,7 @@ class ClientTest {
 		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
 		spyClient.sendDeckBuilderRequest();
 		spyClient.sendModifyDeckRequest(mock(Deck.class));
+		spyClient.sendBattleDeckRequest(HeroName.AETHELGARD);
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -190,12 +192,11 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendCraftRequest: con cardId <= 0 non chiama sendMessage")
+	@DisplayName("sendCraftRequest: con cardId < Card.MINIMUM_ID non chiama sendMessage")
 	void testSendCraftRequestsInvalidCardId() {
 		Client spyClient = createAuthenticatedSpyClient();
 
-		spyClient.sendCraftRequest(0);
-		spyClient.sendCraftRequest(-1);
+		spyClient.sendCraftRequest(Card.MINIMUM_ID - 1);
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -206,7 +207,7 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendCraftRequest(42);
+		spyClient.sendCraftRequest(Card.MINIMUM_ID + 1);
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
@@ -217,12 +218,11 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendDisenchantRequest: con cardId <= 0 non chiama sendMessage")
+	@DisplayName("sendDisenchantRequest: con cardId < Card.MINIMUM_ID non chiama sendMessage")
 	void testSendDisenchantRequestsInvalidCardId() {
 		Client spyClient = createAuthenticatedSpyClient();
 
-		spyClient.sendDisenchantRequest(0);
-		spyClient.sendDisenchantRequest(-1);
+		spyClient.sendDisenchantRequest(Card.MINIMUM_ID - 1);
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -233,7 +233,7 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendDisenchantRequest(42);
+		spyClient.sendDisenchantRequest(Card.MINIMUM_ID + 1);
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
@@ -260,7 +260,7 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendBuyRequest: con set null o BASE_SET non chiama sendMessage")
+	@DisplayName("sendBuyRequest: con set null o non acquistabile non chiama sendMessage")
 	void testSendBuyRequestsInvalidSet() {
 		Client spyClient = createAuthenticatedSpyClient();
 

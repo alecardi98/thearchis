@@ -10,11 +10,11 @@ class PackTest {
 
 	private CardSet getValidPackSet() {
 		for (CardSet set : CardSet.values()) {
-			if (set != CardSet.BASE_SET) {
+			if (set.validSetToBuy()) {
 				return set;
 			}
 		}
-		fail("Deve esistere almeno un CardSet diverso da BASE_SET");
+		fail("Deve esistere almeno un CardSet acquistabile");
 		return null;
 	}
 
@@ -33,7 +33,7 @@ class PackTest {
 	}
 
 	@Test
-	@DisplayName("Costruttore: lancia IllegalArgumentException se cardSet è null o BASE_SET")
+	@DisplayName("Costruttore: lancia IllegalArgumentException se cardSet è null o non acquistabile")
 	void testInvalidCardSet() {
 		assertThrows(IllegalArgumentException.class, () -> new Pack(null, "Nome", "Descrizione", 100));
 		assertThrows(IllegalArgumentException.class, () -> new Pack(CardSet.BASE_SET, "Nome", "Descrizione", 100));

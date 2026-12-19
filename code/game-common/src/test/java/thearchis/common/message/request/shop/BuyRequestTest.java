@@ -18,17 +18,14 @@ class BuyRequestTest {
 	}
 
 	@Test
-	@DisplayName("Costruttore: lancia IllegalArgumentException se set null o BASE_SET")
+	@DisplayName("Costruttore: lancia IllegalArgumentException se set null o non acquistabile")
 	void testConstructorInvalidFields() {
 		assertThrows(IllegalArgumentException.class, () -> new BuyRequest(null));
-		assertThrows(IllegalArgumentException.class, () -> new BuyRequest(CardSet.BASE_SET));
-	}
-
-	@Test
-	@DisplayName("validSetToBuy: ritorna true per una richiesta valida")
-	void testValidSetToBuy() {
-		BuyRequest request = new BuyRequest(CardSet.CLASSIC_SET);
-		assertTrue(request.validSetToBuy());
+		for (CardSet set : CardSet.values()) {
+			if (!set.validSetToBuy()) {
+				assertThrows(IllegalArgumentException.class, () -> new BuyRequest(CardSet.BASE_SET));
+			}
+		}
 	}
 
 }
