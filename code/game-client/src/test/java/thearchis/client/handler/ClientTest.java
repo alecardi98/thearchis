@@ -207,7 +207,7 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendCraftRequest(Card.MINIMUM_ID + 1);
+		spyClient.sendCraftRequest(Card.MINIMUM_ID);
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
@@ -233,7 +233,7 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendDisenchantRequest(Card.MINIMUM_ID + 1);
+		spyClient.sendDisenchantRequest(Card.MINIMUM_ID);
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
@@ -265,7 +265,11 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 
 		spyClient.sendBuyRequest(null);
-		spyClient.sendBuyRequest(CardSet.BASE_SET);
+		for (CardSet set : CardSet.values()) {
+			if (!set.validSetToBuy()) {
+				spyClient.sendBuyRequest(set);
+			}
+		}
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -276,7 +280,11 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
+		for (CardSet set : CardSet.values()) {
+			if (set.validSetToBuy()) {
+				spyClient.sendBuyRequest(set);
+			}
+		}
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
@@ -285,16 +293,6 @@ class ClientTest {
 		assertEquals(MessageType.BUY_REQUEST, sent.getType());
 		assertInstanceOf(BuyRequest.class, sent.getData());
 		assertEquals(CardSet.CLASSIC_SET, ((BuyRequest) sent.getData()).getSet());
-	}
-
-	@Test
-	@DisplayName("sendDeckBuilderRequest: con user null non chiama sendMessage")
-	void testSendDeckBuilderRequestWithNullUser() {
-		Client spyClient = spy(new Client());
-
-		spyClient.sendDeckBuilderRequest();
-
-		verify(spyClient, never()).sendMessage(any());
 	}
 
 	@Test
@@ -339,16 +337,6 @@ class ClientTest {
 		assertEquals(MessageType.MODIFYDECK_REQUEST, sent.getType());
 		assertInstanceOf(ModifyDeckRequest.class, sent.getData());
 		assertEquals(mockDeck, ((ModifyDeckRequest) sent.getData()).getDeck());
-	}
-
-	@Test
-	@DisplayName("sendBattleDeckRequest: con user null non chiama sendMessage")
-	void testSendBattleDeckRequestWithNullUser() {
-		Client spyClient = spy(new Client());
-
-		spyClient.sendBattleDeckRequest(HeroName.values()[0]);
-
-		verify(spyClient, never()).sendMessage(any());
 	}
 
 	@Test

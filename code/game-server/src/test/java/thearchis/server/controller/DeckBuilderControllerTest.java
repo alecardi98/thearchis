@@ -86,6 +86,26 @@ class DeckBuilderControllerTest {
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
+	private Deck buildValid30CardDeck(HeroName hero, boolean battleDeck) {
+		Map<Integer, Integer> cards = new HashMap<>();
+		for (int id = 1; id <= 15; id++) {
+			cards.put(id, 2);
+		}
+		Deck deck = new Deck(hero, cards);
+		deck.setBattleDeck(battleDeck);
+		return deck;
+	}
+
+	private void stubMasterSetForBattleDeck(MockedStatic<MasterSet> mockedMasterSet, HeroName hero) {
+		MasterSet mockMasterSet = mock(MasterSet.class);
+		mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+
+		Card mockCard = mock(Card.class);
+		when(mockCard.getHero()).thenReturn(hero);
+		when(mockCard.getRarity()).thenReturn(CardRarity.COMMON);
+		when(mockMasterSet.getCardById(anyInt())).thenReturn(mockCard);
+	}
+
 	@Test
 	@DisplayName("Rifiuta DECKBUILDER_REQUEST per user null")
 	void testHandleDeckBuilderRequestNullUser() {
@@ -171,7 +191,7 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Non aggiorna stato client a IN_DECKBUILDER ne mazzi se DB restituisce DB_ERROR")
+	@DisplayName("Non aggiorna stato client se DB_ERROR")
 	void testHandleDeckBuilderRequestDbError() {
 		setupAuthenticatedUser();
 		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
@@ -195,7 +215,31 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Non aggiorna stato client a IN_DECKBUILDER se DECKBUILDER_OK ha data null")
+	@DisplayName("Non aggiorna stato client se BAD_REQUEST")
+	void testHandleDeckBuilderRequestBadRequest() {
+		setupAuthenticatedUser();
+		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
+				.thenReturn(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
+
+		Message message = new Message(MessageType.DECKBUILDER_REQUEST, new DeckBuilderRequest());
+
+		deckBuilderController.handleDeckBuilderRequest(mockClientHandler, message);
+
+		verify(mockUser, never()).setDeckList(any(DeckList.class));
+		verify(mockGameState, never()).setState(ClientState.IN_DECKBUILDER);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.DECKBUILDER_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+	}
+
+	@Test
+	@DisplayName("Non aggiorna stato client se DECKBUILDER_OK ha data null")
 	void testHandleDeckBuilderRequestOkNullData() {
 		setupAuthenticatedUser();
 		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
@@ -219,7 +263,7 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Accetta DECKBUILDER_REQUEST, aggiorna mazzi del user e imposta stato IN_DECKBUILDER")
+	@DisplayName("Accetta DECKBUILDER_REQUEST e aggiorna stato client")
 	void testHandleDeckBuilderRequestSuccess() {
 		setupAuthenticatedUser();
 
@@ -316,6 +360,26 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST per payload di tipo errato")
+	void testHandleModifyDeckRequestBadPayload() {
+		setupAuthenticatedUser();
+
+		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new BackNavigationRequest());
+
+		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+	}
+
+	@Test
 	@DisplayName("Rifiuta MODIFYDECK_REQUEST se deck è null")
 	void testHandleModifyDeckRequestNullDeck() {
 		setupAuthenticatedUser();
@@ -338,11 +402,13 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta MODIFYDECK_REQUEST per payload di tipo errato")
-	void testHandleModifyDeckRequestBadPayload() {
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST se eroe del mazzo non è giocabile")
+	void testHandleModifyDeckRequestUnplayableHero() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new BackNavigationRequest());
+		Deck mockDeck = mock(Deck.class);
+		when(mockDeck.getHero()).thenReturn(HeroName.NONE);
+		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(mockDeck));
 
 		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
 
@@ -353,7 +419,54 @@ class DeckBuilderControllerTest {
 		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
 
 		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
+		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+	}
+
+	@Test
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST se mappa carte del deck è null")
+	void testHandleModifyDeckRequestNullCardsMap() {
+		setupAuthenticatedUser();
+
+		Deck mockDeck = mock(Deck.class);
+		when(mockDeck.getHero()).thenReturn(HeroName.BRAKKAR);
+		when(mockDeck.getCards()).thenReturn(null);
+		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(mockDeck));
+
+		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
+		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+	}
+
+	@Test
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST se quantità carta non è positiva")
+	void testHandleModifyDeckRequestInvalidQuantity() {
+		setupAuthenticatedUser();
+
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(10, 0);
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
+
+		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
 		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
 	}
 
@@ -389,6 +502,36 @@ class DeckBuilderControllerTest {
 			MasterSet mockMasterSet = mock(MasterSet.class);
 			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
 			when(mockMasterSet.getCardById(anyInt())).thenReturn(mockStandardCard);
+
+			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
+
+			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(mockClientHandler).sendMessage(captor.capture());
+
+			Message response = captor.getValue();
+			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+			OperationResult<?> result = (OperationResult<?>) response.getData();
+			assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
+			verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+		}
+	}
+
+	@Test
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST se carta non esiste in MasterSet")
+	void testHandleModifyDeckRequestUnknownCard() {
+		setupAuthenticatedUser();
+
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(999, 1);
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			MasterSet mockMasterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+			when(mockMasterSet.getCardById(999)).thenReturn(null);
 
 			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
 
@@ -474,7 +617,117 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Non aggiorna mazzi del user se MODIFYDECK_OK ha data null")
+	@DisplayName("Rifiuta MODIFYDECK_REQUEST se si superano le 2 copie per carta non leggendaria")
+	void testHandleModifyDeckRequestTooManyStandardCopies() {
+		setupAuthenticatedUser();
+
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(20, 3);
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Card mockCommonCard = mock(Card.class);
+		when(mockCommonCard.getHero()).thenReturn(HeroName.BRAKKAR);
+		when(mockCommonCard.getRarity()).thenReturn(CardRarity.COMMON);
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			MasterSet mockMasterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+			when(mockMasterSet.getCardById(20)).thenReturn(mockCommonCard);
+
+			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
+
+			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(mockClientHandler).sendMessage(captor.capture());
+
+			Message response = captor.getValue();
+			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+			OperationResult<?> result = (OperationResult<?>) response.getData();
+			assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
+			verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+		}
+	}
+
+	@Test
+	@DisplayName("Non aggiorna mazzi del user se repository restituisce DB_ERROR")
+	void testHandleModifyDeckRequestDbError() {
+		setupAuthenticatedUser();
+
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(30, 1);
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Card mockCard = mock(Card.class);
+		when(mockCard.getHero()).thenReturn(HeroName.BRAKKAR);
+		when(mockCard.getRarity()).thenReturn(CardRarity.COMMON);
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			MasterSet mockMasterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+			when(mockMasterSet.getCardById(30)).thenReturn(mockCard);
+
+			when(mockDeckBuilderRepository.modifyDeck("AuthenticatedUser", deck))
+					.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
+
+			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
+
+			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+			verify(mockUser, never()).setDeckList(any(DeckList.class));
+
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(mockClientHandler).sendMessage(captor.capture());
+
+			Message response = captor.getValue();
+			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+			OperationResult<?> result = (OperationResult<?>) response.getData();
+			assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		}
+	}
+
+	@Test
+	@DisplayName("Non aggiorna mazzi del user se repository restituisce BAD_REQUEST")
+	void testHandleModifyDeckRequestBadRequest() {
+		setupAuthenticatedUser();
+
+		Map<Integer, Integer> cards = new HashMap<>();
+		cards.put(30, 1);
+		Deck deck = new Deck(HeroName.BRAKKAR, cards);
+
+		Card mockCard = mock(Card.class);
+		when(mockCard.getHero()).thenReturn(HeroName.BRAKKAR);
+		when(mockCard.getRarity()).thenReturn(CardRarity.COMMON);
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			MasterSet mockMasterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+			when(mockMasterSet.getCardById(30)).thenReturn(mockCard);
+
+			when(mockDeckBuilderRepository.modifyDeck("AuthenticatedUser", deck))
+					.thenReturn(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
+
+			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
+
+			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+			verify(mockUser, never()).setDeckList(any(DeckList.class));
+
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(mockClientHandler).sendMessage(captor.capture());
+
+			Message response = captor.getValue();
+			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
+
+			OperationResult<?> result = (OperationResult<?>) response.getData();
+			assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		}
+	}
+
+	@Test
+	@DisplayName("Non aggiorna stato client se MODIFYDECK_OK ha data null")
 	void testHandleModifyDeckRequestOkNullData() {
 		setupAuthenticatedUser();
 
@@ -512,142 +765,38 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Rifiuta MODIFYDECK_REQUEST se eroe del mazzo non è giocabile")
-	void testHandleModifyDeckRequestUnplayableHero() {
+	@DisplayName("Restituisce vecchia DeckList come fallback se deck non valido in isDeckValid")
+	void testHandleModifyDeckRequestInvalidDeckReturnsFallbackDeckList() {
 		setupAuthenticatedUser();
 
-		Deck mockDeck = mock(Deck.class);
-		when(mockDeck.getHero()).thenReturn(HeroName.NONE);
-		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(mockDeck));
+		Deck currentDeckList = new Deck(HeroName.BRAKKAR, Map.of(1, 2));
+		DeckList previousDeckList = new DeckList(List.of(currentDeckList));
+		when(mockUser.getDeckList()).thenReturn(previousDeckList);
+
+		Deck invalidDeck = new Deck(HeroName.BRAKKAR, Map.of(10, 0));
+		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(invalidDeck));
 
 		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
+
+		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+		verify(mockUser, never()).setDeckList(any(DeckList.class));
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(captor.capture());
 
-		Message response = captor.getValue();
-		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
+		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
 		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
-		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
+		DeckBuilderResponse responseData = (DeckBuilderResponse) result.getData();
+		assertSame(previousDeckList, responseData.getDeckList());
 	}
 
 	@Test
-	@DisplayName("Rifiuta MODIFYDECK_REQUEST se mappa carte del deck è null")
-	void testHandleModifyDeckRequestNullCardsMap() {
+	@DisplayName("Restituisce vecchia DeckList come fallback se repository restituisce DECK_NOT_VALID")
+	void testHandleModifyDeckRequestRepositoryDeckNotValidReturnsFallback() {
 		setupAuthenticatedUser();
 
-		Deck mockDeck = mock(Deck.class);
-		when(mockDeck.getHero()).thenReturn(HeroName.BRAKKAR);
-		when(mockDeck.getCards()).thenReturn(null);
-		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(mockDeck));
-
-		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
-		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
-	}
-
-	@Test
-	@DisplayName("Rifiuta MODIFYDECK_REQUEST se quantità carta non è positiva")
-	void testHandleModifyDeckRequestInvalidQuantity() {
-		setupAuthenticatedUser();
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		cards.put(10, 0);
-		Deck deck = new Deck(HeroName.BRAKKAR, cards);
-
-		Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
-
-		deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
-		verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
-	}
-
-	@Test
-	@DisplayName("Rifiuta MODIFYDECK_REQUEST se carta non esiste in MasterSet")
-	void testHandleModifyDeckRequestUnknownCard() {
-		setupAuthenticatedUser();
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		cards.put(999, 1);
-		Deck deck = new Deck(HeroName.BRAKKAR, cards);
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(999)).thenReturn(null);
-
-			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
-
-			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
-
-			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-			verify(mockClientHandler).sendMessage(captor.capture());
-
-			Message response = captor.getValue();
-			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
-
-			OperationResult<?> result = (OperationResult<?>) response.getData();
-			assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
-			verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
-		}
-	}
-
-	@Test
-	@DisplayName("Rifiuta MODIFYDECK_REQUEST se si superano le 2 copie per carta non leggendaria")
-	void testHandleModifyDeckRequestTooManyStandardCopies() {
-		setupAuthenticatedUser();
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		cards.put(20, 3);
-		Deck deck = new Deck(HeroName.BRAKKAR, cards);
-
-		Card mockCommonCard = mock(Card.class);
-		when(mockCommonCard.getHero()).thenReturn(HeroName.BRAKKAR);
-		when(mockCommonCard.getRarity()).thenReturn(CardRarity.COMMON);
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(20)).thenReturn(mockCommonCard);
-
-			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
-
-			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
-
-			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-			verify(mockClientHandler).sendMessage(captor.capture());
-
-			Message response = captor.getValue();
-			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
-
-			OperationResult<?> result = (OperationResult<?>) response.getData();
-			assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
-			verify(mockDeckBuilderRepository, never()).modifyDeck(any(), any());
-		}
-	}
-
-	@Test
-	@DisplayName("Non aggiorna mazzi del user se repository restituisce errore")
-	void testHandleModifyDeckRequestRepositoryFailure() {
-		setupAuthenticatedUser();
+		DeckList previousDeckList = new DeckList(List.of(new Deck(HeroName.BRAKKAR, Map.of(30, 1))));
+		when(mockUser.getDeckList()).thenReturn(previousDeckList);
 
 		Map<Integer, Integer> cards = new HashMap<>();
 		cards.put(30, 1);
@@ -663,10 +812,9 @@ class DeckBuilderControllerTest {
 			when(mockMasterSet.getCardById(30)).thenReturn(mockCard);
 
 			when(mockDeckBuilderRepository.modifyDeck("AuthenticatedUser", deck))
-					.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
+					.thenReturn(new OperationResult<>(OperationStatus.DECK_NOT_VALID, null));
 
 			Message message = new Message(MessageType.MODIFYDECK_REQUEST, new ModifyDeckRequest(deck));
-
 			deckBuilderController.handleModifyDeckRequest(mockClientHandler, message);
 
 			verify(mockUser, never()).setDeckList(any(DeckList.class));
@@ -674,11 +822,10 @@ class DeckBuilderControllerTest {
 			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 			verify(mockClientHandler).sendMessage(captor.capture());
 
-			Message response = captor.getValue();
-			assertEquals(MessageType.MODIFYDECK_RESPONSE, response.getType());
-
-			OperationResult<?> result = (OperationResult<?>) response.getData();
-			assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+			OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
+			assertEquals(OperationStatus.DECK_NOT_VALID, result.getStatus());
+			DeckBuilderResponse responseData = (DeckBuilderResponse) result.getData();
+			assertSame(previousDeckList, responseData.getDeckList());
 		}
 	}
 
@@ -724,26 +871,6 @@ class DeckBuilderControllerTest {
 			assertEquals(OperationStatus.MODIFYDECK_OK, result.getStatus());
 			assertSame(fakeResponseData, result.getData());
 		}
-	}
-
-	private Deck buildValid30CardDeck(HeroName hero, boolean battleDeck) {
-		Map<Integer, Integer> cards = new HashMap<>();
-		for (int id = 1; id <= 15; id++) {
-			cards.put(id, 2);
-		}
-		Deck deck = new Deck(hero, cards);
-		deck.setBattleDeck(battleDeck);
-		return deck;
-	}
-
-	private void stubMasterSetForBattleDeck(MockedStatic<MasterSet> mockedMasterSet, HeroName hero) {
-		MasterSet mockMasterSet = mock(MasterSet.class);
-		mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-
-		Card mockCard = mock(Card.class);
-		when(mockCard.getHero()).thenReturn(hero);
-		when(mockCard.getRarity()).thenReturn(CardRarity.COMMON);
-		when(mockMasterSet.getCardById(anyInt())).thenReturn(mockCard);
 	}
 
 	@Test
@@ -797,6 +924,23 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta BATTLEDECK_REQUEST con eroe non giocabile")
+	void testHandleBattleDeckRequestUnplayableHero() {
+		setupAuthenticatedUser();
+		BattleDeckRequest mockRequest = mock(BattleDeckRequest.class);
+		when(mockRequest.getHero()).thenReturn(HeroName.NONE);
+
+		Message message = new Message(MessageType.BATTLEDECK_REQUEST, mockRequest);
+		deckBuilderController.handleBattleDeckRequest(mockClientHandler, message);
+
+		verify(mockDeckBuilderRepository, never()).getDeckBuilderData(any());
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+	}
+
+	@Test
 	@DisplayName("Propaga DB_ERROR se getDeckBuilderData fallisce senza chiamare setBattleDeck")
 	void testHandleBattleDeckRequestDbErrorOnLoad() {
 		setupAuthenticatedUser();
@@ -812,75 +956,6 @@ class DeckBuilderControllerTest {
 		verify(mockClientHandler).sendMessage(captor.capture());
 		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
-	}
-
-	@Test
-	@DisplayName("Rifiuta BATTLEDECK_REQUEST se mazzo su DB non ha 30 carte e restituisce fallback")
-	void testHandleBattleDeckRequestNotReadyDeck() {
-		setupAuthenticatedUser();
-		Deck incompleteDeck = new Deck(HeroName.BRAKKAR, Map.of(1, 2));
-		DeckList dbDeckList = new DeckList(List.of(incompleteDeck));
-		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
-				.thenReturn(new OperationResult<>(OperationStatus.DECKBUILDER_OK, new DeckBuilderResponse(dbDeckList)));
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			stubMasterSetForBattleDeck(mockedMasterSet, HeroName.BRAKKAR);
-
-			Message message = new Message(MessageType.BATTLEDECK_REQUEST, new BattleDeckRequest(HeroName.BRAKKAR));
-			deckBuilderController.handleBattleDeckRequest(mockClientHandler, message);
-		}
-
-		verify(mockDeckBuilderRepository, never()).setBattleDeck(any(), any(), any());
-		verify(mockUser).setDeckList(dbDeckList);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
-		assertEquals(OperationStatus.BATTLEDECK_NOT_VALID, result.getStatus());
-		assertSame(dbDeckList, ((DeckBuilderResponse) result.getData()).getDeckList());
-	}
-
-	@Test
-	@DisplayName("Rifiuta BATTLEDECK_REQUEST se mazzo su DB non supera isDeckValid")
-	void testHandleBattleDeckRequestInvalidDeckInDb() {
-		setupAuthenticatedUser();
-		Deck invalidDeck = buildValid30CardDeck(HeroName.BRAKKAR, false);
-		invalidDeck.getCards().put(1, 3);
-		DeckList dbDeckList = new DeckList(List.of(invalidDeck));
-		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
-				.thenReturn(new OperationResult<>(OperationStatus.DECKBUILDER_OK, new DeckBuilderResponse(dbDeckList)));
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			stubMasterSetForBattleDeck(mockedMasterSet, HeroName.BRAKKAR);
-
-			Message message = new Message(MessageType.BATTLEDECK_REQUEST, new BattleDeckRequest(HeroName.BRAKKAR));
-			deckBuilderController.handleBattleDeckRequest(mockClientHandler, message);
-		}
-
-		verify(mockDeckBuilderRepository, never()).setBattleDeck(any(), any(), any());
-		verify(mockUser).setDeckList(dbDeckList);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
-		assertEquals(OperationStatus.BATTLEDECK_NOT_VALID, result.getStatus());
-	}
-
-	@Test
-	@DisplayName("Rifiuta BATTLEDECK_REQUEST con eroe non giocabile")
-	void testHandleBattleDeckRequestUnplayableHero() {
-		setupAuthenticatedUser();
-		BattleDeckRequest mockRequest = mock(BattleDeckRequest.class);
-		when(mockRequest.getHero()).thenReturn(HeroName.NONE);
-
-		Message message = new Message(MessageType.BATTLEDECK_REQUEST, mockRequest);
-		deckBuilderController.handleBattleDeckRequest(mockClientHandler, message);
-
-		verify(mockDeckBuilderRepository, never()).getDeckBuilderData(any());
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
 	}
 
 	@Test
@@ -925,6 +1000,58 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta BATTLEDECK_REQUEST se mazzo su DB non supera isDeckValid")
+	void testHandleBattleDeckRequestInvalidDeckInDb() {
+		setupAuthenticatedUser();
+		Deck invalidDeck = buildValid30CardDeck(HeroName.BRAKKAR, false);
+		invalidDeck.getCards().put(1, 3);
+		DeckList dbDeckList = new DeckList(List.of(invalidDeck));
+		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
+				.thenReturn(new OperationResult<>(OperationStatus.DECKBUILDER_OK, new DeckBuilderResponse(dbDeckList)));
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			stubMasterSetForBattleDeck(mockedMasterSet, HeroName.BRAKKAR);
+
+			Message message = new Message(MessageType.BATTLEDECK_REQUEST, new BattleDeckRequest(HeroName.BRAKKAR));
+			deckBuilderController.handleBattleDeckRequest(mockClientHandler, message);
+		}
+
+		verify(mockDeckBuilderRepository, never()).setBattleDeck(any(), any(), any());
+		verify(mockUser).setDeckList(dbDeckList);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
+		assertEquals(OperationStatus.BATTLEDECK_NOT_VALID, result.getStatus());
+	}
+
+	@Test
+	@DisplayName("Rifiuta BATTLEDECK_REQUEST se mazzo su DB non ha 30 carte e restituisce fallback")
+	void testHandleBattleDeckRequestNotReadyDeck() {
+		setupAuthenticatedUser();
+		Deck incompleteDeck = new Deck(HeroName.BRAKKAR, Map.of(1, 2));
+		DeckList dbDeckList = new DeckList(List.of(incompleteDeck));
+		when(mockDeckBuilderRepository.getDeckBuilderData("AuthenticatedUser"))
+				.thenReturn(new OperationResult<>(OperationStatus.DECKBUILDER_OK, new DeckBuilderResponse(dbDeckList)));
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			stubMasterSetForBattleDeck(mockedMasterSet, HeroName.BRAKKAR);
+
+			Message message = new Message(MessageType.BATTLEDECK_REQUEST, new BattleDeckRequest(HeroName.BRAKKAR));
+			deckBuilderController.handleBattleDeckRequest(mockClientHandler, message);
+		}
+
+		verify(mockDeckBuilderRepository, never()).setBattleDeck(any(), any(), any());
+		verify(mockUser).setDeckList(dbDeckList);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler).sendMessage(captor.capture());
+		OperationResult<?> result = (OperationResult<?>) captor.getValue().getData();
+		assertEquals(OperationStatus.BATTLEDECK_NOT_VALID, result.getStatus());
+		assertSame(dbDeckList, ((DeckBuilderResponse) result.getData()).getDeckList());
+	}
+
+	@Test
 	@DisplayName("Non sovrascrive user.deckList se setBattleDeck restituisce DB_ERROR")
 	void testHandleBattleDeckRequestDbErrorOnSave() {
 		setupAuthenticatedUser();
@@ -951,7 +1078,7 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Non aggiorna user.deckList se BATTLEDECK_OK ha data null")
+	@DisplayName("Non aggiorna stato client se BATTLEDECK_OK ha data null")
 	void testHandleBattleDeckRequestOkNullData() {
 		setupAuthenticatedUser();
 		Deck brakkarDeck = buildValid30CardDeck(HeroName.BRAKKAR, false);
@@ -977,7 +1104,7 @@ class DeckBuilderControllerTest {
 	}
 
 	@Test
-	@DisplayName("Accetta BATTLEDECK_REQUEST valido, aggiorna flag battleDeck, salva e sincronizza user")
+	@DisplayName("Accetta BATTLEDECK_REQUEST, aggiorna flag battleDeck, salva e sincronizza user")
 	void testHandleBattleDeckRequestSuccess() {
 		setupAuthenticatedUser();
 		Deck brakkarDeck = buildValid30CardDeck(HeroName.BRAKKAR, false);
