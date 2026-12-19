@@ -134,9 +134,10 @@ public class DocumentMapper {
 						int cardId = Integer.parseInt(entry.getKey());
 						int quantity = cardsDoc.getInteger(entry.getKey(), 0);
 
-						if (quantity > 0) {
-							deck.addCard(cardId, quantity);
+						for (int i = 0; i < quantity; i++) {
+							deck.addCard(cardId);
 						}
+
 					} catch (NumberFormatException e) {
 						logger.warn("Mazzo {} : parseDeck : Errore ID carta #{} non valido.", heroStr, entry.getKey());
 					} catch (ClassCastException e) {

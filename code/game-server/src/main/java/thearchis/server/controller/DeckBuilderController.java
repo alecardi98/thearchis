@@ -1,13 +1,8 @@
 package thearchis.server.controller;
 
-import java.util.Map;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import thearchis.common.game.card.Card;
-import thearchis.common.game.card.CardRarity;
-import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
@@ -28,10 +23,6 @@ import thearchis.server.handler.Server;
 public class DeckBuilderController {
 
 	private static final Logger logger = LogManager.getLogger("[" + DeckBuilderController.class.getSimpleName() + "]");
-
-	private static final int MAX_DECK_SIZE = 30;
-	private static final int MAX_COPIES_STANDARD = 2;
-	private static final int MAX_COPIES_LEGENDARY = 1;
 
 	private final DeckBuilderRepository deckBuilderRepository;
 
@@ -115,7 +106,7 @@ public class DeckBuilderController {
 		}
 
 		Deck deck = req.getDeck();
-		if (!isDeckValid(deck)) {
+		if (!deck.isDeckValid()) {
 			logger.warn("Client #{} : handleModifyDeckRequest : Mazzo {} non valido.", clientId, deck.getHero());
 			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECK_NOT_VALID,
 					buildFallbackResponse(user));
@@ -141,54 +132,6 @@ public class DeckBuilderController {
 	private DeckBuilderResponse buildFallbackResponse(User user) {
 		DeckList currentDeckList = user.getDeckList();
 		return currentDeckList != null ? new DeckBuilderResponse(currentDeckList) : null;
-	}
-
-	private boolean isDeckValid(Deck deck) {
-		if (deck == null || deck.getHero() == null || !deck.getHero().isPlayable() || deck.getCards() == null) {
-			logger.warn("isDeckValid : Deck non valido.");
-			return false;
-		}
-
-		HeroName deckHero = deck.getHero();
-		int totalCards = 0;
-
-		for (Map.Entry<Integer, Integer> entry : deck.getCards().entrySet()) {
-			Integer cardIdObj = entry.getKey();
-			Integer quantityObj = entry.getValue();
-
-			if (cardIdObj == null || quantityObj == null || quantityObj <= 0) {
-				logger.warn("isDeckValid : Quantità {} o cardId #{} non valido.", quantityObj, cardIdObj);
-				return false;
-			}
-
-			totalCards += quantityObj;
-			if (totalCards > MAX_DECK_SIZE) {
-				logger.warn("isDeckValid : Superato limite massimo di {} carte.", MAX_DECK_SIZE);
-				return false;
-			}
-
-			Card card = MasterSet.getInstance().getCardById(cardIdObj);
-			if (card == null) {
-				logger.warn("isDeckValid : Carta #{} inesistente in MasterSet.", cardIdObj);
-				return false;
-			}
-
-			HeroName cardHero = card.getHero();
-			if (cardHero != HeroName.NONE && cardHero != deckHero) {
-				logger.warn("isDeckValid : Carta #{} (eroe {}) non compatibile con mazzo {}.", cardIdObj, cardHero,
-						deckHero);
-				return false;
-			}
-
-			int maxCopies = (card.getRarity() == CardRarity.LEGENDARY) ? MAX_COPIES_LEGENDARY : MAX_COPIES_STANDARD;
-			if (quantityObj > maxCopies) {
-				logger.warn("isDeckValid : Troppi esemplari ({} > {}) per carta #{}.", quantityObj, maxCopies,
-						cardIdObj);
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	public void handleBattleDeckRequest(ClientHandler clientHandler, Message msg) {
@@ -255,7 +198,7 @@ public class DeckBuilderController {
 			}
 		}
 
-		if (!isDeckValid(targetDeck) || !isBattleDeckReady(targetDeck)) {
+		if (!targetDeck.isDeckValid() || !targetDeck.isBattleDeckReady()) {
 			logger.warn(
 					"Client #{} : handleBattleDeckRequest : Mazzo {} non valido o non pronto per la battaglia (DB).",
 					clientId, hero);
@@ -283,28 +226,6 @@ public class DeckBuilderController {
 		clientHandler.sendMessage(new Message(MessageType.BATTLEDECK_RESPONSE, result));
 		logger.info("Client #{} : handleBattleDeckRequest : Esito " + msg.getType() + " inviato (status {}).", clientId,
 				status);
-	}
-
-	private boolean isBattleDeckReady(Deck deck) {
-		if (deck == null || deck.getCards() == null) {
-			return false;
-		}
-
-		int totalCards = 0;
-		for (Integer quantity : deck.getCards().values()) {
-			if (quantity == null || quantity <= 0) {
-				return false;
-			}
-			totalCards += quantity;
-		}
-
-		if (totalCards != MAX_DECK_SIZE) {
-			logger.warn("isBattleDeckReady : Mazzo {} ha {} carte (richieste {}).", deck.getHero(), totalCards,
-					MAX_DECK_SIZE);
-			return false;
-		}
-
-		return true;
 	}
 
 }

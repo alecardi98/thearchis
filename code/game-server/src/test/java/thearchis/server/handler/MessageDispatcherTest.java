@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.message.Message;
@@ -21,6 +22,7 @@ import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
 import thearchis.common.message.request.collection.CollectionRequest;
 import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.BattleDeckRequest;
 import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
 import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
 import thearchis.common.message.request.shop.BuyRequest;
@@ -275,6 +277,24 @@ class MessageDispatcherTest {
 	}
 
 	@Test
+	@DisplayName("Rifiuta BATTLEDECK_REQUEST per utente non IN_DECKBUILDER")
+	void testDispatchInvalidBattleDeckRequest() {
+		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
+
+		Message modifyDeckMsg = new Message(MessageType.BATTLEDECK_REQUEST, mock(BattleDeckRequest.class));
+		messageDispatcher.dispatch(mockClientHandler, modifyDeckMsg);
+
+		ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+		verify(mockClientHandler, times(1)).sendMessage(messageCaptor.capture());
+
+		Message response = messageCaptor.getValue();
+		assertEquals(MessageType.BATTLEDECK_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+	}
+
+	@Test
 	@DisplayName("Rifiuta BACKNAVIGATION_REQUEST per utente in stato non valido")
 	void testDispatchInvalidBackNavigationRequest() {
 		when(mockGameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
@@ -410,6 +430,20 @@ class MessageDispatcherTest {
 
 		DeckBuilderController deckController = mockedDeckController.constructed().get(0);
 		verify(deckController).handleModifyDeckRequest(mockClientHandler, validModifyDeckMsg);
+	}
+
+	@Test
+	@DisplayName("Inoltra BATTLEDECK_REQUEST a DeckBuilderController")
+	void testDispatchValidBattleDeckRequest() {
+		when(mockGameState.getState()).thenReturn(ClientState.IN_DECKBUILDER);
+
+		Message validBattleDeckMsg = new Message(MessageType.BATTLEDECK_REQUEST,
+				new BattleDeckRequest(HeroName.BRAKKAR));
+
+		messageDispatcher.dispatch(mockClientHandler, validBattleDeckMsg);
+
+		DeckBuilderController deckController = mockedDeckController.constructed().get(0);
+		verify(deckController).handleBattleDeckRequest(mockClientHandler, validBattleDeckMsg);
 	}
 
 	@Test
