@@ -1,6 +1,7 @@
 package thearchis.common.message.response;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 
 import thearchis.common.game.card.Card;
@@ -44,7 +45,7 @@ public class BuyResponse implements Serializable {
 	}
 
 	public List<Card> getCards() {
-		return cards;
+		return Collections.unmodifiableList(cards);
 	}
 
 }

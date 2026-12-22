@@ -1,15 +1,21 @@
 package thearchis.common.game.card;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import thearchis.common.game.hero.HeroName;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class MasterSetTest {
 
@@ -18,6 +24,7 @@ class MasterSetTest {
 	@BeforeAll
 	static void setUp() {
 		masterSet = MasterSet.getInstance();
+		masterSet.loadAllSetsFromJson();
 	}
 
 	@Test
@@ -36,6 +43,21 @@ class MasterSetTest {
 		assertNotNull(masterSet, "L'istanza del MasterSet non deve essere null");
 		Map<Integer, Card> cards = masterSet.getAllCards();
 		assertFalse(cards.isEmpty(), "La mappa delle carte non deve essere vuota");
+		assertThrows(UnsupportedOperationException.class, () -> cards.put(999999, null),
+				"La mappa restituita da getAllCards() deve essere non modificabile");
+	}
+
+	@Test
+	@DisplayName("loadAllSetsFromJson: seconda chiamata non ricarica le carte")
+	void testLoadAllSetsFromJsonIsIdempotent() {
+		Map<Integer, Card> firstLoadCards = masterSet.getAllCards();
+		Card sampleCardBefore = masterSet.getCardById(2);
+
+		masterSet.loadAllSetsFromJson();
+
+		Map<Integer, Card> secondLoadCards = masterSet.getAllCards();
+		assertEquals(firstLoadCards.size(), secondLoadCards.size());
+		assertSame(sampleCardBefore, masterSet.getCardById(2));
 	}
 
 	@Test
@@ -69,8 +91,7 @@ class MasterSetTest {
 	@Test
 	@DisplayName("Recupero carta inesistente restituisce null")
 	void testGetCardByIdNotFound() {
-		Card card = masterSet.getCardById(999999);
-		assertNull(card, "Una carta non presente nel catalogo deve restituire null");
+		assertNull(masterSet.getCardById(999999), "Una carta non presente nel catalogo deve restituire null");
 	}
 
 	@Test
@@ -93,20 +114,21 @@ class MasterSetTest {
 	}
 
 	@Test
-	@DisplayName("getCardsByHero: restituisce solo carte con stesso HeroName, e le restituisce tutte.")
+	@DisplayName("getCardsByHero: restituisce solo carte con stesso HeroName, tutte, e lista vuota per null")
 	void testGetCardsByHero() {
+		assertTrue(masterSet.getCardsByHero(null).isEmpty());
+
 		HeroName heroToSearch = HeroName.NONE;
 		List<Card> cards = masterSet.getCardsByHero(heroToSearch);
 
 		for (Card card : cards) {
-			assertEquals(card.getHero(), heroToSearch);
+			assertEquals(heroToSearch, card.getHero());
 		}
 
 		Map<Integer, Card> masterSetCards = masterSet.getAllCards();
-		for (Map.Entry<Integer, Card> entry : masterSetCards.entrySet()) {
-			if (entry.getValue().getHero() == heroToSearch) {
-				assertTrue(cards.contains(entry.getValue()));
-				
+		for (Card card : masterSetCards.values()) {
+			if (card.getHero() == heroToSearch) {
+				assertTrue(cards.contains(card));
 			}
 		}
 	}

@@ -27,7 +27,6 @@ import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
-import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.game.state.user.User;
 
@@ -49,7 +48,7 @@ public class Client {
 	private GameState gameState;
 
 	public Client() {
-		gameState = new GameState(ClientState.NOT_AUTHENTICATED);
+		gameState = new GameState();
 	}
 
 	public void startClient() {
@@ -277,7 +276,7 @@ public class Client {
 	}
 
 	public synchronized void clearUser() {
-		gameState.setUser(null);
+		gameState = new GameState();
 	}
 
 	public void addObserver(ClientObserver observer) {

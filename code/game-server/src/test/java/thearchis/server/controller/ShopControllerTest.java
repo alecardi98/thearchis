@@ -14,7 +14,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.HashMap;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -391,7 +390,7 @@ class ShopControllerTest {
 		List<Card> drawnCards = List.of(mock(Card.class));
 		Pack pack = stubPackForBuy(validSet, 100, drawnCards);
 
-		Collection updatedCollection = new Collection(new HashMap<>(), 50);
+		Collection updatedCollection = new Collection(0);
 		BuyResponse buyResponse = new BuyResponse(150, updatedCollection, drawnCards);
 		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), eq(drawnCards)))
 				.thenReturn(new OperationResult<>(OperationStatus.BUY_OK, buyResponse));

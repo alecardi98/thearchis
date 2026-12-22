@@ -1,80 +1,133 @@
 package thearchis.common.game.state.user;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
-import java.util.HashMap;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+import thearchis.common.game.card.Card;
+import thearchis.common.game.card.MasterSet;
 
 class CollectionTest {
+
+	private MockedStatic<MasterSet> stubMasterSetWithAnyCard() {
+		MockedStatic<MasterSet> mocked = mockStatic(MasterSet.class);
+		MasterSet masterSet = mock(MasterSet.class);
+		mocked.when(MasterSet::getInstance).thenReturn(masterSet);
+		when(masterSet.getCardById(anyInt())).thenReturn(mock(Card.class));
+		return mocked;
+	}
 
 	@Test
 	@DisplayName("Costruttore: crea correttamente una Collection")
 	void testValidCollectionCreation() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		cards.put(1, 2);
-
-		Collection collection = new Collection(cards, 0);
-
+		Collection collection = new Collection(0);
 		assertEquals(0, collection.getDust());
-		assertEquals(2, collection.getCardQuantity(1));
-	}
-
-	@Test
-	@DisplayName("Costruttore: IllegalArgumentException se cards è null")
-	void testConstructorNullCards() {
-		assertThrows(IllegalArgumentException.class, () -> new Collection(null, 100));
+		assertNotNull(collection.getCards());
+		assertTrue(collection.getCards().isEmpty());
 	}
 
 	@Test
 	@DisplayName("Costruttore: lancia IllegalArgumentException se dust < 0")
 	void testConstructorNegativeDust() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		assertThrows(IllegalArgumentException.class, () -> new Collection(cards, -1));
+		assertThrows(IllegalArgumentException.class, () -> new Collection(-1));
 	}
 
 	@Test
-	@DisplayName("addCard: aggiunge una nuova carta e incrementa la quantità se già presente")
+	@DisplayName("addCard: ignora carte inesistenti e incrementa la quantità se presenti")
 	void testAddCard() {
-		Collection collection = new Collection(new HashMap<>(), 50);
-
+		Collection collection = new Collection(0);
 		assertEquals(0, collection.getCardQuantity(10));
 
-		collection.addCard(10);
-		assertEquals(1, collection.getCardQuantity(10));
+		try (MockedStatic<MasterSet> mocked = mockStatic(MasterSet.class)) {
+			MasterSet masterSet = mock(MasterSet.class);
+			mocked.when(MasterSet::getInstance).thenReturn(masterSet);
+			when(masterSet.getCardById(999)).thenReturn(null);
+			when(masterSet.getCardById(10)).thenReturn(mock(Card.class));
 
-		collection.addCard(10);
-		assertEquals(2, collection.getCardQuantity(10));
+			collection.addCard(999);
+			assertEquals(0, collection.getCardQuantity(999));
+
+			collection.addCard(10);
+			assertEquals(1, collection.getCardQuantity(10));
+
+			collection.addCard(10);
+			assertEquals(2, collection.getCardQuantity(10));
+		}
 	}
 
 	@Test
 	@DisplayName("removeCard: gestisce carta assente, copia singola e copie multiple")
 	void testRemoveCard() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		cards.put(5, 2);
-		Collection collection = new Collection(cards, 50);
+		Collection collection = new Collection(0);
+		assertFalse(collection.removeCard(1));
 
-		assertFalse(collection.removeCard(99));
+		try (MockedStatic<MasterSet> ignored = stubMasterSetWithAnyCard()) {
+			collection.addCard(1);
+			collection.addCard(1);
+		}
 
-		assertTrue(collection.removeCard(5));
-		assertEquals(1, collection.getCardQuantity(5));
+		assertTrue(collection.removeCard(1));
+		assertEquals(1, collection.getCardQuantity(1));
 
-		assertTrue(collection.removeCard(5));
-		assertEquals(0, collection.getCardQuantity(5));
-		assertFalse(cards.containsKey(5));
-
-		assertFalse(collection.removeCard(5));
+		assertTrue(collection.removeCard(1));
+		assertEquals(0, collection.getCardQuantity(1));
+		assertFalse(collection.getCards().containsKey(1));
 	}
 
 	@Test
-	@DisplayName("getCards: ritorna correttamente cards")
-	void testGetCards() {
-		Map<Integer, Integer> map = new HashMap<>();
-		Collection collection = new Collection(map, 100);
+	@DisplayName("alterDust: aggiorna dust, blocca sotto zero e gestisce overflow")
+	void testAlterDust() {
+		Collection collection = new Collection(100);
 
-		assertEquals(map, collection.getCards());
+		assertTrue(collection.alterDust(50));
+		assertEquals(150, collection.getDust());
+
+		assertTrue(collection.alterDust(0));
+		assertEquals(150, collection.getDust());
+
+		assertFalse(collection.alterDust(-200));
+		assertEquals(150, collection.getDust());
+
+		assertTrue(collection.alterDust(-150));
+		assertEquals(0, collection.getDust());
+
+		assertFalse(collection.alterDust(Integer.MIN_VALUE));
+		assertEquals(0, collection.getDust());
+
+		Collection nearMax = new Collection(Integer.MAX_VALUE);
+		assertFalse(nearMax.alterDust(1));
+		assertEquals(Integer.MAX_VALUE, nearMax.getDust());
+	}
+
+	@Test
+	@DisplayName("getCards: ritorna una vista non modificabile di cards")
+	void testGetCards() {
+		Collection collection = new Collection(0);
+
+		try (MockedStatic<MasterSet> ignored = stubMasterSetWithAnyCard()) {
+			collection.addCard(10);
+			collection.addCard(10);
+			collection.addCard(20);
+		}
+
+		Map<Integer, Integer> expected = Map.of(10, 2, 20, 1);
+		assertEquals(expected, collection.getCards());
+
+		Map<Integer, Integer> view = collection.getCards();
+		assertThrows(UnsupportedOperationException.class, () -> view.put(30, 1));
+		assertThrows(UnsupportedOperationException.class, () -> view.remove(10));
 	}
 
 }

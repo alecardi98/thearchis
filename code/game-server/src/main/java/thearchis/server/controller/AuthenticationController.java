@@ -101,4 +101,5 @@ public class AuthenticationController {
 		clientHandler.sendMessage(new Message(MessageType.LOGIN_RESPONSE, result));
 		logger.info("Client #{} : handleLogin : Esito " + msg.getType() + " inviato (status {}).", clientId, status);
 	}
+	
 }

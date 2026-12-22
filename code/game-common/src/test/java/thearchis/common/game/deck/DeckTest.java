@@ -6,12 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
@@ -20,201 +21,202 @@ import org.mockito.MockedStatic;
 
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardRarity;
+import thearchis.common.game.card.CardSet;
 import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;
 
 class DeckTest {
 
-	private Deck buildDeckWithCards(HeroName hero, int distinctCards, int copiesPerCard) {
-		Map<Integer, Integer> cards = new HashMap<>();
-		for (int id = 1; id <= distinctCards; id++) {
-			cards.put(id, copiesPerCard);
+	private Card realCard(int id, HeroName hero, CardRarity rarity) {
+		return new Spell(id, "Card-" + id, 1, rarity, hero, CardSet.BASE_SET, "description", true);
+	}
+
+	private HeroName getPlayableHero() {
+		for (HeroName hero : HeroName.values()) {
+			if (hero.isPlayable()) {
+				return hero;
+			}
 		}
-		return new Deck(hero, cards);
+		fail("Non esiste un HeroName giocabile");
+		return null;
 	}
 
 	@Test
 	@DisplayName("Costruttore: crea correttamente un Deck")
-	void testValidDeckCreation() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		cards.put(1, 2);
-
-		Deck deck = assertDoesNotThrow(() -> new Deck(HeroName.AETHELGARD, cards));
+	void testConstructorValidHero() {
+		HeroName hero = getPlayableHero();
+		Deck deck = assertDoesNotThrow(() -> new Deck(hero));
 		assertNotNull(deck);
+		assertEquals(hero, deck.getHero());
+		assertNotNull(deck.getCards());
+		assertTrue(deck.getCards().isEmpty());
+		assertEquals(0, deck.getSize());
 		assertFalse(deck.isBattleDeck());
 	}
 
 	@Test
-	@DisplayName("Costruttore: IllegalArgumentException se hero è null o NONE")
+	@DisplayName("Costruttore: lancia IllegalArgumentException se hero è null o non giocabile")
 	void testConstructorInvalidHero() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		assertThrows(IllegalArgumentException.class, () -> new Deck(null, cards));
-		assertThrows(IllegalArgumentException.class, () -> new Deck(HeroName.NONE, cards));
-	}
+		assertThrows(IllegalArgumentException.class, () -> new Deck(null));
 
-	@Test
-	@DisplayName("Costruttore: IllegalArgumentException se cards è null")
-	void testConstructorNullCards() {
-		assertThrows(IllegalArgumentException.class, () -> new Deck(HeroName.LYRA, null));
-	}
-
-	@Test
-	@DisplayName("addCard: aggiunge una carta se non esiste e aumenta la quantita se esiste")
-	void testAddCard() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		Deck deck = new Deck(HeroName.AETHELGARD, cards);
-		int cardId = 10;
-
-		assertFalse(deck.getCards().containsKey(cardId));
-
-		deck.addCard(cardId);
-		assertTrue(deck.getCards().containsKey(cardId));
-
-		deck.addCard(cardId);
-		assertEquals(2, deck.getCards().get(cardId));
-	}
-
-	@Test
-	@DisplayName("isDeckValid: accetta un mazzo vuoto o valido con carte neutre e di classe")
-	void testIsDeckValidSuccess() {
-		Deck emptyDeck = new Deck(HeroName.AETHELGARD, new HashMap<>());
-		assertTrue(emptyDeck.isDeckValid());
-
-		Deck deck = buildDeckWithCards(HeroName.AETHELGARD, 2, 1);
-		Card neutralCommon = mock(Card.class);
-		when(neutralCommon.getHero()).thenReturn(HeroName.NONE);
-		when(neutralCommon.getRarity()).thenReturn(CardRarity.COMMON);
-
-		Card classLegendary = mock(Card.class);
-		when(classLegendary.getHero()).thenReturn(HeroName.AETHELGARD);
-		when(classLegendary.getRarity()).thenReturn(CardRarity.LEGENDARY);
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(1)).thenReturn(neutralCommon);
-			when(mockMasterSet.getCardById(2)).thenReturn(classLegendary);
-
-			assertTrue(deck.isDeckValid());
+		for (HeroName hero : HeroName.values()) {
+			if (!hero.isPlayable()) {
+				assertThrows(IllegalArgumentException.class, () -> new Deck(hero));
+			}
 		}
 	}
 
 	@Test
-	@DisplayName("isDeckValid: rifiuta mazzo oltre le 30 carte")
-	void testIsDeckValidExceedsMaxSize() {
-		Deck deck = buildDeckWithCards(HeroName.AETHELGARD, 16, 2);
-		deck.getCards().put(16, 1); // 31 carte totali
+	@DisplayName("addCard: ignora carte assenti, eroi incompatibili, eccesso copie e oltre 30 carte")
+	void testAddCardRules() {
+		HeroName hero = getPlayableHero();
+		HeroName otherHero = Arrays.stream(HeroName.values()).filter(h -> h.isPlayable() && h != hero).findFirst()
+				.orElse(HeroName.NONE);
 
-		Card card = mock(Card.class);
-		when(card.getHero()).thenReturn(HeroName.NONE);
-		when(card.getRarity()).thenReturn(CardRarity.COMMON);
+		Deck deck = new Deck(hero);
+
+		Card commonClass = realCard(1, hero, CardRarity.COMMON);
+		Card legendaryNeutral = realCard(2, HeroName.NONE, CardRarity.LEGENDARY);
+		Card otherHeroCard = (otherHero != HeroName.NONE) ? realCard(3, otherHero, CardRarity.COMMON) : null;
+		Card neutralCommon = realCard(10, HeroName.NONE, CardRarity.COMMON);
 
 		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(anyInt())).thenReturn(card);
+			MasterSet masterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(masterSet);
 
-			assertFalse(deck.isDeckValid());
+			when(masterSet.getCardById(anyInt())).thenAnswer(inv -> {
+				int id = inv.getArgument(0);
+				if (id == 0)
+					return null;
+				if (id == 1)
+					return commonClass;
+				if (id == 2)
+					return legendaryNeutral;
+				if (id == 3)
+					return otherHeroCard;
+				return neutralCommon;
+			});
+
+			deck.addCard(0);
+			if (otherHeroCard != null) {
+				deck.addCard(3);
+			}
+			assertEquals(0, deck.getSize());
+
+			deck.addCard(1);
+			deck.addCard(1);
+			deck.addCard(1);
+			assertEquals(2, deck.getCards().get(1));
+
+			deck.addCard(2);
+			deck.addCard(2);
+			assertEquals(1, deck.getCards().get(2));
+
+			for (int id = 10; id < 22; id++) {
+				deck.addCard(id);
+				deck.addCard(id);
+			}
+
+			deck.addCard(30);
+			deck.addCard(30);
+			deck.addCard(31);
+			assertEquals(30, deck.getSize());
+
+			deck.addCard(31);
+			assertEquals(30, deck.getSize());
+			assertEquals(1, deck.getCards().get(31));
 		}
 	}
 
 	@Test
-	@DisplayName("isDeckValid: rifiuta carta assente in MasterSet")
-	void testIsDeckValidUnknownCard() {
-		Deck deck = new Deck(HeroName.AETHELGARD, Map.of(999, 1));
+	@DisplayName("isDeckValid: true se vuoto o valido, false se una carta presente sparisce dal MasterSet")
+	void testIsDeckValid() {
+		HeroName hero = getPlayableHero();
+		Deck emptyDeck = new Deck(hero);
+		assertTrue(emptyDeck.isValid());
+
+		Card validClass = realCard(1, hero, CardRarity.COMMON);
+		Card validLegendary = realCard(2, HeroName.NONE, CardRarity.LEGENDARY);
 
 		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(999)).thenReturn(null);
+			MasterSet masterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(masterSet);
+			when(masterSet.getCardById(1)).thenReturn(validClass);
+			when(masterSet.getCardById(2)).thenReturn(validLegendary);
 
-			assertFalse(deck.isDeckValid());
+			Deck deck = new Deck(hero);
+			deck.addCard(1);
+			deck.addCard(1);
+			deck.addCard(2);
+
+			assertEquals(3, deck.getSize());
+			assertTrue(deck.isValid());
+
+			when(masterSet.getCardById(2)).thenReturn(null);
+			assertFalse(deck.isValid());
 		}
 	}
 
 	@Test
-	@DisplayName("isDeckValid: rifiuta carta di un altro eroe")
-	void testIsDeckValidIncompatibleHero() {
-		Deck deck = new Deck(HeroName.AETHELGARD, Map.of(10, 1));
-
-		Card card = mock(Card.class);
-		when(card.getHero()).thenReturn(HeroName.LYRA);
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(10)).thenReturn(card);
-
-			assertFalse(deck.isDeckValid());
-		}
-	}
-
-	@Test
-	@DisplayName("isDeckValid: rifiuta più di 1 copia per carta leggendaria")
-	void testIsDeckValidTooManyLegendaryCopies() {
-		Deck deck = new Deck(HeroName.AETHELGARD, Map.of(20, 2));
-
-		Card legendary = mock(Card.class);
-		when(legendary.getHero()).thenReturn(HeroName.AETHELGARD);
-		when(legendary.getRarity()).thenReturn(CardRarity.LEGENDARY);
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(20)).thenReturn(legendary);
-
-			assertFalse(deck.isDeckValid());
-		}
-	}
-
-	@Test
-	@DisplayName("isDeckValid: rifiuta più di 2 copie per carta non leggendaria")
-	void testIsDeckValidTooManyStandardCopies() {
-		Deck deck = new Deck(HeroName.AETHELGARD, Map.of(20, 3));
-
-		Card common = mock(Card.class);
-		when(common.getHero()).thenReturn(HeroName.AETHELGARD);
-		when(common.getRarity()).thenReturn(CardRarity.COMMON);
-
-		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
-			MasterSet mockMasterSet = mock(MasterSet.class);
-			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
-			when(mockMasterSet.getCardById(20)).thenReturn(common);
-
-			assertFalse(deck.isDeckValid());
-		}
-	}
-
-	@Test
-	@DisplayName("isBattleDeckReady: true solo con esattamente 30 carte")
+	@DisplayName("isBattleDeckReady: false se incompleto o non valido, true con 30 carte valide")
 	void testIsBattleDeckReady() {
-		Deck incomplete = new Deck(HeroName.AETHELGARD, Map.of(1, 2));
+		HeroName hero = getPlayableHero();
+		Deck incomplete = new Deck(hero);
 		assertFalse(incomplete.isBattleDeckReady());
 
-		Deck ready = buildDeckWithCards(HeroName.AETHELGARD, 15, 2);
-		assertTrue(ready.isBattleDeckReady());
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			MasterSet masterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(masterSet);
+			when(masterSet.getCardById(anyInt())).thenAnswer(inv -> {
+				int id = inv.getArgument(0);
+				return realCard(id, HeroName.NONE, CardRarity.COMMON);
+			});
 
-		Map<Integer, Integer> overSizedCards = new HashMap<>();
-		for (int id = 1; id <= 15; id++) {
-			overSizedCards.put(id, 2);
+			Deck ready = new Deck(hero);
+			for (int id = 1; id <= 15; id++) {
+				ready.addCard(id);
+				ready.addCard(id);
+			}
+
+			assertEquals(30, ready.getSize());
+			assertTrue(ready.isBattleDeckReady());
+
+			when(masterSet.getCardById(1)).thenReturn(null);
+			assertFalse(ready.isBattleDeckReady());
 		}
-		overSizedCards.put(16, 1);
-		Deck overSized = new Deck(HeroName.AETHELGARD, overSizedCards);
-		assertFalse(overSized.isBattleDeckReady());
 	}
 
 	@Test
-	@DisplayName("Getter&Setter: verifica che i getter ed i setter funzionino")
-	void testGetterSetter() {
-		Map<Integer, Integer> cards = new HashMap<>();
-		Deck deck = new Deck(HeroName.AETHELGARD, cards);
+	@DisplayName("getHero: restituisce l'eroe del mazzo")
+	void testGetHero() {
+		HeroName hero = getPlayableHero();
+		Deck deck = new Deck(hero);
+		assertEquals(hero, deck.getHero());
+	}
 
-		assertEquals(HeroName.AETHELGARD, deck.getHero());
-		assertEquals(cards, deck.getCards());
+	@Test
+	@DisplayName("getCards: restituisce una mappa non modificabile")
+	void testGetCardsUnmodifiable() {
+		HeroName hero = getPlayableHero();
+		Deck deck = new Deck(hero);
+		Map<Integer, Integer> cards = deck.getCards();
+
+		assertTrue(cards.isEmpty());
+		assertThrows(UnsupportedOperationException.class, () -> cards.put(1, 1));
+	}
+
+	@Test
+	@DisplayName("isBattleDeck e setBattleDeck: aggiornano e leggono il flag")
+	void testBattleDeckGetterSetter() {
+		HeroName hero = getPlayableHero();
+		Deck deck = new Deck(hero);
+
 		assertFalse(deck.isBattleDeck());
-
 		deck.setBattleDeck(true);
 		assertTrue(deck.isBattleDeck());
+		deck.setBattleDeck(false);
+		assertFalse(deck.isBattleDeck());
 	}
 
 }

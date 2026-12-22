@@ -22,33 +22,52 @@ import java.util.Map;
 public class MasterSet {
 
 	private static final Logger logger = LogManager.getLogger("[" + MasterSet.class.getSimpleName() + "]");
+
 	private static MasterSet instance;
-	private final Map<CardSet, List<Card>> cardsBySet = new EnumMap<>(CardSet.class);
+
+	private final Map<CardSet, List<Card>> cardsBySet;
+	private volatile boolean loaded;
 
 	private MasterSet() {
-		loadAllSetsFromJson();
+		cardsBySet = new EnumMap<>(CardSet.class);
+		loaded = false;
 	}
 
 	public static synchronized MasterSet getInstance() {
 		if (instance == null) {
 			instance = new MasterSet();
+			instance.loadAllSetsFromJson();
 		}
 		return instance;
 	}
 
-	private void loadAllSetsFromJson() {
-		int totalCards = 0;
-		for (CardSet set : CardSet.values()) {
-			String filePath = "/cards/" + set.name() + ".json";
-			List<Card> setCards = loadCardsFromFile(set, filePath);
-			cardsBySet.put(set, Collections.unmodifiableList(setCards));
-			totalCards += setCards.size();
+	public void loadAllSetsFromJson() {
+		if (loaded) {
+			return;
 		}
-		logger.info("loadAllSetsFromJson : " + this.getClass().getSimpleName()
-				+ " caricato con successo ({} carte totali da {} set).", totalCards, CardSet.values().length);
+		synchronized (this) {
+			if (loaded) {
+				return;
+			}
+			EnumMap<CardSet, List<Card>> loadedSets = new EnumMap<>(CardSet.class);
+			int totalCards = 0;
+			for (CardSet set : CardSet.values()) {
+				String filePath = "/cards/" + set.name() + ".json";
+				List<Card> setCards = loadCardsFromFile(set, filePath, loadedSets);
+				loadedSets.put(set, Collections.unmodifiableList(setCards));
+				totalCards += setCards.size();
+			}
+			cardsBySet.clear();
+			cardsBySet.putAll(loadedSets);
+			loaded = true;
+			logger.info(
+					"loadAllSetsFromJson : " + this.getClass().getSimpleName()
+							+ " caricato con successo ({} carte totali da {} set).",
+					totalCards, CardSet.values().length);
+		}
 	}
 
-	private List<Card> loadCardsFromFile(CardSet set, String filePath) {
+	private List<Card> loadCardsFromFile(CardSet set, String filePath, Map<CardSet, List<Card>> targetSets) {
 		List<Card> setCards = new ArrayList<>();
 
 		try (InputStream inputStream = getClass().getResourceAsStream(filePath)) {
@@ -58,7 +77,11 @@ public class MasterSet {
 			}
 
 			try (Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
-				JsonArray jsonArray = JsonParser.parseReader(reader).getAsJsonArray();
+				JsonElement rootElement = JsonParser.parseReader(reader);
+				if (rootElement == null || !rootElement.isJsonArray()) {
+					throw new IllegalArgumentException("Il file " + filePath + " deve contenere un array JSON.");
+				}
+				JsonArray jsonArray = rootElement.getAsJsonArray();
 
 				for (JsonElement element : jsonArray) {
 					JsonObject obj = element.getAsJsonObject();
@@ -92,6 +115,10 @@ public class MasterSet {
 							constrained = obj.get("constrained").getAsBoolean();
 						}
 
+						if (type == null) {
+							throw new IllegalArgumentException("Tipo carta non valido o mancante.");
+						}
+
 						Card card = null;
 						switch (type) {
 						case CREATURE:
@@ -108,9 +135,12 @@ public class MasterSet {
 						case SPELL:
 							card = new Spell(id, name, manaCost, rarity, hero, set, description, constrained);
 							break;
+
+						default:
+							throw new IllegalArgumentException("Tipo carta non supportato: " + type);
 						}
 
-						if (containsCardId(card.getId(), setCards)) {
+						if (containsCardId(card.getId(), setCards, targetSets)) {
 							throw new IllegalArgumentException("ID carta duplicato: #" + card.getId() + " .");
 						}
 
@@ -132,9 +162,13 @@ public class MasterSet {
 		return setCards;
 	}
 
-	private boolean containsCardId(int id, List<Card> currentSetCards) {
-		if (getCardById(id) != null) {
-			return true;
+	private boolean containsCardId(int id, List<Card> currentSetCards, Map<CardSet, List<Card>> targetSets) {
+		for (List<Card> setCards : targetSets.values()) {
+			for (Card card : setCards) {
+				if (card.getId() == id) {
+					return true;
+				}
+			}
 		}
 		for (Card c : currentSetCards) {
 			if (c.getId() == id) {

@@ -17,4 +17,10 @@ class HeroNameTest {
 		assertFalse(HeroName.NONE.isPlayable());
 	}
 
+	@Test
+	@DisplayName("getNumberOfPlayableHeroes: restituisce il numero esatto di eroi giocabili")
+	void testGetPlayableHeroesNumber() {
+		assertEquals(4, HeroName.getNumberOfPlayableHeroes());
+	}
+
 }

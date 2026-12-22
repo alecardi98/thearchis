@@ -8,7 +8,6 @@ import java.net.Socket;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.message.Message;
 
@@ -30,7 +29,7 @@ public class ClientHandler implements Runnable {
 		this.socket = socket;
 
 		this.clientId = clientId;
-		gameState = new GameState(ClientState.NOT_AUTHENTICATED);
+		gameState = new GameState();
 	}
 
 	public void init() throws IOException {
@@ -95,7 +94,7 @@ public class ClientHandler implements Runnable {
 	}
 
 	public void clearUser() {
-		gameState.setUser(null);
+		gameState = new GameState();
 	}
 
 	/*

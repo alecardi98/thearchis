@@ -19,9 +19,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -227,8 +225,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		Map<Integer, Integer> cards = new HashMap<>();
-		Collection collection = new Collection(cards, 100);
+		Collection collection = new Collection(0);
 
 		Message okMsg = new Message(MessageType.COLLECTION_RESPONSE,
 				new OperationResult<>(OperationStatus.COLLECTION_OK, collection));
@@ -270,7 +267,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.COLLECTION_RESPONSE,
-				new OperationResult<>(OperationStatus.COLLECTION_OK, new Collection(new HashMap<>(), 50)));
+				new OperationResult<>(OperationStatus.COLLECTION_OK, new Collection(0)));
 
 		ObjectInputStream in = createInputStream(validPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);
@@ -286,7 +283,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		Collection collection = new Collection(new HashMap<>(), 60);
+		Collection collection = new Collection(0);
 
 		Message okMsg = new Message(MessageType.CRAFT_RESPONSE,
 				new OperationResult<>(OperationStatus.CRAFT_OK, collection));
@@ -329,7 +326,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.CRAFT_RESPONSE,
-				new OperationResult<>(OperationStatus.CRAFT_OK, new Collection(new HashMap<>(), 60)));
+				new OperationResult<>(OperationStatus.CRAFT_OK, new Collection(0)));
 
 		ObjectInputStream in = createInputStream(validPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);
@@ -345,7 +342,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		Collection collection = new Collection(new HashMap<>(), 120);
+		Collection collection = new Collection(0);
 
 		Message okMsg = new Message(MessageType.DISENCHANT_RESPONSE,
 				new OperationResult<>(OperationStatus.DISENCHANT_OK, collection));
@@ -388,7 +385,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Message validPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
-				new OperationResult<>(OperationStatus.DISENCHANT_OK, new Collection(new HashMap<>(), 120)));
+				new OperationResult<>(OperationStatus.DISENCHANT_OK, new Collection(0)));
 
 		ObjectInputStream in = createInputStream(validPayloadMsg, null);
 		serverListener = new ServerListener(in, mockClient);
@@ -472,7 +469,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		Collection updatedCollection = new Collection(new HashMap<>(), 100);
+		Collection updatedCollection = new Collection(0);
 		Card mockCard = mock(Card.class, withSettings().serializable());
 		BuyResponse buyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(mockCard)));
 
@@ -533,7 +530,7 @@ class ServerListenerTest {
 	void testHandleBuyResponseNullUser() throws Exception {
 		when(mockGameState.getUser()).thenReturn(null);
 
-		Collection updatedCollection = new Collection(new HashMap<>(), 100);
+		Collection updatedCollection = new Collection(0);
 		Card mockCard = mock(Card.class, withSettings().serializable());
 		BuyResponse validBuyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(mockCard)));
 
@@ -554,7 +551,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		DeckList deckList = new DeckList(new ArrayList<>());
+		DeckList deckList = new DeckList();
 		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(deckList);
 
 		Message okMsg = new Message(MessageType.DECKBUILDER_RESPONSE,
@@ -634,7 +631,7 @@ class ServerListenerTest {
 		User mockuser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
-		DeckList updatedDecks = new DeckList(new ArrayList<>());
+		DeckList updatedDecks = new DeckList();
 		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(updatedDecks);
 
 		Message okMsg = new Message(MessageType.MODIFYDECK_RESPONSE,
@@ -712,7 +709,7 @@ class ServerListenerTest {
 		User mockUser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockUser);
 
-		DeckList updatedDecks = new DeckList(new ArrayList<>());
+		DeckList updatedDecks = new DeckList();
 		DeckBuilderResponse deckBuilderResponse = new DeckBuilderResponse(updatedDecks);
 
 		Message okMsg = new Message(MessageType.BATTLEDECK_RESPONSE,
@@ -741,7 +738,7 @@ class ServerListenerTest {
 		User mockUser = mock(User.class);
 		when(mockGameState.getUser()).thenReturn(mockUser);
 
-		DeckList fallbackDeckList = new DeckList(new ArrayList<>());
+		DeckList fallbackDeckList = new DeckList();
 		DeckBuilderResponse fallbackResponse = new DeckBuilderResponse(fallbackDeckList);
 
 		Message notValidMsg = new Message(MessageType.BATTLEDECK_RESPONSE,

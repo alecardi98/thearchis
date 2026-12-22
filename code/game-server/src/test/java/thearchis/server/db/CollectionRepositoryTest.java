@@ -1,26 +1,35 @@
 package thearchis.server.db;
 
+import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoException;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.FindOneAndUpdateOptions;
 
+import org.bson.BsonDocument;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import thearchis.common.game.card.Card;
+import thearchis.common.game.card.CardRarity;
+import thearchis.common.game.card.CardSet;
+import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.card.Spell;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -34,14 +43,29 @@ class CollectionRepositoryTest {
 	private MongoCollection<Document> mockUsersCollection;
 	@Mock
 	private FindIterable<Document> mockFindIterable;
+	@Mock
+	private MasterSet mockMasterSet;
 
+	private MockedStatic<MasterSet> mockedMasterSet;
 	private CollectionRepository collectionRepository;
 
 	@BeforeEach
 	void setUp() {
+		mockedMasterSet = mockStatic(MasterSet.class);
+		mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+
 		collectionRepository = new CollectionRepository(mockDbManager, new DocumentMapper());
 		lenient().when(mockDbManager.getUsersCollection()).thenReturn(mockUsersCollection);
 		lenient().when(mockUsersCollection.find(any(Bson.class))).thenReturn(mockFindIterable);
+	}
+
+	@AfterEach
+	void tearDown() {
+		mockedMasterSet.close();
+	}
+
+	private Card dummyCard(int id) {
+		return new Spell(id, "Card-" + id, 2, CardRarity.COMMON, HeroName.AETHELGARD, CardSet.BASE_SET, "desc", false);
 	}
 
 	@Test
@@ -83,6 +107,9 @@ class CollectionRepositoryTest {
 	@Test
 	@DisplayName("getUserCollection: recupera con successo la collezione dell'utente")
 	void testGetUserCollectionSuccess() {
+		when(mockMasterSet.getCardById(101)).thenReturn(dummyCard(101));
+		when(mockMasterSet.getCardById(102)).thenReturn(dummyCard(102));
+
 		Document fakeCardsDoc = new Document().append("101", 2).append("102", 1);
 		Document fakeCollectionDoc = new Document().append("dust", 75).append("cards", fakeCardsDoc);
 		Document fakeUserDoc = new Document().append("nickname", "Existinguser").append("collection",
@@ -105,38 +132,36 @@ class CollectionRepositoryTest {
 		assertEquals(OperationStatus.BAD_REQUEST, collectionRepository.craftCard(null, 101, 100).getStatus());
 		assertEquals(OperationStatus.BAD_REQUEST, collectionRepository.craftCard("   ", 101, 100).getStatus());
 
-		verify(mockUsersCollection, never()).findOneAndUpdate(any(Bson.class), any(Bson.class),
-				any(FindOneAndUpdateOptions.class));
 		verify(mockUsersCollection, never()).find(any(Bson.class));
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("craftCard: fallito se l'utente non esiste nel database (documento su null)")
+	@DisplayName("craftCard: fallito se l'utente non esiste nel database")
 	void testCraftUserNotFound() {
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(null);
 		when(mockFindIterable.first()).thenReturn(null);
 
 		OperationResult<Collection> result = collectionRepository.craftCard("Unknownuser", 101, 100);
 
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
 		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("craftCard: restituisce DB_ERROR se il documento diagnostico ha collection/dust mancante o non valido")
-	void testCraftCorruptedDiagnosticDocument() {
+	@DisplayName("craftCard: restituisce DB_ERROR se collection/cards manca o ha tipo errato")
+	void testCraftCorruptedDocument() {
 		Document missingCollectionDoc = new Document().append("nickname", "userOne");
+		Document missingCardsDoc = new Document().append("nickname", "userOne").append("collection",
+				new Document().append("dust", 100));
 		Document invalidDustDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", "nonUnNumero"));
+				new Document().append("dust", "nonUnNumero").append("cards", new Document()));
 
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(null);
-
-		for (Document doc : List.of(missingCollectionDoc, invalidDustDoc)) {
+		for (Document doc : List.of(missingCollectionDoc, missingCardsDoc, invalidDustDoc)) {
 			when(mockFindIterable.first()).thenReturn(doc);
 			assertEquals(OperationStatus.DB_ERROR, collectionRepository.craftCard("userOne", 101, 100).getStatus());
 		}
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
@@ -145,38 +170,23 @@ class CollectionRepositoryTest {
 		Document fakeUserDoc = new Document().append("nickname", "userOne").append("collection",
 				new Document().append("dust", 20).append("cards", new Document()));
 
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(null);
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
 		OperationResult<Collection> result = collectionRepository.craftCard("userOne", 101, 100);
 
 		assertEquals(OperationStatus.NOT_ENOUGH_DUST, result.getStatus());
 		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("craftCard: restituisce DB_ERROR se il documento aggiornato ha collection o cards mancante")
-	void testCraftCorruptedUpdatedDocument() {
-		Document missingCollectionUpdatedDoc = new Document().append("nickname", "userOne");
-		Document missingCardsUpdatedDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 50));
-
-		for (Document doc : List.of(missingCollectionUpdatedDoc, missingCardsUpdatedDoc)) {
-			when(mockUsersCollection.findOneAndUpdate(any(Bson.class), any(Bson.class),
-					any(FindOneAndUpdateOptions.class))).thenReturn(doc);
-			assertEquals(OperationStatus.DB_ERROR, collectionRepository.craftCard("userOne", 101, 100).getStatus());
-		}
-	}
-
-	@Test
-	@DisplayName("craftCard: eseguito con successo in una singola operazione atomica")
+	@DisplayName("craftCard: scala dust, aggiunge carta e aggiorna MongoDB tramite read-modify-write")
 	void testCraftCardSuccess() {
-		Document updatedDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 50).append("cards", new Document().append("101", 1)));
+		when(mockMasterSet.getCardById(101)).thenReturn(dummyCard(101));
 
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(updatedDoc);
+		Document fakeUserDoc = new Document().append("nickname", "userOne").append("collection",
+				new Document().append("dust", 150).append("cards", new Document()));
+		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
 		OperationResult<Collection> result = collectionRepository.craftCard("userOne", 101, 100);
 
@@ -184,7 +194,16 @@ class CollectionRepositoryTest {
 		assertNotNull(result.getData());
 		assertEquals(50, result.getData().getDust());
 		assertEquals(1, result.getData().getCardQuantity(101));
-		verify(mockUsersCollection, never()).find(any(Bson.class));
+
+		ArgumentCaptor<Bson> updateCaptor = ArgumentCaptor.forClass(Bson.class);
+		verify(mockUsersCollection).updateOne(any(Bson.class), updateCaptor.capture());
+
+		BsonDocument updateBson = updateCaptor.getValue().toBsonDocument(BsonDocument.class,
+				MongoClientSettings.getDefaultCodecRegistry());
+		BsonDocument collectionBson = updateBson.getDocument("$set").getDocument("collection");
+
+		assertEquals(50, collectionBson.getInt32("dust").getValue());
+		assertEquals(1, collectionBson.getDocument("cards").getInt32("101").getValue());
 	}
 
 	@Test
@@ -193,39 +212,34 @@ class CollectionRepositoryTest {
 		assertEquals(OperationStatus.BAD_REQUEST, collectionRepository.disenchantCard(null, 101, 20).getStatus());
 		assertEquals(OperationStatus.BAD_REQUEST, collectionRepository.disenchantCard("   ", 101, 20).getStatus());
 
-		verify(mockUsersCollection, never()).findOneAndUpdate(any(Bson.class), anyList(),
-				any(FindOneAndUpdateOptions.class));
 		verify(mockUsersCollection, never()).find(any(Bson.class));
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("disenchantCard: fallito se l'utente non esiste nel database (diagnostica su null)")
+	@DisplayName("disenchantCard: fallito se l'utente non esiste nel database")
 	void testDisenchantUserNotFound() {
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), anyList(), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(null);
 		when(mockFindIterable.first()).thenReturn(null);
 
 		OperationResult<Collection> result = collectionRepository.disenchantCard("Unknownuser", 101, 20);
 
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
 		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("disenchantCard: restituisce DB_ERROR se il documento diagnostico ha collection o cards mancante")
-	void testDisenchantCorruptedDiagnosticDocument() {
+	@DisplayName("disenchantCard: restituisce DB_ERROR se collection/cards manca o ha tipo errato")
+	void testDisenchantCorruptedDocument() {
 		Document missingCollectionDoc = new Document().append("nickname", "userOne");
 		Document missingCardsDoc = new Document().append("nickname", "userOne").append("collection",
 				new Document().append("dust", 10));
 
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), anyList(), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(null);
-
 		for (Document doc : List.of(missingCollectionDoc, missingCardsDoc)) {
 			when(mockFindIterable.first()).thenReturn(doc);
-			assertEquals(OperationStatus.DB_ERROR,
-					collectionRepository.disenchantCard("userOne", 101, 20).getStatus());
+			assertEquals(OperationStatus.DB_ERROR, collectionRepository.disenchantCard("userOne", 101, 20).getStatus());
 		}
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
@@ -234,42 +248,42 @@ class CollectionRepositoryTest {
 		Document fakeUserDoc = new Document().append("nickname", "userOne").append("collection",
 				new Document().append("dust", 10).append("cards", new Document()));
 
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), anyList(), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(null);
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
 		OperationResult<Collection> result = collectionRepository.disenchantCard("userOne", 101, 20);
 
 		assertEquals(OperationStatus.CARD_NOT_OWNED, result.getStatus());
 		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("disenchantCard: restituisce DB_ERROR se il documento aggiornato ha collection o cards mancante")
-	void testDisenchantCorruptedUpdatedDocument() {
-		Document missingCollectionUpdatedDoc = new Document().append("nickname", "userOne");
-		Document missingCardsUpdatedDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 30));
+	@DisplayName("disenchantCard: restituisce DB_ERROR se alterDust fallisce (es. overflow)")
+	void testDisenchantDustOverflowReturnsDbError() {
+		when(mockMasterSet.getCardById(101)).thenReturn(dummyCard(101));
 
-		for (Document doc : List.of(missingCollectionUpdatedDoc, missingCardsUpdatedDoc)) {
-			when(mockUsersCollection.findOneAndUpdate(any(Bson.class), anyList(), any(FindOneAndUpdateOptions.class)))
-					.thenReturn(doc);
-			assertEquals(OperationStatus.DB_ERROR,
-					collectionRepository.disenchantCard("userOne", 101, 20).getStatus());
-		}
+		Document fakeUserDoc = new Document().append("nickname", "userOne").append("collection",
+				new Document().append("dust", Integer.MAX_VALUE).append("cards", new Document().append("101", 1)));
+		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
+
+		OperationResult<Collection> result = collectionRepository.disenchantCard("userOne", 101, 20);
+
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertNull(result.getData());
+		verify(mockUsersCollection, never()).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
-	@DisplayName("disenchantCard: eseguito con successo in una singola operazione atomica (decremento e rimozione ultima copia)")
+	@DisplayName("disenchantCard: decrementa o rimuove l'ultima copia, accredita dust e aggiorna MongoDB")
 	void testDisenchantCardSuccess() {
-		Document decrementedDoc = new Document().append("nickname", "userOne").append("collection",
+		when(mockMasterSet.getCardById(101)).thenReturn(dummyCard(101));
+
+		Document twoCopiesDoc = new Document().append("nickname", "userOne").append("collection",
+				new Document().append("dust", 10).append("cards", new Document().append("101", 2)));
+		Document oneCopyDoc = new Document().append("nickname", "userOne").append("collection",
 				new Document().append("dust", 30).append("cards", new Document().append("101", 1)));
 
-		Document removedLastCopyDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 50).append("cards", new Document()));
-
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), anyList(), any(FindOneAndUpdateOptions.class)))
-				.thenReturn(decrementedDoc).thenReturn(removedLastCopyDoc);
+		when(mockFindIterable.first()).thenReturn(twoCopiesDoc).thenReturn(oneCopyDoc);
 
 		OperationResult<Collection> resultDecrement = collectionRepository.disenchantCard("userOne", 101, 20);
 		assertEquals(OperationStatus.DISENCHANT_OK, resultDecrement.getStatus());
@@ -283,21 +297,16 @@ class CollectionRepositoryTest {
 		assertEquals(50, resultRemove.getData().getDust());
 		assertEquals(0, resultRemove.getData().getCardQuantity(101));
 
-		verify(mockUsersCollection, never()).find(any(Bson.class));
+		verify(mockUsersCollection, times(2)).updateOne(any(Bson.class), any(Bson.class));
 	}
 
 	@Test
 	@DisplayName("Gestisce MongoException restituendo DB_ERROR su tutte le operazioni")
 	void testMongoExceptionReturnsDbError() {
 		when(mockUsersCollection.find(any(Bson.class))).thenThrow(new MongoException("Connection lost"));
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(FindOneAndUpdateOptions.class)))
-				.thenThrow(new MongoException("Connection lost"));
-		when(mockUsersCollection.findOneAndUpdate(any(Bson.class), anyList(), any(FindOneAndUpdateOptions.class)))
-				.thenThrow(new MongoException("Connection lost"));
 
 		assertEquals(OperationStatus.DB_ERROR, collectionRepository.getUserCollection("userOne").getStatus());
 		assertEquals(OperationStatus.DB_ERROR, collectionRepository.craftCard("userOne", 101, 100).getStatus());
 		assertEquals(OperationStatus.DB_ERROR, collectionRepository.disenchantCard("userOne", 101, 20).getStatus());
 	}
-
 }

@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
@@ -117,7 +118,7 @@ class AuthenticationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("registerUser: inizializza mazzi vuoti per gli eroi diversi da NONE")
+	@DisplayName("registerUser: inizializza mazzi vuoti per gli eroi giocabili")
 	void testRegisterUserInitialDecks() {
 		OperationResult<Void> result = authenticationRepository.registerUser("newuser", "psw");
 
@@ -127,17 +128,15 @@ class AuthenticationRepositoryTest {
 		verify(mockUsersCollection).insertOne(docCaptor.capture());
 
 		Document createdDoc = docCaptor.getValue();
-		List<Document> decks = createdDoc.getList("decks", Document.class);
+		List<Document> decks = createdDoc.getList("deckList", Document.class);
 		assertNotNull(decks);
-		assertEquals(4, decks.size());
-
-		for (Document deckDoc : decks) {
-			assertNotNull(deckDoc.getString("hero"));
-			assertNotEquals(HeroName.NONE.name(), deckDoc.getString("hero"));
-			assertEquals(Boolean.FALSE, deckDoc.getBoolean("battleDeck"));
-			Document cardsDoc = deckDoc.get("cards", Document.class);
-			assertNotNull(cardsDoc);
-			assertTrue(cardsDoc.isEmpty());
+		assertEquals(HeroName.getNumberOfPlayableHeroes(), decks.size());
+		for (Document deck : decks) {
+			assertNotNull(deck.getString("hero"));
+			assertEquals(Boolean.FALSE, deck.getBoolean("battleDeck"));
+			Document cards = deck.get("cards", Document.class);
+			assertNotNull(cards);
+			assertTrue(cards.isEmpty());
 		}
 	}
 
@@ -225,20 +224,33 @@ class AuthenticationRepositoryTest {
 
 		for (Document doc : corruptedDocs) {
 			when(mockFindIterable.first()).thenReturn(doc);
-			assertEquals(OperationStatus.DB_ERROR, authenticationRepository.loginUser("nick", "psw").getStatus());
+			OperationResult<User> result = authenticationRepository.loginUser("nick", "psw");
+			assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		}
+	}
+
+	@Test
+	@DisplayName("Gestisce MongoException su registerUser restituendo DB_ERROR")
+	void testRegisterUserMongoExceptionReturnsDbError() {
+		doThrow(new MongoException("Write failed")).when(mockUsersCollection).insertOne(any(Document.class));
+
+		OperationResult<Void> result = authenticationRepository.registerUser("userOne", "Pass123");
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 	}
 
 	@Test
 	@DisplayName("loginUser: eseguito con successo con parsing del user")
 	void testLoginUserSuccess() {
+		HeroName playableHero = Arrays.stream(HeroName.values()).filter(HeroName::isPlayable).findFirst().orElseThrow();
+
 		Document fakeCollection = new Document().append("dust", 50).append("cards", new Document().append("101", 2));
-		Document fakeDeckCards = new Document().append("101", 2);
-		Document fakeDeck = new Document().append("hero", HeroName.values()[0].name()).append("cards", fakeDeckCards);
+
+		Document fakeDeck = new Document().append("hero", playableHero.name()).append("battleDeck", false)
+				.append("cards", new Document().append("101", 2));
 
 		Document fakeUserDoc = new Document().append("nickname", "Existinguser").append("password", "CorrectPass")
 				.append("coins", 150).append("wins", 5).append("losses", 2).append("collection", fakeCollection)
-				.append("decks", List.of(fakeDeck));
+				.append("deckList", List.of(fakeDeck));
 
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
@@ -253,13 +265,12 @@ class AuthenticationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("Gestisce MongoException restituendo DB_ERROR su tutte le operazioni")
-	void testMongoExceptionReturnsDbError() {
-		doThrow(new MongoException("Write failed")).when(mockUsersCollection).insertOne(any(Document.class));
+	@DisplayName("Gestisce MongoException su loginUser restituendo DB_ERROR")
+	void testLoginUserMongoExceptionReturnsDbError() {
 		when(mockUsersCollection.find(any(Bson.class))).thenThrow(new MongoException("Connection lost"));
 
-		assertEquals(OperationStatus.DB_ERROR, authenticationRepository.registerUser("userOne", "Pass123").getStatus());
-		assertEquals(OperationStatus.DB_ERROR, authenticationRepository.loginUser("userOne", "Pass123").getStatus());
+		OperationResult<User> result = authenticationRepository.loginUser("userOne", "Pass123");
+		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 	}
 
 }

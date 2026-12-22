@@ -60,9 +60,10 @@ public class CollectionController {
 
 		OperationResult<Collection> result = collectionRepository.getUserCollection(nickname);
 		OperationStatus status = result.getStatus();
+		Collection collection = result.getData();
 
-		if (status == OperationStatus.COLLECTION_OK && result.getData() != null) {
-			clientHandler.getGameState().getUser().setCollection(result.getData());
+		if (status == OperationStatus.COLLECTION_OK && collection != null) {
+			clientHandler.getGameState().getUser().setCollection(collection);
 			clientHandler.getGameState().setState(ClientState.IN_COLLECTION);
 		}
 
@@ -125,8 +126,11 @@ public class CollectionController {
 		int craftCost = card.getCraftCost();
 
 		OperationResult<Collection> result = collectionRepository.craftCard(nickname, cardId, craftCost);
-		if (result.getStatus() == OperationStatus.CRAFT_OK && result.getData() != null) {
-			clientHandler.getGameState().getUser().setCollection(result.getData());
+
+		Collection collection = result.getData();
+
+		if (result.getStatus() == OperationStatus.CRAFT_OK && collection != null) {
+			clientHandler.getGameState().getUser().setCollection(collection);
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.CRAFT_RESPONSE, result));

@@ -6,7 +6,7 @@ public class User implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
-	private String nickname;
+	private final String nickname;
 	private int coins;
 	private Collection collection;
 	private DeckList deckList;
@@ -14,8 +14,7 @@ public class User implements Serializable {
 	private int losses;
 
 	public User(String nickname, int coins, Collection collection, DeckList deckList, int wins, int losses) {
-		if (nickname == null || nickname.isBlank()
-				) {
+		if (nickname == null || nickname.isBlank()) {
 			throw new IllegalArgumentException(
 					this.getClass().getSimpleName() + " : nickname non può essere null o vuoto.");
 		}
@@ -47,6 +46,39 @@ public class User implements Serializable {
 		this.losses = losses;
 	}
 
+	public boolean alterCoins(int value) {
+		try {
+			int updatedCoins = Math.addExact(coins, value);
+			if (updatedCoins < 0) {
+				return false;
+			}
+			coins = updatedCoins;
+			return true;
+		} catch (ArithmeticException e) {
+			return false;
+		}
+	}
+
+	public boolean addWin() {
+		try {
+			int updatedWins = Math.addExact(wins, 1);
+			wins = updatedWins;
+			return true;
+		} catch (ArithmeticException e) {
+			return false;
+		}
+	}
+
+	public boolean addLoss() {
+		try {
+			int updatedLosses = Math.addExact(losses, 1);
+			losses = updatedLosses;
+			return true;
+		} catch (ArithmeticException e) {
+			return false;
+		}
+	}
+
 	/*
 	 * Getter & Setter
 	 */
@@ -55,11 +87,8 @@ public class User implements Serializable {
 		return nickname;
 	}
 
-	public void setNickname(String nickname) {
-		if (nickname == null || nickname.isBlank()) {
-			throw new IllegalArgumentException("setNickname : non può settare nickname null o vuoto.");
-		}
-		this.nickname = nickname;
+	public int getCoins() {
+		return coins;
 	}
 
 	public void setCollection(Collection collection) {
@@ -69,13 +98,6 @@ public class User implements Serializable {
 		this.collection = collection;
 	}
 
-	public void setCoins(int coins) {
-		if (coins < 0) {
-			throw new IllegalArgumentException("setCoins : non può settare coins < 0.");
-		}
-		this.coins = coins;
-	}
-
 	public void setDeckList(DeckList deckList) {
 		if (deckList == null) {
 			throw new IllegalArgumentException("setDeckList : non può settare deckList null.");
@@ -83,8 +105,11 @@ public class User implements Serializable {
 		this.deckList = deckList;
 	}
 
-	public int getCoins() {
-		return coins;
+	public void setCoins(int coins) {
+		if (coins < 0) {
+			throw new IllegalArgumentException("setCoins : non può settare coins < 0.");
+		}
+		this.coins = coins;
 	}
 
 	public Collection getCollection() {

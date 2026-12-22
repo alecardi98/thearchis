@@ -2,6 +2,8 @@ package thearchis.common.game.state;
 
 import java.io.Serializable;
 
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 
 public class GameState implements Serializable {
@@ -11,22 +13,27 @@ public class GameState implements Serializable {
 	private User user;
 	private ClientState state;
 
-	public GameState(ClientState state) {
-		if (state == null) {
-			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : state non può essere null.");
-		}
-		this.state = state;
+	public GameState() {
+		this.state = ClientState.NOT_AUTHENTICATED;
+		this.user = defaultUser();
+	}
+
+	private User defaultUser() {
+		return new User("defaultUser", 0, new Collection(0), new DeckList(), 0, 0);
 	}
 
 	/*
 	 * Getter & Setter
 	 */
-	public void setUser(User user) {
-		this.user = user;
-	}
-
 	public User getUser() {
 		return user;
+	}
+
+	public void setUser(User user) {
+		if (user == null) {
+			throw new IllegalArgumentException("setUser : Non può settare user null.");
+		}
+		this.user = user;
 	}
 
 	public ClientState getState() {

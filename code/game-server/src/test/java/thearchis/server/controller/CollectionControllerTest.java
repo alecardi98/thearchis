@@ -35,11 +35,11 @@ import thearchis.server.handler.Server;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @ExtendWith(MockitoExtension.class)
 class CollectionControllerTest {
+
+	private static final String AUTH_USER = "AuthenticatedUser";
+	private static final int VALID_CARD_ID = 101;
 
 	@Mock
 	private ClientHandler mockClientHandler;
@@ -59,68 +59,74 @@ class CollectionControllerTest {
 	private MockedStatic<Server> mockedServer;
 	private MockedStatic<MasterSet> mockedMasterSet;
 
+	private Card validCard;
+
 	@BeforeEach
-	void initStaticMock() {
+	void setUp() {
 		mockedServer = mockStatic(Server.class);
 		mockedServer.when(Server::getInstance).thenReturn(mockServer);
 		mockedMasterSet = mockStatic(MasterSet.class);
 		mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
+
+		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		lenient().when(mockClientHandler.getGameState()).thenReturn(mockGameState);
+
+		validCard = new Spell(VALID_CARD_ID, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
+				"Deal damage", false);
 	}
 
 	@AfterEach
-	void closeStaticMock() {
+	void tearDown() {
 		mockedServer.close();
 		mockedMasterSet.close();
 	}
 
 	private void setupAuthenticatedUser() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(mockUser);
-		when(mockUser.getNickname()).thenReturn("AuthenticatedUser");
-		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
+		when(mockUser.getNickname()).thenReturn(AUTH_USER);
+		when(mockServer.isUserAuthenticated(AUTH_USER)).thenReturn(true);
 	}
 
-	@Test
-	@DisplayName("Rifiuta COLLECTION_REQUEST per user null")
-	void testHandleCollectionRequestNullUser() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
-		when(mockGameState.getUser()).thenReturn(null);
-
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
-
-		collectionController.handleCollectionRequest(mockClientHandler, message);
-
+	private void assertResponse(MessageType expectedType, OperationStatus expectedStatus, Object expectedData) {
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(mockClientHandler).sendMessage(captor.capture());
 
 		Message response = captor.getValue();
-		assertEquals(MessageType.COLLECTION_RESPONSE, response.getType());
+		assertEquals(expectedType, response.getType());
 
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		OperationResult<?> result = assertInstanceOf(OperationResult.class, response.getData());
+		assertEquals(expectedStatus, result.getStatus());
+		if (expectedData != null) {
+			assertEquals(expectedData, result.getData());
+		}
+	}
+
+	// --- handleCollectionRequest ---
+
+	@Test
+	@DisplayName("Rifiuta COLLECTION_REQUEST per user null")
+	void testHandleCollectionRequestNullUser() {
+		when(mockGameState.getUser()).thenReturn(null);
+
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest()));
+
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
 	@DisplayName("Rifiuta COLLECTION_REQUEST per utente non autenticato")
 	void testHandleCollectionRequestUserNotAuthenticated() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(mockUser);
 		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest()));
 
-		collectionController.handleCollectionRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.COLLECTION_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -128,18 +134,11 @@ class CollectionControllerTest {
 	void testHandleCollectionRequestNullPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, null);
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, null));
 
-		collectionController.handleCollectionRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.COLLECTION_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -147,133 +146,100 @@ class CollectionControllerTest {
 	void testHandleCollectionRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new BackNavigationRequest());
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new BackNavigationRequest()));
 
-		collectionController.handleCollectionRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.COLLECTION_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna stato client se DB restituisce DB_ERROR")
 	void testHandleCollectionRequestDbError() {
 		setupAuthenticatedUser();
-		when(mockCollectionRepository.getUserCollection("AuthenticatedUser"))
+		when(mockCollectionRepository.getUserCollection(AUTH_USER))
 				.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
-		collectionController.handleCollectionRequest(mockClientHandler, message);
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest()));
 
 		verify(mockUser, never()).setCollection(any());
 		verify(mockGameState, never()).setState(ClientState.IN_COLLECTION);
-		verify(mockClientHandler).sendMessage(any(Message.class));
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.DB_ERROR, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna stato client se DB restituisce BAD_REQUEST")
 	void testHandleCollectionRequestBadRequest() {
 		setupAuthenticatedUser();
-		when(mockCollectionRepository.getUserCollection("AuthenticatedUser"))
+		when(mockCollectionRepository.getUserCollection(AUTH_USER))
 				.thenReturn(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
-		collectionController.handleCollectionRequest(mockClientHandler, message);
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest()));
 
 		verify(mockUser, never()).setCollection(any());
 		verify(mockGameState, never()).setState(ClientState.IN_COLLECTION);
-		verify(mockClientHandler).sendMessage(any(Message.class));
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.BAD_REQUEST, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se COLLECTION_OK ha data null")
 	void testHandleCollectionRequestOkNullData() {
 		setupAuthenticatedUser();
-		when(mockCollectionRepository.getUserCollection("AuthenticatedUser"))
+		when(mockCollectionRepository.getUserCollection(AUTH_USER))
 				.thenReturn(new OperationResult<>(OperationStatus.COLLECTION_OK, null));
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
-		collectionController.handleCollectionRequest(mockClientHandler, message);
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest()));
 
 		verify(mockUser, never()).setCollection(any());
 		verify(mockGameState, never()).setState(ClientState.IN_COLLECTION);
-		verify(mockClientHandler).sendMessage(any(Message.class));
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.COLLECTION_OK, null);
 	}
 
 	@Test
 	@DisplayName("Accetta COLLECTION_REQUEST e aggiorna stato client")
 	void testHandleCollectionRequestSuccess() {
 		setupAuthenticatedUser();
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		Collection fakeCollection = new Collection(cards, 0);
-		when(mockCollectionRepository.getUserCollection("AuthenticatedUser"))
+		Collection fakeCollection = new Collection(0);
+		when(mockCollectionRepository.getUserCollection(AUTH_USER))
 				.thenReturn(new OperationResult<>(OperationStatus.COLLECTION_OK, fakeCollection));
 
-		Message message = new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest());
-
-		collectionController.handleCollectionRequest(mockClientHandler, message);
+		collectionController.handleCollectionRequest(mockClientHandler,
+				new Message(MessageType.COLLECTION_REQUEST, new CollectionRequest()));
 
 		verify(mockUser).setCollection(fakeCollection);
 		verify(mockGameState).setState(ClientState.IN_COLLECTION);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.COLLECTION_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.COLLECTION_OK, result.getStatus());
-		assertEquals(fakeCollection, result.getData());
+		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.COLLECTION_OK, fakeCollection);
 	}
+
+	// --- handleCraftRequest ---
 
 	@Test
 	@DisplayName("Rifiuta CRAFT_REQUEST per user null")
 	void testHandleCraftRequestNullUser() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(null);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleCraftRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
 	@DisplayName("Rifiuta CRAFT_REQUEST per utente non autenticato")
 	void testHandleCraftRequestUserNotAuthenticated() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(mockUser);
 		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleCraftRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -281,18 +247,10 @@ class CollectionControllerTest {
 	void testHandleCraftRequestNullPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, null);
+		collectionController.handleCraftRequest(mockClientHandler, new Message(MessageType.CRAFT_REQUEST, null));
 
-		collectionController.handleCraftRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -300,18 +258,11 @@ class CollectionControllerTest {
 	void testHandleCraftRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new BackNavigationRequest());
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new BackNavigationRequest()));
 
-		collectionController.handleCraftRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -320,18 +271,11 @@ class CollectionControllerTest {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(1)).thenReturn(null);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleCraftRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -342,192 +286,117 @@ class CollectionControllerTest {
 				CardSet.BASE_SET, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleCraftRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se craftCard restituisce DB_ERROR")
 	void testHandleCraftRequestDbError() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.craftCard("AuthenticatedUser", 101, validCard.getCraftCost()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.craftCard(AUTH_USER, VALID_CARD_ID, validCard.getCraftCost()))
 				.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleCraftRequest(mockClientHandler, message);
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.DB_ERROR, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se craftCard restituisce BAD_REQUEST")
 	void testHandleCraftRequestBadRequest() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.craftCard("AuthenticatedUser", 101, validCard.getCraftCost()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.craftCard(AUTH_USER, VALID_CARD_ID, validCard.getCraftCost()))
 				.thenReturn(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleCraftRequest(mockClientHandler, message);
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.BAD_REQUEST, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se craftCard restituisce NOT_ENOUGH_DUST")
 	void testHandleCraftRequestNotEnoughDust() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.craftCard("AuthenticatedUser", 101, validCard.getCraftCost()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.craftCard(AUTH_USER, VALID_CARD_ID, validCard.getCraftCost()))
 				.thenReturn(new OperationResult<>(OperationStatus.NOT_ENOUGH_DUST, null));
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleCraftRequest(mockClientHandler, message);
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.NOT_ENOUGH_DUST, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.NOT_ENOUGH_DUST, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se CRAFT_OK ha data null")
 	void testHandleCraftRequestOkNullData() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.craftCard("AuthenticatedUser", 101, validCard.getCraftCost()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.craftCard(AUTH_USER, VALID_CARD_ID, validCard.getCraftCost()))
 				.thenReturn(new OperationResult<>(OperationStatus.CRAFT_OK, null));
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleCraftRequest(mockClientHandler, message);
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.CRAFT_OK, result.getStatus());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.CRAFT_OK, null);
 	}
 
 	@Test
 	@DisplayName("Accetta CRAFT_REQUEST")
 	void testHandleCraftRequestSuccess() {
 		setupAuthenticatedUser();
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
 
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		Collection updatedCollection = new Collection(cards, 200);
-		updatedCollection.addCard(101);
-		when(mockCollectionRepository.craftCard("AuthenticatedUser", 101, validCard.getCraftCost()))
+		Collection updatedCollection = new Collection(0);
+		updatedCollection.addCard(VALID_CARD_ID);
+		when(mockCollectionRepository.craftCard(AUTH_USER, VALID_CARD_ID, validCard.getCraftCost()))
 				.thenReturn(new OperationResult<>(OperationStatus.CRAFT_OK, updatedCollection));
 
-		Message message = new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(101));
-
-		collectionController.handleCraftRequest(mockClientHandler, message);
+		collectionController.handleCraftRequest(mockClientHandler,
+				new Message(MessageType.CRAFT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser).setCollection(updatedCollection);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.CRAFT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.CRAFT_OK, result.getStatus());
-		assertEquals(updatedCollection, result.getData());
+		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.CRAFT_OK, updatedCollection);
 	}
+
+	// --- handleDisenchantRequest ---
 
 	@Test
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per user null")
 	void testHandleDisenchantRequestNullUser() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(null);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per utente non autenticato")
 	void testHandleDisenchantRequestUserNotAuthenticated() {
-		lenient().when(mockClientHandler.getClientId()).thenReturn(1);
 		when(mockGameState.getUser()).thenReturn(mockUser);
 		when(mockUser.getNickname()).thenReturn("NotAuthenticatedUser");
 		when(mockServer.isUserAuthenticated("NotAuthenticatedUser")).thenReturn(false);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -535,18 +404,11 @@ class CollectionControllerTest {
 	void testHandleDisenchantRequestNullPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, null);
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, null));
 
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -554,18 +416,11 @@ class CollectionControllerTest {
 	void testHandleDisenchantRequestBadPayload() {
 		setupAuthenticatedUser();
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new BackNavigationRequest());
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new BackNavigationRequest()));
 
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -574,18 +429,11 @@ class CollectionControllerTest {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(1)).thenReturn(null);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
@@ -596,149 +444,88 @@ class CollectionControllerTest {
 				CardSet.BASE_SET, "description", true);
 		when(mockMasterSet.getCardById(1)).thenReturn(constrainedCard);
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1));
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(1)));
 
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
+		verifyNoInteractions(mockCollectionRepository);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se disenchantCard restituisce DB_ERROR")
 	void testHandleDisenchantRequestDbError() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.disenchantCard("AuthenticatedUser", 101, validCard.getDisenchantValue()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.disenchantCard(AUTH_USER, VALID_CARD_ID, validCard.getDisenchantValue()))
 				.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DB_ERROR, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se disenchantCard restituisce BAD_REQUEST")
 	void testHandleDisenchantRequestBadRequest() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.disenchantCard("AuthenticatedUser", 101, validCard.getDisenchantValue()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.disenchantCard(AUTH_USER, VALID_CARD_ID, validCard.getDisenchantValue()))
 				.thenReturn(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se disenchantCard restituisce CARD_NOT_OWNED")
 	void testHandleDisenchantRequestCardNotOwned() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.disenchantCard("AuthenticatedUser", 101, validCard.getDisenchantValue()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.disenchantCard(AUTH_USER, VALID_CARD_ID, validCard.getDisenchantValue()))
 				.thenReturn(new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null));
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.CARD_NOT_OWNED, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.CARD_NOT_OWNED, null);
 	}
 
 	@Test
 	@DisplayName("Non aggiorna collezione se DISENCHANT_OK ha data null")
 	void testHandleDisenchantRequestOkNullData() {
 		setupAuthenticatedUser();
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-		when(mockCollectionRepository.disenchantCard("AuthenticatedUser", 101, validCard.getDisenchantValue()))
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
+		when(mockCollectionRepository.disenchantCard(AUTH_USER, VALID_CARD_ID, validCard.getDisenchantValue()))
 				.thenReturn(new OperationResult<>(OperationStatus.DISENCHANT_OK, null));
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(101));
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser, never()).setCollection(any());
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.DISENCHANT_OK, result.getStatus());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DISENCHANT_OK, null);
 	}
 
 	@Test
 	@DisplayName("Accetta DISENCHANT_REQUEST")
 	void testHandleDisenchantRequestSuccess() {
 		setupAuthenticatedUser();
+		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
 
-		Card validCard = new Spell(101, "Fireball", 3, CardRarity.RARE, HeroName.AETHELGARD, CardSet.BASE_SET,
-				"Deal damage", false);
-		when(mockMasterSet.getCardById(101)).thenReturn(validCard);
-
-		Map<Integer, Integer> cards = new HashMap<>();
-		Collection updatedCollection = new Collection(cards, 300);
-		when(mockCollectionRepository.disenchantCard("AuthenticatedUser", 101, validCard.getDisenchantValue()))
+		Collection updatedCollection = new Collection(0);
+		when(mockCollectionRepository.disenchantCard(AUTH_USER, VALID_CARD_ID, validCard.getDisenchantValue()))
 				.thenReturn(new OperationResult<>(OperationStatus.DISENCHANT_OK, updatedCollection));
 
-		Message message = new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(101));
-
-		collectionController.handleDisenchantRequest(mockClientHandler, message);
+		collectionController.handleDisenchantRequest(mockClientHandler,
+				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
 		verify(mockUser).setCollection(updatedCollection);
-
-		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-		verify(mockClientHandler).sendMessage(captor.capture());
-
-		Message response = captor.getValue();
-		assertEquals(MessageType.DISENCHANT_RESPONSE, response.getType());
-
-		OperationResult<?> result = (OperationResult<?>) response.getData();
-		assertEquals(OperationStatus.DISENCHANT_OK, result.getStatus());
-		assertEquals(updatedCollection, result.getData());
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DISENCHANT_OK, updatedCollection);
 	}
 
 }

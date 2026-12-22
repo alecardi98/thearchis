@@ -8,7 +8,6 @@ public class ServerMain {
 	public static void main(String[] args) {
 		MasterSet.getInstance();
 		ShopCatalog.getInstance();
-
 		Server.getInstance().run();
 	}
 

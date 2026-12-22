@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Field;
+import java.util.List;
 
 import static org.mockito.Mockito.times;
 
@@ -23,6 +27,9 @@ import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.state.GameState;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -93,8 +100,15 @@ class ClientTest {
 
 	@Test
 	@DisplayName("Richieste post-login: con user null non chiamano sendMessage")
-	void testPostLoginRequestsWithNullUser() {
+	void testPostLoginRequestsWithNullUser() throws Exception {
 		Client spyClient = spy(new Client());
+
+		GameState mockGameState = mock(GameState.class);
+		when(mockGameState.getUser()).thenReturn(null);
+
+		Field gameStateField = Client.class.getDeclaredField("gameState");
+		gameStateField.setAccessible(true);
+		gameStateField.set(spyClient, mockGameState);
 
 		spyClient.sendCollectionRequest();
 		spyClient.sendCraftRequest(42);
@@ -275,24 +289,28 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendBuyRequest: con set valido costruisce il Message BUY_REQUEST corretto")
+	@DisplayName("sendBuyRequest: con set validi costruisce i Message BUY_REQUEST corretti")
 	void testSendBuyRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		for (CardSet set : CardSet.values()) {
-			if (set.isSetBuyable()) {
-				spyClient.sendBuyRequest(set);
-			}
+		List<CardSet> buyableSets = java.util.Arrays.stream(CardSet.values()).filter(CardSet::isSetBuyable).toList();
+
+		for (CardSet set : buyableSets) {
+			spyClient.sendBuyRequest(set);
 		}
 
-		verify(spyClient).sendMessage(msgCaptor.capture());
-		assertInstanceOf(Message.class, msgCaptor.getValue());
+		verify(spyClient, times(buyableSets.size())).sendMessage(msgCaptor.capture());
+		List<Object> sentMessages = msgCaptor.getAllValues();
+		assertEquals(buyableSets.size(), sentMessages.size());
 
-		Message sent = (Message) msgCaptor.getValue();
-		assertEquals(MessageType.BUY_REQUEST, sent.getType());
-		assertInstanceOf(BuyRequest.class, sent.getData());
-		assertEquals(CardSet.CLASSIC_SET, ((BuyRequest) sent.getData()).getSet());
+		for (int i = 0; i < buyableSets.size(); i++) {
+			assertInstanceOf(Message.class, sentMessages.get(i));
+			Message sent = (Message) sentMessages.get(i);
+			assertEquals(MessageType.BUY_REQUEST, sent.getType());
+			assertInstanceOf(BuyRequest.class, sent.getData());
+			assertEquals(buyableSets.get(i), ((BuyRequest) sent.getData()).getSet());
+		}
 	}
 
 	@Test
@@ -354,7 +372,8 @@ class ClientTest {
 	@DisplayName("sendBattleDeckRequest: con hero valido costruisce il Message BATTLEDECK_REQUEST corretto")
 	void testSendBattleDeckRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
-		HeroName playableHero = HeroName.values()[0];
+		HeroName playableHero = java.util.Arrays.stream(HeroName.values()).filter(HeroName::isPlayable).findFirst()
+				.orElseThrow();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
 		spyClient.sendBattleDeckRequest(playableHero);
@@ -385,15 +404,17 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("clearUser: azzera l'utente locale del Client impostandolo a null")
+	@DisplayName("clearUser: ripristina il GameState con defaultUser")
 	void testClearUser() {
-		User mockUser = mock(User.class);
-		client.getGameState().setUser(mockUser);
-		assertNotNull(client.getGameState().getUser());
+		GameState previousGameState = client.getGameState();
+		User customUser = new User("custom", 10, new Collection(0), new DeckList(), 1, 0);
+		previousGameState.setUser(customUser);
 
 		client.clearUser();
 
-		assertNull(client.getGameState().getUser());
+		assertNotSame(previousGameState, client.getGameState());
+		assertNotNull(client.getGameState().getUser());
+		assertEquals("defaultUser", client.getGameState().getUser().getNickname());
 	}
 
 	@Test

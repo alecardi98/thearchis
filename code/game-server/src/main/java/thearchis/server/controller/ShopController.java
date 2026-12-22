@@ -116,8 +116,7 @@ public class ShopController {
 			return;
 		}
 
-		ShopCatalog catalog = ShopCatalog.getInstance();
-		Pack pack = catalog.getPackBySet(set);
+		Pack pack = ShopCatalog.getInstance().getPackBySet(set);
 		if (pack == null) {
 			logger.warn("Client #{} : handleBuyRequest : " + msg.getType()
 					+ " rifiutata (pacchetto non trovato per il set {}).", clientId, set);

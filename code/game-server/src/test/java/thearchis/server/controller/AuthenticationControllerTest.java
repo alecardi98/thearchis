@@ -28,10 +28,6 @@ import thearchis.server.handler.Server;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-
 @ExtendWith(MockitoExtension.class)
 class AuthenticationControllerTest {
 
@@ -127,6 +123,28 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
+	@DisplayName("Propaga errore di registrazione per nickname già esistente")
+	void testHandleRegisterDuplicateNickname() {
+		when(mockAuthenticationRepository.registerUser("ExistingUser", "Pass123"))
+				.thenReturn(new OperationResult<>(OperationStatus.NICKNAME_ALREADY_EXISTS, null));
+
+		AuthenticationRequest credentials = new AuthenticationRequest("ExistingUser", "Pass123");
+		Message message = new Message(MessageType.REGISTER_REQUEST, credentials);
+
+		authenticationController.handleRegister(clientHandler, message);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(clientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.REGISTER_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.NICKNAME_ALREADY_EXISTS, result.getStatus());
+		assertNull(result.getData());
+	}
+
+	@Test
 	@DisplayName("Registrazione eseguita con successo.")
 	void testHandleRegisterSuccess() {
 		when(mockAuthenticationRepository.registerUser("NewUser", "Pass123"))
@@ -136,6 +154,8 @@ class AuthenticationControllerTest {
 		Message message = new Message(MessageType.REGISTER_REQUEST, credentials);
 
 		authenticationController.handleRegister(clientHandler, message);
+
+		verify(mockAuthenticationRepository).registerUser("NewUser", "Pass123");
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(clientHandler).sendMessage(captor.capture());
@@ -234,6 +254,11 @@ class AuthenticationControllerTest {
 
 			authenticationController.handleLogin(clientHandler, message);
 
+			verify(mockAuthenticationRepository, never()).loginUser(any(), any());
+			verify(mockGameState, never()).setUser(any());
+			verify(mockGameState, never()).setState(any());
+			verify(mockServer, never()).registerLoggedUser(any(), anyInt());
+
 			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 			verify(clientHandler).sendMessage(captor.capture());
 
@@ -278,9 +303,7 @@ class AuthenticationControllerTest {
 			mockedServer.when(Server::getInstance).thenReturn(mockServer);
 			when(mockServer.isUserAuthenticated("ValidUser")).thenReturn(false);
 
-			Map<Integer, Integer> cards = new HashMap<>();
-			User fakeuser = new User("ValidUser", 100, new Collection(cards, 50), new DeckList(new ArrayList<>()), 0,
-					0);
+			User fakeuser = new User("ValidUser", 100, new Collection(0), new DeckList(), 0, 0);
 			when(mockAuthenticationRepository.loginUser("ValidUser", "Pass123"))
 					.thenReturn(new OperationResult<>(OperationStatus.LOGIN_OK, fakeuser));
 

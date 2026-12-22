@@ -2,6 +2,7 @@ package thearchis.common.game.shop;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -22,7 +23,7 @@ public class Pack implements Serializable {
 	private final CardSet set;
 	private final String name;
 	private final String description;
-	private List<Card> cards;
+	private final List<Card> cards;
 	private final int cost;
 
 	public Pack(CardSet set, String name, String description, int cost) {
@@ -48,6 +49,8 @@ public class Pack implements Serializable {
 			throw new IllegalArgumentException(this.getClass().getSimpleName() + " : cost non può essere < 0.");
 		}
 		this.cost = cost;
+
+		cards = new ArrayList<>(CARDS_PER_PACK);
 	}
 
 	public void generatePack() {
@@ -55,7 +58,6 @@ public class Pack implements Serializable {
 				.filter(card -> !card.isConstrained()).collect(Collectors.groupingBy(Card::getRarity));
 
 		Random random = ThreadLocalRandom.current();
-		List<Card> drawnCards = new ArrayList<>(CARDS_PER_PACK);
 		boolean hasRareOrHigher = false;
 
 		for (int i = 0; i < CARDS_PER_PACK; i++) {
@@ -64,19 +66,17 @@ public class Pack implements Serializable {
 				hasRareOrHigher = true;
 			}
 			Card drawn = pickCardFromPool(pool, rarity, set, random);
-			drawnCards.add(drawn);
+			cards.add(drawn);
 		}
 
 		if (!hasRareOrHigher) {
 			CardRarity guaranteedRarity = rollRarity(random, true);
 			Card guaranteedCard = pickCardFromPool(pool, guaranteedRarity, set, random);
-			drawnCards.set(CARDS_PER_PACK - 1, guaranteedCard);
+			cards.set(CARDS_PER_PACK - 1, guaranteedCard);
 		}
-
-		cards = drawnCards;
 	}
 
-	public CardRarity rollRarity(Random random, boolean guaranteedRareOrHigher) {
+	private CardRarity rollRarity(Random random, boolean guaranteedRareOrHigher) {
 		double totalWeight = 0.0;
 		for (CardRarity rarity : CardRarity.values()) {
 			if (guaranteedRareOrHigher && rarity == CardRarity.COMMON) {
@@ -101,7 +101,7 @@ public class Pack implements Serializable {
 		return guaranteedRareOrHigher ? CardRarity.RARE : CardRarity.COMMON;
 	}
 
-	public Card pickCardFromPool(Map<CardRarity, List<Card>> pool, CardRarity targetRarity, CardSet set,
+	private Card pickCardFromPool(Map<CardRarity, List<Card>> pool, CardRarity targetRarity, CardSet set,
 			Random random) {
 		List<Card> candidates = pool.get(targetRarity);
 
@@ -139,7 +139,7 @@ public class Pack implements Serializable {
 	}
 
 	public List<Card> getCards() {
-		return cards;
+		return Collections.unmodifiableList(cards);
 	}
 
 	public int getCost() {

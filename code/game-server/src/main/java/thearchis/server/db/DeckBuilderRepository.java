@@ -1,6 +1,5 @@
 package thearchis.server.db;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -46,7 +45,7 @@ public class DeckBuilderRepository {
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
 
 			Bson filter = Filters.eq("nickname", nickname);
-			Bson projection = Projections.include("decks");
+			Bson projection = Projections.include("deckList");
 			Document userDoc = usersCollection.find(filter).projection(projection).first();
 
 			if (userDoc == null) {
@@ -55,21 +54,26 @@ public class DeckBuilderRepository {
 				return result;
 			}
 
-			List<Document> decksDocList = userDoc.getList("decks", Document.class);
-			if (decksDocList == null) {
-				logger.error("Utente {} : getDeckBuilderData : Documento corrotto ('decks' mancante).", nickname);
+			List<Document> deckListDoc = userDoc.getList("deckList", Document.class);
+			if (deckListDoc == null) {
+				logger.error("Utente {} : getDeckBuilderData : Documento corrotto ('deckList' mancante).", nickname);
 				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 				return result;
 			}
 
-			List<Deck> parsedDecks = documentMapper.parseDecksFromDocumentList(decksDocList);
-			DeckList deckList = new DeckList(parsedDecks);
+			DeckList deckList = documentMapper.fromDocToDeckList(deckListDoc);
+			if (deckList == null) {
+				logger.error("Utente {} : getDeckBuilderData : Sotto-documento 'deckList' corrotto.", nickname);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
+			}
+
 			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
 			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECKBUILDER_OK,
 					response);
 			return result;
 		} catch (ClassCastException e) {
-			logger.error("Utente {} : getDeckBuilderData : Documento corrotto (tipo 'decks' non valido).", nickname);
+			logger.error("Utente {} : getDeckBuilderData : Documento corrotto (tipo 'deckList' non valido).", nickname);
 			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 			return result;
 		} catch (MongoException e) {
@@ -82,98 +86,65 @@ public class DeckBuilderRepository {
 
 	public OperationResult<DeckBuilderResponse> modifyDeck(String nickname, Deck deck) {
 		try {
-			if (nickname == null || nickname.isBlank() || deck == null || deck.getHero() == null
-					|| !deck.getHero().isPlayable() || deck.getCards() == null) {
+			if (nickname == null || nickname.isBlank() || deck == null) {
 				logger.warn("modifyDeck : Modifica mazzo fallita (parametri non validi).");
-				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
-				return result;
+				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			}
 
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
 			Bson filter = Filters.eq("nickname", nickname);
-			Bson projection = Projections.include("collection", "decks");
+			Bson projection = Projections.include("collection", "deckList");
 			Document userDoc = usersCollection.find(filter).projection(projection).first();
 
 			if (userDoc == null) {
-				logger.warn("Utente {} : modifyDeck : Modifica mazzo fallita (utente non trovato).", nickname);
-				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
-				return result;
+				logger.warn("Utente {} : modifyDeck : Utente non trovato nel DB.", nickname);
+				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			}
 
 			Document collectionDoc = userDoc.get("collection", Document.class);
 			if (collectionDoc == null) {
 				logger.error("Utente {} : modifyDeck : Documento corrotto ('collection' mancante).", nickname);
-				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
-				return result;
+				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
-
-			Collection collection = documentMapper.parseCollectionFromDocument(collectionDoc);
+			Collection collection = documentMapper.fromDocToCollection(collectionDoc);
 			if (collection == null) {
-				logger.error("Utente {} : modifyDeck : Documento corrotto ('collection' non valida).", nickname);
-				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
-				return result;
+				logger.error("Utente {} : modifyDeck : Sotto-documento 'collection' corrotto.", nickname);
+				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
 
-			List<Document> decksDocList = userDoc.getList("decks", Document.class);
-			if (decksDocList == null) {
-				logger.error("Utente {} : modifyDeck : Documento corrotto ('decks' mancante).", nickname);
-				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
-				return result;
+			List<Document> deckListDoc = userDoc.getList("deckList", Document.class);
+			if (deckListDoc == null) {
+				logger.error("Utente {} : modifyDeck : Documento corrotto ('deckList' mancante).", nickname);
+				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			}
+			DeckList deckList = documentMapper.fromDocToDeckList(deckListDoc);
+			if (deckList == null) {
+				logger.error("Utente {} : modifyDeck : Sotto-documento 'deckList' corrotto.", nickname);
+				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
 
-			for (Map.Entry<Integer, Integer> entry : deck.getCards().entrySet()) {
-				int cardId = entry.getKey();
-				int requiredQty = entry.getValue();
-				int ownedQty = collection.getCardQuantity(cardId);
-				if (ownedQty < requiredQty) {
-					logger.warn(
-							"Utente {} : modifyDeck : Carta #{} non posseduta a sufficienza (richieste {}, possedute {}).",
-							nickname, cardId, requiredQty, ownedQty);
-					OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECK_NOT_VALID,
-							null);
-					return result;
-				}
+			if (!deck.isValid() || !hasRequiredCards(deck, collection)) {
+				logger.warn("Utente {} : modifyDeck : Mazzo {} non valido.", nickname, deck.getHero());
+				DeckBuilderResponse response = new DeckBuilderResponse(deckList);
+				return new OperationResult<>(OperationStatus.DECK_NOT_VALID, response);
 			}
 
-			deck.setBattleDeck(false);
-			Document updatedDeckDoc = documentMapper.toDocumentFromDeck(deck);
-			List<Document> updatedDecksList = new ArrayList<>();
-			boolean replaced = false;
+			deckList.modifyDeck(deck);
 
-			for (Document existingDeckDoc : decksDocList) {
-				String existingHero = existingDeckDoc != null ? existingDeckDoc.getString("hero") : null;
-				if (deck.getHero().name().equals(existingHero)) {
-					if (!replaced) {
-						updatedDecksList.add(updatedDeckDoc);
-						replaced = true;
-					}
-				} else if (existingDeckDoc != null) {
-					updatedDecksList.add(existingDeckDoc);
-				}
+			List<Document> updatedDeckListDoc = documentMapper.fromDeckListToDoc(deckList);
+			if (updatedDeckListDoc == null) {
+				logger.error("Utente {} : modifyDeck : Errore durante la serializzazione di 'deckList'.", nickname);
+				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
 
-			if (!replaced) {
-				updatedDecksList.add(updatedDeckDoc);
-			}
+			usersCollection.updateOne(filter, Updates.set("deckList", updatedDeckListDoc));
 
-			List<Deck> parsedDecks = documentMapper.parseDecksFromDocumentList(updatedDecksList);
-			DeckList deckList = new DeckList(parsedDecks);
-			List<Document> normalizedDecksDocList = new ArrayList<>();
-			for (Deck normalizedDeck : deckList.getDecks()) {
-				normalizedDecksDocList.add(documentMapper.toDocumentFromDeck(normalizedDeck));
-			}
-
-			usersCollection.updateOne(filter, Updates.set("decks", normalizedDecksDocList));
-
-			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
-			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.MODIFYDECK_OK,
-					response);
 			logger.info("Utente {} : modifyDeck : Mazzo {} aggiornato con successo.", nickname, deck.getHero());
-			return result;
+			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
+			return new OperationResult<>(OperationStatus.MODIFYDECK_OK, response);
 
 		} catch (ClassCastException e) {
-			logger.error("Utente {} : modifyDeck : Documento corrotto durante la modifica del mazzo ({}).", nickname,
-					e.getMessage());
+			logger.error("Utente {} : modifyDeck : Tipo campo non valido ({}).", nickname, e.getMessage());
 			return new OperationResult<>(OperationStatus.DB_ERROR, null);
 		} catch (MongoException e) {
 			logger.error("Utente {} : modifyDeck : Errore MongoDB durante il salvataggio del mazzo ({}).", nickname,
@@ -182,41 +153,87 @@ public class DeckBuilderRepository {
 		}
 	}
 
-	public OperationResult<DeckBuilderResponse> setBattleDeck(String nickname, HeroName hero,
-			DeckList updatedDeckList) {
+	public OperationResult<DeckBuilderResponse> setBattleDeck(String nickname, HeroName hero) {
 		try {
-			if (nickname == null || nickname.isBlank() || hero == null || !hero.isPlayable() || updatedDeckList == null
-					|| updatedDeckList.getDecks() == null) {
+			if (nickname == null || nickname.isBlank() || hero == null || !hero.isPlayable()) {
 				logger.warn("setBattleDeck : Impostazione mazzo battaglia fallita (parametri non validi).");
-				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
 			}
 
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
 			Bson filter = Filters.eq("nickname", nickname);
+			Bson projection = Projections.include("deckList");
+			Document userDoc = usersCollection.find(filter).projection(projection).first();
 
-			List<Document> normalizedDecksDocList = new ArrayList<>();
-			for (Deck deck : updatedDeckList.getDecks()) {
-				if (deck != null) {
-					normalizedDecksDocList.add(documentMapper.toDocumentFromDeck(deck));
-				}
+			if (userDoc == null) {
+				logger.warn("Utente {} : setBattleDeck : Utente non trovato nel DB.", nickname);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
 			}
 
-			var updateResult = usersCollection.updateOne(filter, Updates.set("decks", normalizedDecksDocList));
-			if (updateResult.getMatchedCount() == 0) {
-				logger.warn("Utente {} : setBattleDeck : Utente non trovato.", nickname);
-				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			List<Document> deckListDoc = userDoc.getList("deckList", Document.class);
+			if (deckListDoc == null) {
+				logger.error("Utente {} : setBattleDeck : Documento corrotto ('deckList' mancante).", nickname);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
-			DeckBuilderResponse response = new DeckBuilderResponse(updatedDeckList);
+			DeckList deckList = documentMapper.fromDocToDeckList(deckListDoc);
+			if (deckList == null) {
+				logger.error("Utente {} : setBattleDeck : Sotto-documento 'deckList' corrotto.", nickname);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
+			}
+
+			if (!deckList.useAsBattleDeck(hero)) {
+				logger.warn("Utente {} : setBattleDeck : Mazzo {} non pronto per la battaglia.", nickname, hero);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(
+						OperationStatus.BATTLEDECK_NOT_VALID, null);
+				return result;
+			}
+
+			List<Document> updatedDeckListDoc = documentMapper.fromDeckListToDoc(deckList);
+			if (updatedDeckListDoc == null) {
+				logger.error("Utente {} : setBattleDeck : Errore durante la serializzazione di 'deckList'.", nickname);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
+			}
+
+			usersCollection.updateOne(filter, Updates.set("deckList", updatedDeckListDoc));
+
 			logger.info("Utente {} : setBattleDeck : Mazzo {} impostato come battaglia.", nickname, hero);
-			return new OperationResult<>(OperationStatus.BATTLEDECK_OK, response);
+			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BATTLEDECK_OK,
+					response);
+			return result;
 		} catch (ClassCastException e) {
-			logger.error("Utente {} : setBattleDeck : Documento corrotto ('decks' non valido).", nickname);
-			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			logger.error("Utente {} : setBattleDeck : Documento corrotto ('deckList' non valido).", nickname);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			return result;
 		} catch (MongoException e) {
 			logger.error("Utente {} : setBattleDeck : Errore MongoDB ({}).", nickname, e.getMessage());
-			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			return result;
 		}
+	}
+
+	private boolean hasRequiredCards(Deck deck, Collection collection) {
+		Map<Integer, Integer> deckCards = deck.getCards();
+		Map<Integer, Integer> ownedCards = collection.getCards();
+		if (deckCards == null || ownedCards == null) {
+			return false;
+		}
+
+		for (Map.Entry<Integer, Integer> entry : deckCards.entrySet()) {
+			int cardId = entry.getKey();
+			int needed = entry.getValue();
+			int owned = ownedCards.getOrDefault(cardId, 0);
+			if (owned < needed) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 }
