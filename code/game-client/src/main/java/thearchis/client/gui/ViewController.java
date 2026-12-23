@@ -11,7 +11,6 @@ import thearchis.client.gui.helpers.CardViewHelper;
 import thearchis.client.gui.views.MainMenuView;
 import thearchis.client.gui.views.ShopView;
 import thearchis.client.handler.Client;
-import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
@@ -89,7 +88,7 @@ public class ViewController implements ClientObserver {
 		case SHOP_OK -> showShopView();
 		case BUY_OK -> {
 			BuyResponse buyResponse = (BuyResponse) result.getData();
-			List<Card> openedCards = buyResponse.getCards();
+			List<Integer> openedCards = buyResponse.getCards();
 			Platform.runLater(() -> {
 				shopView.updateCoinsBalance(client.getGameState().getUser().getCoins());
 				shopView.handlePackOpening(openedCards);

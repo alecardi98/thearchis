@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -19,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -34,7 +34,6 @@ import javafx.stage.Window;
 import thearchis.client.gui.helpers.CardViewHelper;
 import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
-import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
@@ -114,6 +113,7 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("start: inizializza la scena del negozio, le card dei pacchetti, il saldo e il pulsante Indietro")
 	void testStartInitializesShopSceneAndPackCards() throws Exception {
 		int expectedPacks = ShopCatalog.getInstance().getAvailablePacks().size();
 		AtomicReference<Integer> packCardCountRef = new AtomicReference<>(0);
@@ -142,6 +142,7 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("Pulsante Indietro: invia la richiesta di navigazione indietro al client")
 	void testBackButtonSendsBackNavigationRequest() throws Exception {
 		runOnFxThread(() -> {
 			var root = stage.getScene().getRoot();
@@ -158,6 +159,7 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("updateCoinsBalance: aggiorna il testo dell'etichetta monete")
 	void testUpdateCoinsBalanceUpdatesLabelText() throws Exception {
 		runOnFxThread(() -> shopView.updateCoinsBalance(1250));
 		flushFxThread();
@@ -177,6 +179,7 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("Conferma acquisto: con Conferma invia la richiesta di acquisto per il set del pacchetto")
 	void testPurchaseConfirmDialogConfirmsAndSendsBuyRequest() throws Exception {
 		List<Pack> availablePacks = ShopCatalog.getInstance().getAvailablePacks();
 		assertTrue(availablePacks != null && !availablePacks.isEmpty());
@@ -199,6 +202,7 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("Conferma acquisto: con Annulla non invia alcuna richiesta di acquisto")
 	void testPurchaseConfirmDialogCancelsWithoutSendingBuyRequest() throws Exception {
 		runOnFxThread(() -> {
 			Platform.runLater(() -> closeConfirmOrCancel("Annulla"));
@@ -217,6 +221,7 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("Informazioni pacchetto: apre e chiude il dialogo informativo")
 	void testPackInfoDialogOpensAndCloses() throws Exception {
 		AtomicReference<Boolean> foundInfoDialogRef = new AtomicReference<>(false);
 		runOnFxThread(() -> {
@@ -245,14 +250,13 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("handlePackOpening: mostra le carte trovate nel dialogo e lo chiude")
 	void testHandlePackOpeningDisplaysOpenedCardsAndCloses() throws Exception {
-		Card cardOne = mock(Card.class);
-		Card cardTwo = mock(Card.class);
-		List<Card> openedCards = List.of(cardOne, cardTwo);
+		List<Integer> openedCardIds = List.of(10, 25);
 		AtomicReference<Boolean> foundDialogRef = new AtomicReference<>(false);
 
 		runOnFxThread(() -> {
-			Platform.runLater(() -> Platform.runLater(() -> {
+			Platform.runLater(() -> {
 				List<Window> openWindows = new ArrayList<>(Window.getWindows());
 				for (int i = openWindows.size() - 1; i >= 0; i--) {
 					Window window = openWindows.get(i);
@@ -261,14 +265,15 @@ class ShopViewTest {
 						window.hide();
 					}
 				}
-			}));
-			shopView.handlePackOpening(openedCards);
+			});
+			shopView.handlePackOpening(openedCardIds);
 		});
 
 		assertTrue(foundDialogRef.get());
 	}
 
 	@Test
+	@DisplayName("handlePackOpening: gestisce lista null o vuota senza errori")
 	void testHandlePackOpeningWithNullOrEmptyListDoesNotFail() throws Exception {
 		runOnFxThread(() -> {
 			Platform.runLater(this::hideSecondaryWindowsNow);
@@ -284,13 +289,12 @@ class ShopViewTest {
 	}
 
 	@Test
+	@DisplayName("handlePackOpening: con CardViewHelper null gestisce la lista di ID in sicurezza")
 	void testViewWithNullCardViewHelperHandlesPackOpeningSafely() throws Exception {
 		AtomicReference<ShopView> customViewRef = new AtomicReference<>();
-		AtomicReference<Stage> localStageRef = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			Stage localStage = new Stage();
-			localStageRef.set(localStage);
 			ViewStageHelper helper = new ViewStageHelper(localStage);
 			ShopView view = new ShopView(client, helper, null);
 			view.start();
@@ -298,10 +302,10 @@ class ShopViewTest {
 		});
 		flushFxThread();
 
-		List<Card> cards = List.of(mock(Card.class));
+		List<Integer> cardIds = List.of(10);
 		runOnFxThread(() -> {
 			Platform.runLater(this::hideAllWindowsNow);
-			customViewRef.get().handlePackOpening(cards);
+			customViewRef.get().handlePackOpening(cardIds);
 		});
 
 		assertNotNull(customViewRef.get());

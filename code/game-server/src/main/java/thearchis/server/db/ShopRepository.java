@@ -12,7 +12,6 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.Updates;
 
-import thearchis.common.game.card.Card;
 import thearchis.common.game.state.user.Collection;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.BuyResponse;
@@ -70,7 +69,7 @@ public class ShopRepository {
 		}
 	}
 
-	public OperationResult<BuyResponse> buyPack(String nickname, int cost, List<Card> drawnCards) {
+	public OperationResult<BuyResponse> buyPack(String nickname, int cost, List<Integer> drawnCards) {
 		try {
 			if (nickname == null || nickname.isBlank() || drawnCards == null || cost < 0) {
 				logger.warn("buyPack : Acquisto pacchetto fallito (parametri non validi).");
@@ -103,12 +102,12 @@ public class ShopRepository {
 				return new OperationResult<>(OperationStatus.DB_ERROR, null);
 			}
 
-			for (Card card : drawnCards) {
+			for (Integer card : drawnCards) {
 				if (card == null) {
 					logger.error("Utente {} : buyPack : Carta nulla nella lista sbustata.", nickname);
 					return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 				}
-				collection.addCard(card.getId());
+				collection.addCard(card);
 			}
 
 			Document updatedCollectionDoc = documentMapper.fromCollectionToDoc(collection);

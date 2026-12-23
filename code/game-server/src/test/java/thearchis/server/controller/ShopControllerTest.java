@@ -27,7 +27,6 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
@@ -92,7 +91,7 @@ class ShopControllerTest {
 		when(mockServer.isUserAuthenticated("AuthenticatedUser")).thenReturn(true);
 	}
 
-	private Pack stubPackForBuy(CardSet set, int cost, List<Card> cards) {
+	private Pack stubPackForBuy(CardSet set, int cost, List<Integer> cards) {
 		Pack pack = mock(Pack.class);
 		when(pack.getCost()).thenReturn(cost);
 		when(pack.getCards()).thenReturn(cards);
@@ -299,7 +298,7 @@ class ShopControllerTest {
 		when(mockRequest.getSet()).thenReturn(validSet);
 		when(validSet.isSetBuyable()).thenReturn(true);
 
-		List<Card> cards = List.of(mock(Card.class));
+		List<Integer> cards = List.of(101);
 		Pack pack = stubPackForBuy(validSet, 100, cards);
 		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), eq(cards)))
 				.thenReturn(new OperationResult<>(OperationStatus.DB_ERROR, null));
@@ -321,7 +320,7 @@ class ShopControllerTest {
 		when(mockRequest.getSet()).thenReturn(validSet);
 		when(validSet.isSetBuyable()).thenReturn(true);
 
-		List<Card> cards = List.of(mock(Card.class));
+		List<Integer> cards = List.of(101);
 		Pack pack = stubPackForBuy(validSet, 100, cards);
 		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), eq(cards)))
 				.thenReturn(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
@@ -343,7 +342,7 @@ class ShopControllerTest {
 		when(mockRequest.getSet()).thenReturn(validSet);
 		when(validSet.isSetBuyable()).thenReturn(true);
 
-		List<Card> cards = List.of(mock(Card.class));
+		List<Integer> cards = List.of(101);
 		Pack pack = stubPackForBuy(validSet, 100, cards);
 		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), eq(cards)))
 				.thenReturn(new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null));
@@ -365,7 +364,7 @@ class ShopControllerTest {
 		when(mockRequest.getSet()).thenReturn(validSet);
 		when(validSet.isSetBuyable()).thenReturn(true);
 
-		List<Card> cards = List.of(mock(Card.class));
+		List<Integer> cards = List.of(101);
 		Pack pack = stubPackForBuy(validSet, 100, cards);
 		when(mockShopRepository.buyPack(eq("AuthenticatedUser"), eq(100), eq(cards)))
 				.thenReturn(new OperationResult<>(OperationStatus.BUY_OK, null));
@@ -387,7 +386,7 @@ class ShopControllerTest {
 		when(mockRequest.getSet()).thenReturn(validSet);
 		when(validSet.isSetBuyable()).thenReturn(true);
 
-		List<Card> drawnCards = List.of(mock(Card.class));
+		List<Integer> drawnCards = List.of(101);
 		Pack pack = stubPackForBuy(validSet, 100, drawnCards);
 
 		Collection updatedCollection = new Collection(0);

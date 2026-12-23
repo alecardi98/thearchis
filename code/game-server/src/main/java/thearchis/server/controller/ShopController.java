@@ -5,7 +5,6 @@ import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
@@ -128,10 +127,9 @@ public class ShopController {
 		pack.generatePack();
 
 		int cost = pack.getCost();
-		List<Card> drawnCards = pack.getCards();
-		List<Integer> cardIds = drawnCards.stream().map(Card::getId).toList();
+		List<Integer> drawnCards = pack.getCards();
 
-		logger.info("Client #{} : generatePack : generate carte {} del set {}.", clientId, cardIds, set);
+		logger.info("Client #{} : generatePack : generate carte {} del set {}.", clientId, drawnCards, set);
 
 		OperationResult<BuyResponse> result = shopRepository.buyPack(nickname, cost, drawnCards);
 		OperationStatus status = result.getStatus();

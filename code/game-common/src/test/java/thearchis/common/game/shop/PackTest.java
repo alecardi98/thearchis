@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -129,6 +130,8 @@ class PackTest {
 		Card epic = realCard(3, set, CardRarity.EPIC, false);
 		Card legendary = realCard(4, set, CardRarity.LEGENDARY, false);
 
+		Map<Integer, Card> cardsById = Map.of(99, constrainedRare, 1, common, 2, rare, 3, epic, 4, legendary);
+
 		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
 			MasterSet mockMasterSet = mock(MasterSet.class);
 			mockedMasterSet.when(MasterSet::getInstance).thenReturn(mockMasterSet);
@@ -137,11 +140,11 @@ class PackTest {
 			pack.generatePack();
 		}
 
-		List<Card> drawn = pack.getCards();
+		List<Integer> drawn = pack.getCards();
 		assertNotNull(drawn);
 		assertEquals(pack.getCardsPerPack(), drawn.size());
-		assertFalse(drawn.contains(constrainedRare));
-		assertTrue(drawn.stream().anyMatch(c -> c.getRarity() != CardRarity.COMMON));
+		assertFalse(drawn.contains(constrainedRare.getId()));
+		assertTrue(drawn.stream().map(cardsById::get).anyMatch(c -> c != null && c.getRarity() != CardRarity.COMMON));
 	}
 
 	@Test
@@ -168,9 +171,9 @@ class PackTest {
 	void testGetCardsUnmodifiable() {
 		CardSet set = getBuyableSet();
 		Pack pack = new Pack(set, "Nome", "Descrizione", 100);
-		List<Card> cards = pack.getCards();
+		List<Integer> cards = pack.getCards();
 
-		assertThrows(UnsupportedOperationException.class, () -> cards.add(realCard(1, set, CardRarity.COMMON, false)));
+		assertThrows(UnsupportedOperationException.class, () -> cards.add(1));
 	}
 
 }

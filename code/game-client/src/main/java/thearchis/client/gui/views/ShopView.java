@@ -21,6 +21,7 @@ import thearchis.client.gui.helpers.CardViewHelper;
 import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.handler.Client;
 import thearchis.common.game.card.Card;
+import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 
@@ -97,7 +98,7 @@ public class ShopView {
 		}
 	}
 
-	public void handlePackOpening(List<Card> openedCards) {
+	public void handlePackOpening(List<Integer> openedCards) {
 		Alert dialog = new Alert(AlertType.INFORMATION);
 		dialog.setTitle("Apertura pacchetto");
 		dialog.setHeaderText("Carte trovate");
@@ -117,11 +118,11 @@ public class ShopView {
 		cardsBox.setPadding(new Insets(Math.max(6.0, minDim * 0.01)));
 
 		if (openedCards != null && cardViewHelper != null) {
-			for (Card card : openedCards) {
-				if (card != null) {
-					StackPane cardItem = cardViewHelper.createVisibleCardComponent(card, cardWidth, cardHeight);
-					cardsBox.getChildren().add(cardItem);
-				}
+			for (Integer cardId : openedCards) {
+				Card card = MasterSet.getInstance().getCardById(cardId);
+				StackPane cardItem = cardViewHelper.createVisibleCardComponent(card, cardWidth, cardHeight);
+				cardsBox.getChildren().add(cardItem);
+
 			}
 		}
 

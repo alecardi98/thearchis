@@ -23,7 +23,7 @@ public class Pack implements Serializable {
 	private final CardSet set;
 	private final String name;
 	private final String description;
-	private final List<Card> cards;
+	private final List<Integer> cards;
 	private final int cost;
 
 	public Pack(CardSet set, String name, String description, int cost) {
@@ -66,13 +66,13 @@ public class Pack implements Serializable {
 				hasRareOrHigher = true;
 			}
 			Card drawn = pickCardFromPool(pool, rarity, set, random);
-			cards.add(drawn);
+			cards.add(drawn.getId());
 		}
 
 		if (!hasRareOrHigher) {
 			CardRarity guaranteedRarity = rollRarity(random, true);
 			Card guaranteedCard = pickCardFromPool(pool, guaranteedRarity, set, random);
-			cards.set(CARDS_PER_PACK - 1, guaranteedCard);
+			cards.set(CARDS_PER_PACK - 1, guaranteedCard.getId());
 		}
 	}
 
@@ -138,7 +138,7 @@ public class Pack implements Serializable {
 		return description;
 	}
 
-	public List<Card> getCards() {
+	public List<Integer> getCards() {
 		return Collections.unmodifiableList(cards);
 	}
 

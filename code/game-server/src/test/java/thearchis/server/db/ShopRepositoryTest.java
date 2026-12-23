@@ -39,6 +39,8 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -157,7 +159,7 @@ class ShopRepositoryTest {
 	@Test
 	@DisplayName("buyPack: rifiuta parametri non validi senza toccare il DB")
 	void testBuyPackInvalidParameters() {
-		List<Card> drawnCards = List.of(dummyCard(1));
+		List<Integer> drawnCards = List.of(1);
 
 		assertEquals(OperationStatus.BAD_REQUEST, shopRepository.buyPack(null, 100, drawnCards).getStatus());
 		assertEquals(OperationStatus.BAD_REQUEST, shopRepository.buyPack("   ", 100, drawnCards).getStatus());
@@ -173,7 +175,7 @@ class ShopRepositoryTest {
 	void testBuyPackUserNotFound() {
 		when(mockFindIterable.first()).thenReturn(null);
 
-		OperationResult<BuyResponse> result = shopRepository.buyPack("UnknownUser", 100, List.of(dummyCard(1)));
+		OperationResult<BuyResponse> result = shopRepository.buyPack("UnknownUser", 100, List.of(1));
 
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
 		assertNull(result.getData());
@@ -192,7 +194,7 @@ class ShopRepositoryTest {
 
 		for (Document doc : List.of(missingCollectionDoc, missingDecksDoc, wrongTypeCollectionDoc)) {
 			when(mockFindIterable.first()).thenReturn(doc);
-			OperationResult<BuyResponse> result = shopRepository.buyPack("user", 100, List.of(dummyCard(1)));
+			OperationResult<BuyResponse> result = shopRepository.buyPack("user", 100, List.of(1));
 			assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 			assertNull(result.getData());
 		}
@@ -204,7 +206,7 @@ class ShopRepositoryTest {
 	void testBuyPackNotEnoughCoins() {
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("PoorUser", 50, 120, new Document()));
 
-		OperationResult<BuyResponse> result = shopRepository.buyPack("PoorUser", 100, List.of(dummyCard(1)));
+		OperationResult<BuyResponse> result = shopRepository.buyPack("PoorUser", 100, List.of(1));
 
 		assertEquals(OperationStatus.NOT_ENOUGH_COINS, result.getStatus());
 		assertNull(result.getData());
@@ -216,7 +218,7 @@ class ShopRepositoryTest {
 	void testBuyPackNullCardInDrawnCards() {
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("user", 200, 120, new Document()));
 
-		List<Card> cardsWithNull = Arrays.asList(dummyCard(1), null);
+		List<Integer> cardsWithNull = Arrays.asList(1, null);
 		OperationResult<BuyResponse> result = shopRepository.buyPack("user", 100, cardsWithNull);
 
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
@@ -228,14 +230,14 @@ class ShopRepositoryTest {
 	@DisplayName("buyPack: restituisce DB_ERROR se la serializzazione della collezione fallisce")
 	void testBuyPackSerializationFailureReturnsDbError() {
 		DocumentMapper mockMapper = mock(DocumentMapper.class);
-		when(mockMapper.fromDocToUser(any(Document.class))).thenReturn(new thearchis.common.game.state.user.User("user",
-				200, new Collection(120), new thearchis.common.game.state.user.DeckList(), 0, 0));
+		when(mockMapper.fromDocToUser(any(Document.class)))
+				.thenReturn(new User("user", 200, new Collection(120), new DeckList(), 0, 0));
 		when(mockMapper.fromCollectionToDoc(any(Collection.class))).thenReturn(null);
 
 		ShopRepository repoWithMockMapper = new ShopRepository(mockDbManager, mockMapper);
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("user", 200, 120, new Document()));
 
-		OperationResult<BuyResponse> result = repoWithMockMapper.buyPack("user", 100, List.of(dummyCard(1)));
+		OperationResult<BuyResponse> result = repoWithMockMapper.buyPack("user", 100, List.of(1));
 
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		assertNull(result.getData());
@@ -247,16 +249,19 @@ class ShopRepositoryTest {
 	void testBuyPackMongoExceptionReturnsDbError() {
 		when(mockUsersCollection.find(any(Bson.class))).thenThrow(new MongoException("Connection lost"));
 
-		OperationResult<BuyResponse> result = shopRepository.buyPack("user", 100, List.of(dummyCard(1)));
+		OperationResult<BuyResponse> result = shopRepository.buyPack("user", 100, List.of(1));
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		assertNull(result.getData());
+	}
 
-		when(mockUsersCollection.find(any(Bson.class))).thenReturn(mockFindIterable);
+	@Test
+	@DisplayName("buyPack: gestisce MongoException su updateOne restituendo DB_ERROR")
+	void testBuyPackMongoExceptionOnUpdateReturnsDbError() {
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("user", 200, 120, new Document()));
 		when(mockUsersCollection.updateOne(any(Bson.class), any(Bson.class)))
 				.thenThrow(new MongoException("Write failed"));
 
-		OperationResult<BuyResponse> writeResult = shopRepository.buyPack("user", 100, List.of(dummyCard(1)));
+		OperationResult<BuyResponse> writeResult = shopRepository.buyPack("user", 100, List.of(1));
 		assertEquals(OperationStatus.DB_ERROR, writeResult.getStatus());
 		assertNull(writeResult.getData());
 	}
@@ -265,8 +270,7 @@ class ShopRepositoryTest {
 	@DisplayName("buyPack: restituisce DB_ERROR se la collezione dell'utente è null")
 	void testBuyPackNullCollectionReturnsDbError() {
 		DocumentMapper mockMapper = mock(DocumentMapper.class);
-		thearchis.common.game.state.user.User userWithNullCollection = mock(
-				thearchis.common.game.state.user.User.class);
+		User userWithNullCollection = mock(User.class);
 		when(userWithNullCollection.alterCoins(-100)).thenReturn(true);
 		when(userWithNullCollection.getCollection()).thenReturn(null);
 		when(mockMapper.fromDocToUser(any(Document.class))).thenReturn(userWithNullCollection);
@@ -274,7 +278,7 @@ class ShopRepositoryTest {
 		ShopRepository repoWithMockMapper = new ShopRepository(mockDbManager, mockMapper);
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("user", 200, 120, new Document()));
 
-		OperationResult<BuyResponse> result = repoWithMockMapper.buyPack("user", 100, List.of(dummyCard(1)));
+		OperationResult<BuyResponse> result = repoWithMockMapper.buyPack("user", 100, List.of(1));
 
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		assertNull(result.getData());
@@ -288,7 +292,7 @@ class ShopRepositoryTest {
 
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("user", 200, 120, new Document()));
 
-		List<Card> drawnCards = List.of(dummyCard(10));
+		List<Integer> drawnCards = List.of(10);
 		OperationResult<BuyResponse> result = shopRepository.buyPack("user", 0, drawnCards);
 
 		assertEquals(OperationStatus.BUY_OK, result.getStatus());
@@ -316,7 +320,7 @@ class ShopRepositoryTest {
 		Document initialCards = new Document().append("10", 1);
 		when(mockFindIterable.first()).thenReturn(baseUserDoc("RichUser", 150, 120, initialCards));
 
-		List<Card> drawnCards = List.of(dummyCard(10), dummyCard(25));
+		List<Integer> drawnCards = List.of(10, 25);
 
 		OperationResult<BuyResponse> result = shopRepository.buyPack("RichUser", 100, drawnCards);
 
