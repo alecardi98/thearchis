@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import javafx.application.Platform;
@@ -93,6 +94,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("prepareStage: imposta titolo, non ridimensionabilità e restituisce i limiti schermo")
 	void testPrepareStageSetsTitleResizableAndReturnsBounds() throws Exception {
 		AtomicReference<Rectangle2D> boundsRef = new AtomicReference<>();
 		AtomicReference<String> titleRef = new AtomicReference<>();
@@ -112,6 +114,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("prepareStage: applica lo stile DECORATED prima della visualizzazione")
 	void testPrepareStageWithDecoratedStyleBeforeShowing() throws Exception {
 		AtomicReference<StageStyle> styleRef = new AtomicReference<>();
 
@@ -126,6 +129,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("prepareStage: non solleva errori con stile DECORATED su stage già visibile")
 	void testPrepareStageWithDecoratedStyleWhenAlreadyShowingDoesNotThrow() throws Exception {
 		AtomicReference<Boolean> showingRef = new AtomicReference<>();
 
@@ -139,6 +143,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("createRootPane: imposta classe CSS, padding e sfondo risolto")
 	void testCreateRootPaneSetsStyleClassPaddingAndBackground() throws Exception {
 		AtomicReference<BorderPane> rootRef = new AtomicReference<>();
 		String bgPath = "/images/game/backgrounds/mainMenuBackground";
@@ -160,6 +165,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("createSubtitleLabel: configura testo, dimensione font e classe CSS")
 	void testCreateSubtitleLabelConfiguresTextFontSizeAndStyleClass() throws Exception {
 		AtomicReference<Label> labelRef = new AtomicReference<>();
 
@@ -172,6 +178,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("createTextField e createPasswordField: configurano dimensioni, prompt e stili")
 	void testCreateTextFieldAndPasswordFieldConfigureDimensionsAndStyle() throws Exception {
 		AtomicReference<TextField> textFieldRef = new AtomicReference<>();
 		AtomicReference<PasswordField> passFieldRef = new AtomicReference<>();
@@ -199,6 +206,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("buildHeaderBox: crea intestazione centrata con logo o titolo di fallback")
 	void testBuildHeaderBoxCreatesCenteredHeaderWithLogoOrFallbackTitle() throws Exception {
 		AtomicReference<Pos> alignmentRef = new AtomicReference<>();
 		AtomicReference<Boolean> hasContentRef = new AtomicReference<>(false);
@@ -226,6 +234,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("getStageDimensions: rispetta la priorità fallback, Scene e Stage")
 	void testGetStageDimensionsReturnsFallbackThenSceneThenStageDimensions() throws Exception {
 		AtomicReference<double[]> unshownDims = new AtomicReference<>();
 		AtomicReference<double[]> sceneDims = new AtomicReference<>();
@@ -253,6 +262,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("createButton: applica gli stili richiesti e il fallback predefinito")
 	void testCreateButtonHandlesStylesAndDefaultFallback() throws Exception {
 		AtomicReference<Button> primaryRef = new AtomicReference<>();
 		AtomicReference<Button> dangerRef = new AtomicReference<>();
@@ -279,6 +289,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("createBackNavigationButton: applica i limiti dimensionali responsivi")
 	void testCreateBackNavigationButtonAppliesResponsiveCaps() throws Exception {
 		AtomicReference<Button> largeBtnRef = new AtomicReference<>();
 		AtomicReference<Button> smallBtnRef = new AtomicReference<>();
@@ -302,6 +313,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("createImageView: configura proprietà e gestisce risorse assenti")
 	void testCreateImageViewSetsPropertiesAndHandlesMissingImage() throws Exception {
 		AtomicReference<ImageView> missingRef = new AtomicReference<>();
 
@@ -315,6 +327,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("applyBackground: applica lo sfondo preservando gli stili esistenti")
 	void testApplyBackgroundWithExistingResourcePreservesExistingStyle() throws Exception {
 		AtomicReference<BorderPane> rootRef = new AtomicReference<>();
 		String bgPath = "/images/game/backgrounds/mainMenuBackground";
@@ -338,6 +351,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("applyBackground: lascia invariato lo stile se la risorsa manca")
 	void testApplyBackgroundWithMissingResourceLeavesStyleUnchanged() throws Exception {
 		AtomicReference<BorderPane> rootRef = new AtomicReference<>();
 
@@ -351,6 +365,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("resolveImageResource: gestisce percorsi nulli, vuoti, senza slash o inesistenti")
 	void testResolveImageResourceHandlesNullBlankWithoutLeadingSlashAndMissingPaths() {
 		assertNull(helper.resolveImageResource(null));
 		assertNull(helper.resolveImageResource("   "));
@@ -359,6 +374,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("showSceneAndLockPosition: mostra lo stage e ripristina le coordinate")
 	void testShowSceneAndLockPositionShowsStageAndRestoresCoordinates() throws Exception {
 		AtomicReference<Double> lockedXRef = new AtomicReference<>();
 		AtomicReference<Double> lockedYRef = new AtomicReference<>();
@@ -392,6 +408,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("ensureListenersRegistered: è idempotente su chiamate ripetute")
 	void testEnsureListenersRegisteredIsIdempotentAcrossRepeatedCalls() throws Exception {
 		AtomicReference<Double> lockedXRef = new AtomicReference<>();
 		AtomicReference<Double> lockedYRef = new AtomicReference<>();
@@ -425,6 +442,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("configureAlert: imposta owner, fogli di stile, classe CSS e callback onShown")
 	void testConfigureAlertSetsOwnerStylesheetsAndStyleClass() throws Exception {
 		AtomicReference<Alert> alertRef = new AtomicReference<>();
 
@@ -443,6 +461,7 @@ class ViewStageHelperTest {
 	}
 
 	@Test
+	@DisplayName("showErrorDialog e showSuccessDialog: visualizzano e chiudono i dialoghi")
 	void testShowErrorAndSuccessDialogsDisplayAndCanBeClosed() throws Exception {
 		assertTrue(triggerAndCloseDialog("Errore", () -> helper.showErrorDialog("Messaggio di errore test")));
 		assertTrue(triggerAndCloseDialog("Successo", () -> helper.showSuccessDialog("Messaggio di successo test")));

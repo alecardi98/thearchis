@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -121,6 +122,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("start: inizializza scena e componenti della collezione")
 	void testStartInitializesCollectionSceneAndComponents() throws Exception {
 		AtomicReference<Integer> packCardsCountRef = new AtomicReference<>(0);
 		AtomicReference<Boolean> hasDustLabelRef = new AtomicReference<>(false);
@@ -157,6 +159,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("updateDustBalance: aggiorna l'etichetta della polvere")
 	void testUpdateDustBalanceUpdatesLabelText() throws Exception {
 		runOnFxThread(() -> collectionView.updateDustBalance(950));
 		flushFxThread();
@@ -175,6 +178,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Indietro: invia richiesta di navigazione indietro al client")
 	void testBackButtonSendsBackNavigationRequest() throws Exception {
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
@@ -190,6 +194,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Selezione eroe: aggiorna stile selezionato e azzera la pagina")
 	void testHeroSelectionUpdatesSelectedStyleClassAndResetsPage() throws Exception {
 		HeroName[] heroes = HeroName.values();
 		if (heroes.length < 2) {
@@ -233,6 +238,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Paginazione: naviga tra le pagine tramite pulsanti avanti e indietro")
 	void testPaginationNextAndPrevButtonsNavigatePagesWhenAvailable() throws Exception {
 		HeroName targetHero = null;
 		for (HeroName h : HeroName.values()) {
@@ -306,6 +312,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Griglia carte: renderizza griglia ed etichette copie")
 	void testCopiesLabelsAndGridRendered() throws Exception {
 		AtomicReference<Integer> copiesCountRef = new AtomicReference<>(0);
 		AtomicReference<Boolean> hasGridPaneRef = new AtomicReference<>(false);
@@ -326,6 +333,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Craft: invia richiesta di creazione se confermato nel dialogo")
 	void testCraftConfirmDialogSendsCraftRequestWhenConfirmed() throws Exception {
 		AtomicReference<Card> targetCardRef = new AtomicReference<>();
 		AtomicReference<Integer> targetPageRef = new AtomicReference<>(0);
@@ -386,6 +394,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Craft: non invia richiesta se annullato nel dialogo")
 	void testCraftConfirmDialogDoesNotSendRequestWhenCancelled() throws Exception {
 		HeroName initialHero = HeroName.values()[0];
 		List<Card> cards = new ArrayList<>(MasterSet.getInstance().getCardsByHero(initialHero));
@@ -413,6 +422,7 @@ class CollectionViewTest {
 	}
 
 	@Test
+	@DisplayName("Disincanto: invia richiesta di disincanto se confermato nel dialogo")
 	void testDisenchantConfirmDialogSendsDisenchantRequestWhenConfirmed() throws Exception {
 		AtomicReference<Card> targetCardRef = new AtomicReference<>();
 		AtomicReference<Integer> targetPageRef = new AtomicReference<>(0);

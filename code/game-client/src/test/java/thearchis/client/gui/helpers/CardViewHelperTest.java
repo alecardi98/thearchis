@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -83,6 +84,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: omette attacco e difesa per carte non creatura")
 	void testCreateVisibleCardComponentForNonCreature() throws Exception {
 		Card spell = mock(Card.class);
 		when(spell.getId()).thenReturn(888888);
@@ -110,6 +112,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: gestisce creatura leggendaria con sottotipo NONE")
 	void testCreateVisibleCardComponentForLegendaryAndNoneSubtype() throws Exception {
 		Creature creature = mock(Creature.class);
 		when(creature.getId()).thenReturn(777777);
@@ -145,6 +148,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: traduce correttamente i sottotipi GOD, DEMON e HUMAN")
 	void testCreateVisibleCardComponentForGodDemonAndHumanSubtypes() throws Exception {
 		Creature godCreature = mock(Creature.class);
 		when(godCreature.getId()).thenReturn(666661);
@@ -211,6 +215,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createCardImageView: configura larghezza, proporzioni e smoothing dell'immagine")
 	void testCreateCardImageViewConfiguresDimensionsAndSmoothness() throws Exception {
 		AtomicReference<ImageView> viewRef = new AtomicReference<>();
 
@@ -229,6 +234,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: renderizza tutti i campi e la gemma per una creatura")
 	void testCreateVisibleCardComponentForCreature() throws Exception {
 		Creature creature = mock(Creature.class);
 		when(creature.getId()).thenReturn(999999);
@@ -309,6 +315,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: applica dimensioni richieste e scala il font in base al rapporto")
 	void testCreateVisibleCardComponentAppliesRequestedDimensionsAndScaling() throws Exception {
 		Card card = mock(Card.class);
 		when(card.getId()).thenReturn(555551);
@@ -358,6 +365,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: applica i colori corretti alla gemma di rarità")
 	void testCreateVisibleCardComponentRarityGemColors() throws Exception {
 		Card commonCard = mock(Card.class);
 		when(commonCard.getId()).thenReturn(444441);
@@ -432,6 +440,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: gestisce tipo, sottotipo e rarità null con fallback")
 	void testCreateVisibleCardComponentWithNullTypeAndNullSubtype() throws Exception {
 		Creature creature = mock(Creature.class);
 		when(creature.getId()).thenReturn(333331);
@@ -467,6 +476,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("loadCardImage: restituisce null per percorso null, vuoto o inesistente")
 	void testLoadCardImageWithNullBlankOrMissingPathFallsBackToDefault() throws Exception {
 		AtomicReference<Image> nullImgRef = new AtomicReference<>();
 		AtomicReference<Image> blankImgRef = new AtomicReference<>();
@@ -485,6 +495,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent e loadCardImage: gestisce card null ed immagine vuota")
 	void testCreateVisibleCardComponentWithNullCardHandlesGracefullyOrThrowsExpected() throws Exception {
 		AtomicReference<Throwable> errorRef = new AtomicReference<>();
 		AtomicReference<Image> emptyPathImageRef = new AtomicReference<>();
@@ -503,6 +514,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: adatta nomi molto lunghi riducendo il font e aggiungendo tooltip")
 	void testCreateVisibleCardComponentFitsLongCardNameAndAddsTooltip() throws Exception {
 		String longName = "InvocazioneCataclismaticaSupremaDellAbissoEternoSenzaSpaziTroppoLungaDaStareSuUnaRigaSola";
 		Card longNameCard = mock(Card.class);

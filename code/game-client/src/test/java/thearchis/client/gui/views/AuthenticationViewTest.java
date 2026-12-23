@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -82,8 +83,7 @@ class AuthenticationViewTest {
 	void tearDown() throws Exception {
 		runOnFxThread(() -> {
 			List<Window> openWindows = new ArrayList<>(Window.getWindows());
-			for (int i = openWindows.size() - 1; i >= 0; i--) {
-				Window window = openWindows.get(i);
+			for (Window window : openWindows) {
 				try {
 					if (window != null && window.isShowing()) {
 						window.hide();
@@ -95,6 +95,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("start: inizializza stage, stile e controlli di autenticazione")
 	void testStartInitializesStageAndControls() throws Exception {
 		AtomicReference<String> titleRef = new AtomicReference<>();
 		AtomicReference<Boolean> showingRef = new AtomicReference<>();
@@ -123,6 +124,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Login: non invia richiesta con credenziali vuote")
 	void testLoginButtonWithEmptyCredentialsDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> view.getLoginButton().fire());
 		flushFxThread();
@@ -131,6 +133,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Registrazione: non invia richiesta con credenziali vuote")
 	void testRegisterButtonWithEmptyCredentialsDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> view.getRegisterButton().fire());
 		flushFxThread();
@@ -139,6 +142,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Login: invia richiesta con credenziali valide")
 	void testLoginButtonWithValidCredentialsCallsClient() throws Exception {
 		runOnFxThread(() -> {
 			TextField nick = findNicknameField();
@@ -155,6 +159,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Registrazione: invia richiesta con credenziali valide")
 	void testRegisterButtonWithValidCredentialsCallsClient() throws Exception {
 		runOnFxThread(() -> {
 			TextField nick = findNicknameField();
@@ -169,6 +174,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Login: non invia richiesta con credenziali di soli spazi")
 	void testLoginButtonWithBlankCredentialsDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
 			findNicknameField().setText("   ");
@@ -181,6 +187,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Registrazione: non invia richiesta con credenziali di soli spazi")
 	void testRegisterButtonWithBlankCredentialsDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
 			findNicknameField().setText("   ");
@@ -193,6 +200,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("PasswordField: invia richiesta di login alla pressione di Invio")
 	void testPasswordFieldEnterTriggersLogin() throws Exception {
 		runOnFxThread(() -> {
 			findNicknameField().setText("player1");
@@ -206,6 +214,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("start: mantiene lo stage visibile e non ridimensionabile al riavvio")
 	void testRestartKeepsStageShowingAndResizableFalse() throws Exception {
 		AtomicReference<Boolean> showingRef = new AtomicReference<>();
 		AtomicReference<Boolean> resizableRef = new AtomicReference<>();
@@ -224,6 +233,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Login: non invia richiesta con solo nickname")
 	void testLoginButtonWithOnlyNicknameDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
 			findNicknameField().setText("player1");
@@ -235,6 +245,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Registrazione: non invia richiesta con sola password")
 	void testRegisterButtonWithOnlyPasswordDoesNotCallClient() throws Exception {
 		runOnFxThread(() -> {
 			findPasswordField().setText("pass456");
@@ -246,6 +257,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Listener posizione: ripristinano le coordinate bloccate")
 	void testPositionListenersRestoreLockedCoordinates() throws Exception {
 		AtomicReference<Double> expectedXRef = new AtomicReference<>();
 		AtomicReference<Double> expectedYRef = new AtomicReference<>();
@@ -270,6 +282,7 @@ class AuthenticationViewTest {
 	}
 
 	@Test
+	@DisplayName("Pulsanti autenticazione: verificano default e classi CSS")
 	void testLoginButtonDefaultAndStyleClasses() throws Exception {
 		AtomicReference<Boolean> defaultBtnRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> primaryStyleRef = new AtomicReference<>(false);
