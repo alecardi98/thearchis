@@ -27,7 +27,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
 import thearchis.common.game.state.user.Collection;
@@ -470,8 +469,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(mockuser);
 
 		Collection updatedCollection = new Collection(0);
-		Card mockCard = mock(Card.class, withSettings().serializable());
-		BuyResponse buyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(mockCard)));
+		BuyResponse buyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(10)));
 
 		Message okMsg = new Message(MessageType.BUY_RESPONSE,
 				new OperationResult<>(OperationStatus.BUY_OK, buyResponse));
@@ -531,8 +529,7 @@ class ServerListenerTest {
 		when(mockGameState.getUser()).thenReturn(null);
 
 		Collection updatedCollection = new Collection(0);
-		Card mockCard = mock(Card.class, withSettings().serializable());
-		BuyResponse validBuyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(mockCard)));
+		BuyResponse validBuyResponse = new BuyResponse(50, updatedCollection, new ArrayList<>(List.of(10)));
 
 		Message validPayloadMsg = new Message(MessageType.BUY_RESPONSE,
 				new OperationResult<>(OperationStatus.BUY_OK, validBuyResponse));

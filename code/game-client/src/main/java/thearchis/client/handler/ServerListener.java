@@ -348,7 +348,8 @@ public class ServerListener implements Runnable {
 		} else if (status == OperationStatus.DECK_NOT_VALID) {
 			if (result.getData() instanceof DeckBuilderResponse deckBuilderResponse
 					&& deckBuilderResponse.getDeckList() != null && client.getGameState().getUser() != null) {
-				client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
+				DeckList deckList = deckBuilderResponse.getDeckList();
+				client.getGameState().getUser().setDeckList(deckList);
 				logger.warn("handleModifyDeckResponse : Mazzo non valido, ripristinata DeckList precedente.");
 			}
 		}
@@ -386,8 +387,10 @@ public class ServerListener implements Runnable {
 		} else if (status == OperationStatus.BATTLEDECK_NOT_VALID) {
 			if (result.getData() instanceof DeckBuilderResponse deckBuilderResponse
 					&& deckBuilderResponse.getDeckList() != null && client.getGameState().getUser() != null) {
-				client.getGameState().getUser().setDeckList(deckBuilderResponse.getDeckList());
-				logger.warn("handleBattleDeckResponse : Mazzo non idoneo alla battaglia, ripristinata DeckList.");
+				DeckList deckList = deckBuilderResponse.getDeckList();
+				client.getGameState().getUser().setDeckList(deckList);
+				logger.warn(
+						"handleBattleDeckResponse : Mazzo non valido per la battaglia, ripristinata DeckList precedente.");
 			}
 		}
 
@@ -421,7 +424,7 @@ public class ServerListener implements Runnable {
 	}
 
 	/*
-	 * - Helper per il controllo della correttezza dei messaggi del Server
+	 * Helper per il controllo della correttezza dei messaggi del Server
 	 */
 	private OperationResult<?> extractAndValidateResult(Message msg) {
 		if (msg.getData() == null) {
