@@ -147,7 +147,7 @@ public class CollectionController {
 		if (clientHandler.getGameState().getUser() == null) {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata ("
 					+ User.class.getSimpleName() + " locale null).", clientId);
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
@@ -157,7 +157,7 @@ public class CollectionController {
 		if (!server.isUserAuthenticated(nickname)) {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType()
 					+ " rifiutata (utente {} non autenticato).", clientId, nickname);
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
@@ -165,7 +165,7 @@ public class CollectionController {
 		if (!(msg.getData() instanceof CraftDisenchantRequest)) {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata (payload non di tipo "
 					+ CraftDisenchantRequest.class.getSimpleName() + ").", clientId);
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
@@ -178,7 +178,7 @@ public class CollectionController {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType()
 					+ " fallita (carta #{} non trovata nel " + MasterSet.class.getSimpleName() + ").", clientId,
 					cardId);
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
@@ -186,16 +186,16 @@ public class CollectionController {
 		if (card.isConstrained()) {
 			logger.warn("Client #{} : handleDisenchantRequest : " + msg.getType() + " rifiutata (carta #{} vincolata).",
 					clientId, cardId);
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 			clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));
 			return;
 		}
 
 		int disenchantValue = card.getDisenchantValue();
 
-		OperationResult<Collection> result = collectionRepository.disenchantCard(nickname, cardId, disenchantValue);
+		OperationResult<User> result = collectionRepository.disenchantCard(nickname, cardId, disenchantValue);
 		if (result.getStatus() == OperationStatus.DISENCHANT_OK && result.getData() != null) {
-			clientHandler.getGameState().getUser().setCollection(result.getData());
+			clientHandler.getGameState().setUser(result.getData());
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.DISENCHANT_RESPONSE, result));

@@ -130,6 +130,37 @@ class DeckTest {
 	}
 
 	@Test
+	@DisplayName("removeCard: restituisce false se la carta non è nel mazzo o non esiste, decrementa o rimuove se presente")
+	void testRemoveCard() {
+		HeroName hero = getPlayableHero();
+		Deck deck = new Deck(hero);
+
+		Card card = realCard(1, hero, CardRarity.COMMON);
+
+		try (MockedStatic<MasterSet> mockedMasterSet = mockStatic(MasterSet.class)) {
+			MasterSet masterSet = mock(MasterSet.class);
+			mockedMasterSet.when(MasterSet::getInstance).thenReturn(masterSet);
+			when(masterSet.getCardById(1)).thenReturn(card);
+			when(masterSet.getCardById(999)).thenReturn(null);
+
+			assertFalse(deck.removeCard(999));
+			assertFalse(deck.removeCard(1));
+
+			deck.addCard(1);
+			deck.addCard(1);
+			assertEquals(2, deck.getSize());
+
+			assertTrue(deck.removeCard(1));
+			assertEquals(1, deck.getSize());
+			assertEquals(1, deck.getCards().get(1));
+
+			assertTrue(deck.removeCard(1));
+			assertEquals(0, deck.getSize());
+			assertFalse(deck.getCards().containsKey(1));
+		}
+	}
+
+	@Test
 	@DisplayName("isDeckValid: true se vuoto o valido, false se una carta presente sparisce dal MasterSet")
 	void testIsDeckValid() {
 		HeroName hero = getPlayableHero();

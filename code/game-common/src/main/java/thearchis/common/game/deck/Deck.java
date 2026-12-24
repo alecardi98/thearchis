@@ -53,6 +53,26 @@ public class Deck implements Serializable {
 		return false;
 	}
 
+	public boolean removeCard(int cardId) {
+		Card card = MasterSet.getInstance().getCardById(cardId);
+		if (card == null) {
+			return false;
+		}
+
+		if (cards.containsKey(cardId)) {
+			int currentCount = cards.getOrDefault(cardId, 0);
+			if (currentCount > 1) {
+				cards.put(cardId, currentCount - 1);
+				return true;
+			} else {
+				cards.remove(cardId);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public boolean isValid() {
 		for (Map.Entry<Integer, Integer> entry : cards.entrySet()) {
 			Integer cardId = entry.getKey();

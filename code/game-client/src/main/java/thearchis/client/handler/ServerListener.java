@@ -204,22 +204,15 @@ public class ServerListener implements Runnable {
 		logger.info("handleDisenchantResponse : Esito " + MessageType.DISENCHANT_REQUEST + " -> {}.", status);
 
 		if (status == OperationStatus.DISENCHANT_OK) {
-			if (!(result.getData() instanceof Collection collection)) {
+			if (!(result.getData() instanceof User user)) {
 				logger.fatal("ERRORE FATALE : Disenchant : " + OperationStatus.DISENCHANT_OK
-						+ " ma il payload ricevuto non contiene una " + Collection.class.getSimpleName()
-						+ " valida. Disconnessione.");
+						+ " ma il payload ricevuto non contiene un " + User.class.getSimpleName()
+						+ " valido. Disconnessione.");
 				client.serverDisconnection();
 				return;
 			}
 
-			if (client.getGameState().getUser() == null) {
-				logger.fatal("ERRORE FATALE : Disenchant : " + Collection.class.getSimpleName()
-						+ " valida ma l'oggetto " + User.class.getSimpleName() + " locale è null. Disconnessione.");
-				client.serverDisconnection();
-				return;
-			}
-
-			client.getGameState().getUser().setCollection(collection);
+			client.getGameState().setUser(user);
 		}
 
 		client.notifyObservers(result);

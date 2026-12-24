@@ -1,5 +1,7 @@
 package thearchis.server.db;
 
+import java.util.List;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bson.Document;
@@ -9,7 +11,13 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
 
+import thearchis.common.game.card.Card;
+import thearchis.common.game.card.MasterSet;
+import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -141,11 +149,11 @@ public class CollectionRepository {
 		}
 	}
 
-	public OperationResult<Collection> disenchantCard(String nickname, int cardId, int disenchantValue) {
+	public OperationResult<User> disenchantCard(String nickname, int cardId, int disenchantValue) {
 		try {
 			if (nickname == null || nickname.isBlank()) {
 				logger.error("disenchantCard : Disenchant fallito (nickname null o vuoto).");
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 				return result;
 			}
 
@@ -154,61 +162,92 @@ public class CollectionRepository {
 
 			if (userDoc == null) {
 				logger.warn("Utente {} : disenchantCard : Disenchant fallito (utente non trovato nel DB).", nickname);
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
 				return result;
 			}
 
-			Document collectionDoc = userDoc.get("collection", Document.class);
-			if (collectionDoc == null) {
-				logger.error("Utente {} : disenchantCard : Documento corrotto ('collection' mancante).", nickname);
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			User user = documentMapper.fromDocToUser(userDoc);
+			if (user == null) {
+				logger.error("Utente {} : disenchantCard : Errore durante il parsing dell'utente.", nickname);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 				return result;
 			}
 
-			Collection collection = documentMapper.fromDocToCollection(collectionDoc);
+			Collection collection = user.getCollection();
 			if (collection == null) {
-				logger.error("Utente {} : disenchantCard : Errore durante il parsing della collezione.", nickname);
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				logger.error("Utente {} : disenchantCard : Collezione utente null.", nickname);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 				return result;
 			}
 
 			if (!collection.removeCard(cardId)) {
 				logger.warn("Utente {} : disenchantCard : Disenchant fallito (carta #{} non posseduta).", nickname,
 						cardId);
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null);
 				return result;
 			}
 
 			if (!collection.alterDust(disenchantValue)) {
 				logger.error("Utente {} : disenchantCard : Errore durante l'accredito della polvere (+{}).", nickname,
 						disenchantValue);
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 				return result;
+			}
+
+			DeckList deckList = user.getDeckList();
+			Card card = MasterSet.getInstance().getCardById(cardId);
+			HeroName cardHero = (card != null) ? card.getHero() : null;
+			int remainingCopies = collection.getCardQuantity(cardId);
+
+			if (deckList != null && deckList.getDecks() != null) {
+				for (Deck deck : deckList.getDecks()) {
+					if (deck == null) {
+						continue;
+					}
+					if (cardHero == null || !cardHero.isPlayable() || deck.getHero() == cardHero) {
+						int copiesInDeck = deck.getCards().getOrDefault(cardId, 0);
+						if (copiesInDeck > remainingCopies) {
+							int excess = copiesInDeck - remainingCopies;
+							for (int i = 0; i < excess; i++) {
+								deck.removeCard(cardId);
+							}
+							deck.setBattleDeck(false);
+						}
+					}
+				}
 			}
 
 			Document updatedCollectionDoc = documentMapper.fromCollectionToDoc(collection);
 			if (updatedCollectionDoc == null) {
 				logger.error("Utente {} : disenchantCard : Errore durante la serializzazione della collezione.",
 						nickname);
-				OperationResult<Collection> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 				return result;
 			}
 
-			users.updateOne(Filters.eq("nickname", nickname), Updates.set("collection", updatedCollectionDoc));
+			List<Document> updatedDeckListDoc = documentMapper.fromDeckListToDoc(deckList);
+			if (updatedDeckListDoc == null) {
+				logger.error("Utente {} : disenchantCard : Errore durante la serializzazione dei mazzi.", nickname);
+				OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
+			}
+
+			users.updateOne(Filters.eq("nickname", nickname), Updates.combine(
+					Updates.set("collection", updatedCollectionDoc), Updates.set("deckList", updatedDeckListDoc)));
 
 			logger.info("Utente {} : disenchantCard : Carta #{} disincantata con successo (nuova polvere: {}).",
 					nickname, cardId, collection.getDust());
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.DISENCHANT_OK, collection);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.DISENCHANT_OK, user);
 			return result;
 
 		} catch (ClassCastException e) {
 			logger.error("Utente {} : disenchantCard : Documento corrotto (tipo non valido nel documento).", nickname);
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 			return result;
 		} catch (MongoException e) {
 			logger.error("Utente {} : disenchantCard : Errore MongoDB durante il disenchant della carta #{} ({}).",
 					nickname, cardId, e.getMessage());
-			OperationResult<Collection> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<User> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
 			return result;
 		}
 	}

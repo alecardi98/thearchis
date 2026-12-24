@@ -336,15 +336,12 @@ class ServerListenerTest {
 	}
 
 	@Test
-	@DisplayName("handleDisenchantResponse: aggiorna Collection del user su DISENCHANT_OK e notifica gli observer per tutti gli status")
+	@DisplayName("handleDisenchantResponse: aggiorna User su DISENCHANT_OK valido e notifica gli observer per tutti gli status")
 	void testHandleDisenchantResponseSuccess() throws Exception {
-		User mockuser = mock(User.class);
-		when(mockGameState.getUser()).thenReturn(mockuser);
-
-		Collection collection = new Collection(0);
+		User mockUser = mock(User.class, withSettings().serializable());
 
 		Message okMsg = new Message(MessageType.DISENCHANT_RESPONSE,
-				new OperationResult<>(OperationStatus.DISENCHANT_OK, collection));
+				new OperationResult<>(OperationStatus.DISENCHANT_OK, mockUser));
 		Message notOwnedMsg = new Message(MessageType.DISENCHANT_RESPONSE,
 				new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null));
 		Message badReqMsg = new Message(MessageType.DISENCHANT_RESPONSE,
@@ -359,13 +356,13 @@ class ServerListenerTest {
 
 		serverListener.run();
 
-		verify(mockuser, times(1)).setCollection(any(Collection.class));
+		verify(mockGameState, times(1)).setUser(any(User.class));
 		verify(mockClient, times(5)).notifyObservers(any(OperationResult.class));
 		verify(mockClient, times(1)).serverDisconnection();
 	}
 
 	@Test
-	@DisplayName("handleDisenchantResponse: disconnette il client senza notificare gli observer se payload non contiene una Collection valida")
+	@DisplayName("handleDisenchantResponse: disconnette il client senza notificare gli observer se payload non contiene un User valido")
 	void testHandleDisenchantResponseInvalidPayload() throws Exception {
 		Message invalidPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
 				new OperationResult<>(OperationStatus.DISENCHANT_OK, null));
@@ -374,22 +371,7 @@ class ServerListenerTest {
 		serverListener = new ServerListener(in, mockClient);
 		serverListener.run();
 
-		verify(mockClient, never()).notifyObservers(any());
-		verify(mockClient, times(1)).serverDisconnection();
-	}
-
-	@Test
-	@DisplayName("handleDisenchantResponse: disconnette il client senza notificare gli observer se user locale è null")
-	void testHandleDisenchantResponseNullUser() throws Exception {
-		when(mockGameState.getUser()).thenReturn(null);
-
-		Message validPayloadMsg = new Message(MessageType.DISENCHANT_RESPONSE,
-				new OperationResult<>(OperationStatus.DISENCHANT_OK, new Collection(0)));
-
-		ObjectInputStream in = createInputStream(validPayloadMsg, null);
-		serverListener = new ServerListener(in, mockClient);
-		serverListener.run();
-
+		verify(mockGameState, never()).setUser(any());
 		verify(mockClient, never()).notifyObservers(any());
 		verify(mockClient, times(1)).serverDisconnection();
 	}

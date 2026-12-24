@@ -101,8 +101,6 @@ class CollectionControllerTest {
 		}
 	}
 
-	// --- handleCollectionRequest ---
-
 	@Test
 	@DisplayName("Rifiuta COLLECTION_REQUEST per user null")
 	void testHandleCollectionRequestNullUser() {
@@ -213,8 +211,6 @@ class CollectionControllerTest {
 		verify(mockGameState).setState(ClientState.IN_COLLECTION);
 		assertResponse(MessageType.COLLECTION_RESPONSE, OperationStatus.COLLECTION_OK, fakeCollection);
 	}
-
-	// --- handleCraftRequest ---
 
 	@Test
 	@DisplayName("Rifiuta CRAFT_REQUEST per user null")
@@ -371,8 +367,6 @@ class CollectionControllerTest {
 		assertResponse(MessageType.CRAFT_RESPONSE, OperationStatus.CRAFT_OK, updatedCollection);
 	}
 
-	// --- handleDisenchantRequest ---
-
 	@Test
 	@DisplayName("Rifiuta DISENCHANT_REQUEST per user null")
 	void testHandleDisenchantRequestNullUser() {
@@ -452,7 +446,7 @@ class CollectionControllerTest {
 	}
 
 	@Test
-	@DisplayName("Non aggiorna collezione se disenchantCard restituisce DB_ERROR")
+	@DisplayName("Non aggiorna User se disenchantCard restituisce DB_ERROR")
 	void testHandleDisenchantRequestDbError() {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
@@ -462,12 +456,12 @@ class CollectionControllerTest {
 		collectionController.handleDisenchantRequest(mockClientHandler,
 				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
-		verify(mockUser, never()).setCollection(any());
+		verify(mockGameState, never()).setUser(any());
 		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DB_ERROR, null);
 	}
 
 	@Test
-	@DisplayName("Non aggiorna collezione se disenchantCard restituisce BAD_REQUEST")
+	@DisplayName("Non aggiorna User se disenchantCard restituisce BAD_REQUEST")
 	void testHandleDisenchantRequestBadRequest() {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
@@ -477,12 +471,12 @@ class CollectionControllerTest {
 		collectionController.handleDisenchantRequest(mockClientHandler,
 				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
-		verify(mockUser, never()).setCollection(any());
+		verify(mockGameState, never()).setUser(any());
 		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.BAD_REQUEST, null);
 	}
 
 	@Test
-	@DisplayName("Non aggiorna collezione se disenchantCard restituisce CARD_NOT_OWNED")
+	@DisplayName("Non aggiorna User se disenchantCard restituisce CARD_NOT_OWNED")
 	void testHandleDisenchantRequestCardNotOwned() {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
@@ -492,12 +486,12 @@ class CollectionControllerTest {
 		collectionController.handleDisenchantRequest(mockClientHandler,
 				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
-		verify(mockUser, never()).setCollection(any());
+		verify(mockGameState, never()).setUser(any());
 		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.CARD_NOT_OWNED, null);
 	}
 
 	@Test
-	@DisplayName("Non aggiorna collezione se DISENCHANT_OK ha data null")
+	@DisplayName("Non aggiorna User se DISENCHANT_OK ha data null")
 	void testHandleDisenchantRequestOkNullData() {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
@@ -507,7 +501,7 @@ class CollectionControllerTest {
 		collectionController.handleDisenchantRequest(mockClientHandler,
 				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
-		verify(mockUser, never()).setCollection(any());
+		verify(mockGameState, never()).setUser(any());
 		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DISENCHANT_OK, null);
 	}
 
@@ -517,15 +511,15 @@ class CollectionControllerTest {
 		setupAuthenticatedUser();
 		when(mockMasterSet.getCardById(VALID_CARD_ID)).thenReturn(validCard);
 
-		Collection updatedCollection = new Collection(0);
+		User updatedUser = mock(User.class);
 		when(mockCollectionRepository.disenchantCard(AUTH_USER, VALID_CARD_ID, validCard.getDisenchantValue()))
-				.thenReturn(new OperationResult<>(OperationStatus.DISENCHANT_OK, updatedCollection));
+				.thenReturn(new OperationResult<>(OperationStatus.DISENCHANT_OK, updatedUser));
 
 		collectionController.handleDisenchantRequest(mockClientHandler,
 				new Message(MessageType.DISENCHANT_REQUEST, new CraftDisenchantRequest(VALID_CARD_ID)));
 
-		verify(mockUser).setCollection(updatedCollection);
-		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DISENCHANT_OK, updatedCollection);
+		verify(mockGameState).setUser(updatedUser);
+		assertResponse(MessageType.DISENCHANT_RESPONSE, OperationStatus.DISENCHANT_OK, updatedUser);
 	}
 
 }

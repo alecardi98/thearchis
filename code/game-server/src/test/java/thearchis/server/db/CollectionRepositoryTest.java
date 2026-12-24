@@ -25,6 +25,7 @@ import thearchis.common.game.card.MasterSet;
 import thearchis.common.game.card.Spell;
 import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -221,7 +222,7 @@ class CollectionRepositoryTest {
 	void testDisenchantUserNotFound() {
 		when(mockFindIterable.first()).thenReturn(null);
 
-		OperationResult<Collection> result = collectionRepository.disenchantCard("Unknownuser", 101, 20);
+		OperationResult<User> result = collectionRepository.disenchantCard("Unknownuser", 101, 20);
 
 		assertEquals(OperationStatus.BAD_REQUEST, result.getStatus());
 		assertNull(result.getData());
@@ -229,13 +230,15 @@ class CollectionRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("disenchantCard: restituisce DB_ERROR se collection/cards manca o ha tipo errato")
+	@DisplayName("disenchantCard: restituisce DB_ERROR se collection/cards/deckList manca o ha tipo errato")
 	void testDisenchantCorruptedDocument() {
-		Document missingCollectionDoc = new Document().append("nickname", "userOne");
-		Document missingCardsDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 10));
+		Document missingCollectionDoc = new Document().append("nickname", "userOne").append("deckList", List.of());
+		Document missingCardsDoc = new Document().append("nickname", "userOne")
+				.append("collection", new Document().append("dust", 10)).append("deckList", List.of());
+		Document missingDeckListDoc = new Document().append("nickname", "userOne").append("collection",
+				new Document().append("dust", 10).append("cards", new Document()));
 
-		for (Document doc : List.of(missingCollectionDoc, missingCardsDoc)) {
+		for (Document doc : List.of(missingCollectionDoc, missingCardsDoc, missingDeckListDoc)) {
 			when(mockFindIterable.first()).thenReturn(doc);
 			assertEquals(OperationStatus.DB_ERROR, collectionRepository.disenchantCard("userOne", 101, 20).getStatus());
 		}
@@ -245,12 +248,13 @@ class CollectionRepositoryTest {
 	@Test
 	@DisplayName("disenchantCard: fallito se la carta non è posseduta nella collezione")
 	void testDisenchantCardNotOwned() {
-		Document fakeUserDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 10).append("cards", new Document()));
+		Document fakeUserDoc = new Document().append("nickname", "userOne")
+				.append("collection", new Document().append("dust", 10).append("cards", new Document()))
+				.append("deckList", List.of());
 
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
-		OperationResult<Collection> result = collectionRepository.disenchantCard("userOne", 101, 20);
+		OperationResult<User> result = collectionRepository.disenchantCard("userOne", 101, 20);
 
 		assertEquals(OperationStatus.CARD_NOT_OWNED, result.getStatus());
 		assertNull(result.getData());
@@ -263,10 +267,11 @@ class CollectionRepositoryTest {
 		when(mockMasterSet.getCardById(101)).thenReturn(dummyCard(101));
 
 		Document fakeUserDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", Integer.MAX_VALUE).append("cards", new Document().append("101", 1)));
+				new Document().append("dust", Integer.MAX_VALUE).append("cards", new Document().append("101", 1)))
+				.append("deckList", List.of());
 		when(mockFindIterable.first()).thenReturn(fakeUserDoc);
 
-		OperationResult<Collection> result = collectionRepository.disenchantCard("userOne", 101, 20);
+		OperationResult<User> result = collectionRepository.disenchantCard("userOne", 101, 20);
 
 		assertEquals(OperationStatus.DB_ERROR, result.getStatus());
 		assertNull(result.getData());
@@ -274,28 +279,41 @@ class CollectionRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("disenchantCard: decrementa o rimuove l'ultima copia, accredita dust e aggiorna MongoDB")
+	@DisplayName("disenchantCard: decrementa o rimuove l'ultima copia, allinea i mazzi, accredita dust e aggiorna MongoDB")
 	void testDisenchantCardSuccess() {
 		when(mockMasterSet.getCardById(101)).thenReturn(dummyCard(101));
 
-		Document twoCopiesDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 10).append("cards", new Document().append("101", 2)));
-		Document oneCopyDoc = new Document().append("nickname", "userOne").append("collection",
-				new Document().append("dust", 30).append("cards", new Document().append("101", 1)));
+		Document deckDoc = new Document().append("hero", HeroName.AETHELGARD.name()).append("battleDeck", true)
+				.append("cards", new Document().append("101", 2));
+
+		Document twoCopiesDoc = new Document().append("nickname", "userOne")
+				.append("collection",
+						new Document().append("dust", 10).append("cards", new Document().append("101", 2)))
+				.append("deckList", List.of(deckDoc));
+		Document oneCopyDoc = new Document().append("nickname", "userOne")
+				.append("collection",
+						new Document().append("dust", 30).append("cards", new Document().append("101", 1)))
+				.append("deckList", List.of(deckDoc));
 
 		when(mockFindIterable.first()).thenReturn(twoCopiesDoc).thenReturn(oneCopyDoc);
 
-		OperationResult<Collection> resultDecrement = collectionRepository.disenchantCard("userOne", 101, 20);
+		OperationResult<User> resultDecrement = collectionRepository.disenchantCard("userOne", 101, 20);
 		assertEquals(OperationStatus.DISENCHANT_OK, resultDecrement.getStatus());
 		assertNotNull(resultDecrement.getData());
-		assertEquals(30, resultDecrement.getData().getDust());
-		assertEquals(1, resultDecrement.getData().getCardQuantity(101));
+		assertEquals(30, resultDecrement.getData().getCollection().getDust());
+		assertEquals(1, resultDecrement.getData().getCollection().getCardQuantity(101));
+		var aethelgardDeckAfterFirst = resultDecrement.getData().getDeckList().getDeckByHero(HeroName.AETHELGARD);
+		assertEquals(1, aethelgardDeckAfterFirst.getCards().get(101));
+		assertFalse(aethelgardDeckAfterFirst.isBattleDeck());
 
-		OperationResult<Collection> resultRemove = collectionRepository.disenchantCard("userOne", 101, 20);
+		OperationResult<User> resultRemove = collectionRepository.disenchantCard("userOne", 101, 20);
 		assertEquals(OperationStatus.DISENCHANT_OK, resultRemove.getStatus());
 		assertNotNull(resultRemove.getData());
-		assertEquals(50, resultRemove.getData().getDust());
-		assertEquals(0, resultRemove.getData().getCardQuantity(101));
+		assertEquals(50, resultRemove.getData().getCollection().getDust());
+		assertEquals(0, resultRemove.getData().getCollection().getCardQuantity(101));
+		var aethelgardDeckAfterSecond = resultRemove.getData().getDeckList().getDeckByHero(HeroName.AETHELGARD);
+		assertFalse(aethelgardDeckAfterSecond.getCards().containsKey(101));
+		assertFalse(aethelgardDeckAfterSecond.isBattleDeck());
 
 		verify(mockUsersCollection, times(2)).updateOne(any(Bson.class), any(Bson.class));
 	}
@@ -309,4 +327,5 @@ class CollectionRepositoryTest {
 		assertEquals(OperationStatus.DB_ERROR, collectionRepository.craftCard("userOne", 101, 100).getStatus());
 		assertEquals(OperationStatus.DB_ERROR, collectionRepository.disenchantCard("userOne", 101, 20).getStatus());
 	}
+
 }
