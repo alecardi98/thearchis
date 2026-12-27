@@ -12,12 +12,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.user.Collection;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
-import thearchis.common.message.request.CollectionRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 import thearchis.server.db.AuthenticationRepository;
@@ -26,10 +27,6 @@ import thearchis.server.handler.Server;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationControllerTest {
@@ -71,7 +68,7 @@ class AuthenticationControllerTest {
 	@Test
 	@DisplayName("Rifiuta REGISTER_REQUEST per payload errato")
 	void testHandleRegisterBadPayload() {
-		Message message = new Message(MessageType.REGISTER_REQUEST, new CollectionRequest(2));
+		Message message = new Message(MessageType.REGISTER_REQUEST, new CollectionRequest());
 
 		authenticationController.handleRegister(clientHandler, message);
 
@@ -126,6 +123,28 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
+	@DisplayName("Propaga errore di registrazione per nickname già esistente")
+	void testHandleRegisterDuplicateNickname() {
+		when(mockAuthenticationRepository.registerUser("ExistingUser", "Pass123"))
+				.thenReturn(new OperationResult<>(OperationStatus.NICKNAME_ALREADY_EXISTS, null));
+
+		AuthenticationRequest credentials = new AuthenticationRequest("ExistingUser", "Pass123");
+		Message message = new Message(MessageType.REGISTER_REQUEST, credentials);
+
+		authenticationController.handleRegister(clientHandler, message);
+
+		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+		verify(clientHandler).sendMessage(captor.capture());
+
+		Message response = captor.getValue();
+		assertEquals(MessageType.REGISTER_RESPONSE, response.getType());
+
+		OperationResult<?> result = (OperationResult<?>) response.getData();
+		assertEquals(OperationStatus.NICKNAME_ALREADY_EXISTS, result.getStatus());
+		assertNull(result.getData());
+	}
+
+	@Test
 	@DisplayName("Registrazione eseguita con successo.")
 	void testHandleRegisterSuccess() {
 		when(mockAuthenticationRepository.registerUser("NewUser", "Pass123"))
@@ -135,6 +154,8 @@ class AuthenticationControllerTest {
 		Message message = new Message(MessageType.REGISTER_REQUEST, credentials);
 
 		authenticationController.handleRegister(clientHandler, message);
+
+		verify(mockAuthenticationRepository).registerUser("NewUser", "Pass123");
 
 		ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 		verify(clientHandler).sendMessage(captor.capture());
@@ -167,7 +188,7 @@ class AuthenticationControllerTest {
 	@Test
 	@DisplayName("Rifiuta LOGIN_REQUEST per payload errato")
 	void testHandleLoginBadPayload() {
-		Message message = new Message(MessageType.LOGIN_REQUEST, new CollectionRequest(2));
+		Message message = new Message(MessageType.LOGIN_REQUEST, new CollectionRequest());
 
 		authenticationController.handleLogin(clientHandler, message);
 
@@ -233,6 +254,11 @@ class AuthenticationControllerTest {
 
 			authenticationController.handleLogin(clientHandler, message);
 
+			verify(mockAuthenticationRepository, never()).loginUser(any(), any());
+			verify(mockGameState, never()).setUser(any());
+			verify(mockGameState, never()).setState(any());
+			verify(mockServer, never()).registerLoggedUser(any(), anyInt());
+
 			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
 			verify(clientHandler).sendMessage(captor.capture());
 
@@ -245,14 +271,39 @@ class AuthenticationControllerTest {
 	}
 
 	@Test
+	@DisplayName("Non aggiorna stato o sessione se LOGIN_REQUEST fallisce")
+	void testHandleLoginFailure() {
+		try (MockedStatic<Server> mockedServer = mockStatic(Server.class)) {
+			mockedServer.when(Server::getInstance).thenReturn(mockServer);
+			when(mockServer.isUserAuthenticated("ValidUser")).thenReturn(false);
+			when(mockAuthenticationRepository.loginUser("ValidUser", "WrongPass"))
+					.thenReturn(new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null));
+
+			AuthenticationRequest credentials = new AuthenticationRequest("ValidUser", "WrongPass");
+			Message message = new Message(MessageType.LOGIN_REQUEST, credentials);
+
+			authenticationController.handleLogin(clientHandler, message);
+
+			verify(mockGameState, never()).setUser(any());
+			verify(mockGameState, never()).setState(any());
+			verify(mockServer, never()).registerLoggedUser(any(), anyInt());
+
+			ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+			verify(clientHandler).sendMessage(captor.capture());
+			assertEquals(MessageType.LOGIN_RESPONSE, captor.getValue().getType());
+			assertEquals(OperationStatus.INVALID_CREDENTIALS,
+					((OperationResult<?>) captor.getValue().getData()).getStatus());
+		}
+	}
+
+	@Test
 	@DisplayName("Login eseguito con successo.")
 	void testHandleLoginSuccess() {
 		try (MockedStatic<Server> mockedServer = mockStatic(Server.class)) {
 			mockedServer.when(Server::getInstance).thenReturn(mockServer);
 			when(mockServer.isUserAuthenticated("ValidUser")).thenReturn(false);
 
-			Map<Integer, Integer> cards = new HashMap<>();
-			User fakeuser = new User("ValidUser", 100, new Collection(cards, 50), new ArrayList<>(), 0, 0);
+			User fakeuser = new User("ValidUser", 100, new Collection(0), new DeckList(), 0, 0);
 			when(mockAuthenticationRepository.loginUser("ValidUser", "Pass123"))
 					.thenReturn(new OperationResult<>(OperationStatus.LOGIN_OK, fakeuser));
 

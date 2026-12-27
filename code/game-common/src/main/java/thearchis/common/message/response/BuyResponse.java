@@ -1,10 +1,10 @@
 package thearchis.common.message.response;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 
-import thearchis.common.game.card.Card;
-import thearchis.common.game.user.Collection;
+import thearchis.common.game.state.user.Collection;
 
 public class BuyResponse implements Serializable {
 
@@ -12,9 +12,9 @@ public class BuyResponse implements Serializable {
 
 	private int coins;
 	private Collection collection;
-	private List<Card> cards;
+	private List<Integer> cards;
 
-	public BuyResponse(int coins, Collection collection, List<Card> cards) {
+	public BuyResponse(int coins, Collection collection, List<Integer> cards) {
 		if (coins < 0) {
 			throw new IllegalArgumentException(BuyResponse.class.getSimpleName() + " : coins non può essere negativo.");
 		}
@@ -43,8 +43,8 @@ public class BuyResponse implements Serializable {
 		return collection;
 	}
 
-	public List<Card> getCards() {
-		return cards;
+	public List<Integer> getCards() {
+		return Collections.unmodifiableList(cards);
 	}
 
 }

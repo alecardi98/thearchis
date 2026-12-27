@@ -15,33 +15,40 @@ import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
-import thearchis.common.message.request.CollectionRequest;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
+import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.BattleDeckRequest;
+import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.state.ClientState;
+import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 
 public class Client {
 	private static final Logger logger = LogManager.getLogger("[" + Client.class.getSimpleName() + "]");
+
+	private static final String HOST = "localhost";
+//	private static final String HOST = "204.216.208.188";
+	private static final int PORT = 443;
+
 	private ObjectOutputStream out;
 	private ObjectInputStream in;
 	private Socket socket;
 	private ServerListener serverListener;
 	private final AtomicBoolean isDisconnecting = new AtomicBoolean(false);
 
-	private GameState gameState;
-
 	private final List<ClientObserver> observers = new CopyOnWriteArrayList<>();
 
-	private static final String HOST = "localhost";
-//	private static final String HOST = "204.216.208.188";
-	private static final int PORT = 443;
+	private GameState gameState;
 
 	public Client() {
-		gameState = new GameState(ClientState.NOT_AUTHENTICATED);
+		gameState = new GameState();
 	}
 
 	public void startClient() {
@@ -163,7 +170,7 @@ public class Client {
 					+ " (cardId non valido).");
 			return;
 		}
-		CollectionRequest collectionData = new CollectionRequest(cardId);
+		CraftDisenchantRequest collectionData = new CraftDisenchantRequest(cardId);
 		Message msg = new Message(MessageType.CRAFT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -179,7 +186,7 @@ public class Client {
 					+ " (cardId non valido).");
 			return;
 		}
-		CollectionRequest collectionData = new CollectionRequest(cardId);
+		CraftDisenchantRequest collectionData = new CraftDisenchantRequest(cardId);
 		Message msg = new Message(MessageType.DISENCHANT_REQUEST, collectionData);
 		sendMessage(msg);
 	}
@@ -212,18 +219,64 @@ public class Client {
 					+ User.class.getSimpleName() + " locale null).");
 			return;
 		}
-		if (set == CardSet.BASE_SET || set == null) {
-			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST + " (set null o "
-					+ CardSet.BASE_SET + ").");
+		if (set == null || !set.isSetBuyable()) {
+			logger.error("sendBuyRequest : Errore nell'invio della " + MessageType.BUY_REQUEST
+					+ " (set null o non acquistabile).");
 			return;
 		}
-		ShopRequest shopData = new ShopRequest(set);
+		BuyRequest shopData = new BuyRequest(set);
 		Message msg = new Message(MessageType.BUY_REQUEST, shopData);
 		sendMessage(msg);
 	}
 
+	public synchronized void sendDeckBuilderRequest() {
+		if (gameState.getUser() == null) {
+			logger.error("sendDeckBuilderRequest : Errore nell'invio della " + MessageType.DECKBUILDER_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+
+		DeckBuilderRequest deckBuilderData = new DeckBuilderRequest();
+		Message msg = new Message(MessageType.DECKBUILDER_REQUEST, deckBuilderData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendModifyDeckRequest(Deck deck) {
+		if (gameState.getUser() == null) {
+			logger.error("sendModifyDeckRequest : Errore nell'invio della " + MessageType.MODIFYDECK_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		if (deck == null) {
+			logger.error("sendModifyDeckRequest : Errore nell'invio della " + MessageType.MODIFYDECK_REQUEST + " ("
+					+ Deck.class.getSimpleName() + " null).");
+			return;
+		}
+
+		ModifyDeckRequest deckBuilderData = new ModifyDeckRequest(deck);
+		Message msg = new Message(MessageType.MODIFYDECK_REQUEST, deckBuilderData);
+		sendMessage(msg);
+	}
+
+	public synchronized void sendBattleDeckRequest(HeroName hero) {
+		if (gameState.getUser() == null) {
+			logger.error("sendBattleDeckRequest : Errore nell'invio della " + MessageType.BATTLEDECK_REQUEST + " ("
+					+ User.class.getSimpleName() + " locale null).");
+			return;
+		}
+		if (hero == null || !hero.isPlayable()) {
+			logger.error("sendBattleDeckRequest : Errore nell'invio della " + MessageType.BATTLEDECK_REQUEST + " ("
+					+ HeroName.class.getSimpleName() + " non valido).");
+			return;
+		}
+
+		BattleDeckRequest deckBuilderData = new BattleDeckRequest(hero);
+		Message msg = new Message(MessageType.BATTLEDECK_REQUEST, deckBuilderData);
+		sendMessage(msg);
+	}
+
 	public synchronized void clearUser() {
-		gameState.setUser(null);
+		gameState = new GameState();
 	}
 
 	public void addObserver(ClientObserver observer) {
@@ -237,8 +290,12 @@ public class Client {
 	}
 
 	public void notifyObservers(OperationResult<?> result) {
-		for (ClientObserver observer : observers) {
-			observer.onServerResponse(result);
+		if (result != null) {
+			for (ClientObserver observer : observers) {
+				observer.onServerResponse(result);
+			}
+		} else {
+			logger.warn("notifyObservers : result non può essere null.");
 		}
 	}
 

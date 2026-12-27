@@ -21,4 +21,12 @@ class OperationResultTest {
 		assertThrows(IllegalArgumentException.class, () -> new OperationResult<>(null, null));
 	}
 
+	@Test
+	@DisplayName("getData: ritorna i valori corretti")
+	void testGetData() {
+		OperationResult<Integer> result = new OperationResult<>(OperationStatus.BUY_OK, 1);
+
+		assertEquals(result.getData(), 1);
+	}
+
 }

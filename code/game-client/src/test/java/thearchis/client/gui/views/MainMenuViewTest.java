@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -101,6 +102,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("start: inizializza stage e pulsanti del menu principale")
 	void testStartInitializesStageAndButtons() throws Exception {
 		AtomicReference<String> titleRef = new AtomicReference<>();
 		AtomicReference<Boolean> showingRef = new AtomicReference<>();
@@ -138,6 +140,39 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Collezione: invia richiesta collezione al client")
+	void testCollectionButtonSendsCollectionRequest() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && "Collezione".equals(btn.getText())) {
+					btn.fire();
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		verify(client, times(1)).sendCollectionRequest();
+	}
+
+	@Test
+	@DisplayName("Mazzi: invia richiesta deck builder al client")
+	void testDecksButtonSendsDeckBuilderRequest() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && "Mazzi".equals(btn.getText())) {
+					btn.fire();
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		verify(client, times(1)).sendDeckBuilderRequest();
+	}
+
+	@Test
+	@DisplayName("Shop: invia richiesta shop al client")
 	void testShopButtonSendsShopRequest() throws Exception {
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
@@ -153,6 +188,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Logout: invia richiesta di navigazione indietro al client")
 	void testLogoutButtonSendsBackNavigationRequest() throws Exception {
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
@@ -167,14 +203,12 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Pulsanti non collegati: non sollevano errori né chiamano il client")
 	void testUnwiredMenuButtonsDoNotThrowOrCallClient() throws Exception {
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn) {
-					String text = btn.getText();
-					if ("Cerca Partita".equals(text) || "Mazzi".equals(text)) {
-						btn.fire();
-					}
+				if (node instanceof Button btn && "Cerca Partita".equals(btn.getText())) {
+					btn.fire();
 				}
 			}
 		});
@@ -184,6 +218,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("start: mantiene lo stage visibile e non ridimensionabile al riavvio")
 	void testRestartKeepsStageShowingAndResizableFalse() throws Exception {
 		AtomicReference<Boolean> showingRef = new AtomicReference<>();
 		AtomicReference<Boolean> resizableRef = new AtomicReference<>();
@@ -200,6 +235,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Listener posizione: ripristinano le coordinate bloccate")
 	void testPositionListenersRestoreLockedCoordinates() throws Exception {
 		AtomicReference<Double> expectedXRef = new AtomicReference<>();
 		AtomicReference<Double> expectedYRef = new AtomicReference<>();
@@ -224,6 +260,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("start: configura stile e sfondo del pannello radice")
 	void testStartConfiguresRootStyle() throws Exception {
 		URL resolvedBg = stageHelper.resolveImageResource("/images/game/backgrounds/mainMenuBackground");
 		AtomicReference<Boolean> hasRootStyleClassRef = new AtomicReference<>(false);
@@ -247,6 +284,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Pulsanti menu: applicano classi CSS e dimensioni attese")
 	void testMenuButtonsStyleClassesAndDimensions() throws Exception {
 		AtomicReference<Boolean> primaryFoundRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> secondaryCountValidRef = new AtomicReference<>(false);
@@ -281,6 +319,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Logout: applica classe btn-danger e allineamento a destra")
 	void testLogoutButtonStyleClassAndContainerAlignment() throws Exception {
 		AtomicReference<Boolean> dangerStyleFoundRef = new AtomicReference<>(false);
 		AtomicReference<Boolean> alignedRightRef = new AtomicReference<>(false);
@@ -302,6 +341,7 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("start: non altera lo stile preesistente dello stage")
 	void testStartDoesNotAlterExistingStageStyle() throws Exception {
 		AtomicReference<StageStyle> styleBeforeRef = new AtomicReference<>();
 		AtomicReference<StageStyle> styleAfterRef = new AtomicReference<>();

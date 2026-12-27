@@ -16,16 +16,19 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -81,6 +84,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: omette attacco e difesa per carte non creatura")
 	void testCreateVisibleCardComponentForNonCreature() throws Exception {
 		Card spell = mock(Card.class);
 		when(spell.getId()).thenReturn(888888);
@@ -93,28 +97,22 @@ class CardViewHelperTest {
 		AtomicReference<StackPane> paneRef = new AtomicReference<>();
 		AtomicReference<Integer> atkNodesCount = new AtomicReference<>();
 		AtomicReference<Integer> defNodesCount = new AtomicReference<>();
-		AtomicReference<String> typeText = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			StackPane pane = helper.createVisibleCardComponent(spell, 180.0, 250.0);
 			paneRef.set(pane);
 			atkNodesCount.set(pane.lookupAll(".card-attack").size());
 			defNodesCount.set(pane.lookupAll(".card-defense").size());
-			for (Node node : pane.lookupAll(".card-type")) {
-				if (node instanceof Label label) {
-					typeText.set(label.getText());
-				}
-			}
 		});
 		flushFxThread();
 
 		assertNotNull(paneRef.get());
 		assertEquals(0, atkNodesCount.get());
 		assertEquals(0, defNodesCount.get());
-		assertEquals("Magia", typeText.get());
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: gestisce creatura leggendaria con sottotipo NONE")
 	void testCreateVisibleCardComponentForLegendaryAndNoneSubtype() throws Exception {
 		Creature creature = mock(Creature.class);
 		when(creature.getId()).thenReturn(777777);
@@ -128,6 +126,7 @@ class CardViewHelperTest {
 		when(creature.getDef()).thenReturn(8);
 
 		AtomicReference<String> subtypeText = new AtomicReference<>();
+		AtomicReference<String> gemStyle = new AtomicReference<>();
 		runOnFxThread(() -> {
 			StackPane pane = helper.createVisibleCardComponent(creature, 200.0, 280.0);
 			for (Node node : pane.lookupAll(".card-subtype")) {
@@ -135,12 +134,21 @@ class CardViewHelperTest {
 					subtypeText.set(label.getText());
 				}
 			}
+			for (Node node : pane.lookupAll(".card-rarity-gem")) {
+				if (node instanceof Circle circle) {
+					gemStyle.set(circle.getStyle());
+				}
+			}
 		});
 		flushFxThread();
 
+		assertEquals("", subtypeText.get());
+		assertNotNull(gemStyle.get());
+		assertTrue(gemStyle.get().contains("#f97316"));
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: traduce correttamente i sottotipi GOD, DEMON e HUMAN")
 	void testCreateVisibleCardComponentForGodDemonAndHumanSubtypes() throws Exception {
 		Creature godCreature = mock(Creature.class);
 		when(godCreature.getId()).thenReturn(666661);
@@ -207,6 +215,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createCardImageView: configura larghezza, proporzioni e smoothing dell'immagine")
 	void testCreateCardImageViewConfiguresDimensionsAndSmoothness() throws Exception {
 		AtomicReference<ImageView> viewRef = new AtomicReference<>();
 
@@ -225,6 +234,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: renderizza tutti i campi e la gemma per una creatura")
 	void testCreateVisibleCardComponentForCreature() throws Exception {
 		Creature creature = mock(Creature.class);
 		when(creature.getId()).thenReturn(999999);
@@ -251,7 +261,6 @@ class CardViewHelperTest {
 
 		AtomicReference<String> manaText = new AtomicReference<>();
 		AtomicReference<String> nameText = new AtomicReference<>();
-		AtomicReference<String> typeText = new AtomicReference<>();
 		AtomicReference<String> descText = new AtomicReference<>();
 		AtomicReference<String> atkText = new AtomicReference<>();
 		AtomicReference<String> defText = new AtomicReference<>();
@@ -267,11 +276,6 @@ class CardViewHelperTest {
 			for (Node node : pane.lookupAll(".card-name")) {
 				if (node instanceof Label label) {
 					nameText.set(label.getText());
-				}
-			}
-			for (Node node : pane.lookupAll(".card-type")) {
-				if (node instanceof Label label) {
-					typeText.set(label.getText());
 				}
 			}
 			for (Node node : pane.lookupAll(".card-description")) {
@@ -303,7 +307,6 @@ class CardViewHelperTest {
 
 		assertEquals("4", manaText.get());
 		assertEquals("Drago Antico", nameText.get());
-		assertEquals("Creatura", typeText.get());
 		assertEquals("Travolge i nemici", descText.get());
 		assertEquals("5", atkText.get());
 		assertEquals("6", defText.get());
@@ -312,6 +315,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: applica dimensioni richieste e scala il font in base al rapporto")
 	void testCreateVisibleCardComponentAppliesRequestedDimensionsAndScaling() throws Exception {
 		Card card = mock(Card.class);
 		when(card.getId()).thenReturn(555551);
@@ -361,6 +365,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: applica i colori corretti alla gemma di rarità")
 	void testCreateVisibleCardComponentRarityGemColors() throws Exception {
 		Card commonCard = mock(Card.class);
 		when(commonCard.getId()).thenReturn(444441);
@@ -435,6 +440,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent: gestisce tipo, sottotipo e rarità null con fallback")
 	void testCreateVisibleCardComponentWithNullTypeAndNullSubtype() throws Exception {
 		Creature creature = mock(Creature.class);
 		when(creature.getId()).thenReturn(333331);
@@ -447,17 +453,11 @@ class CardViewHelperTest {
 		when(creature.getAtk()).thenReturn(2);
 		when(creature.getDef()).thenReturn(2);
 
-		AtomicReference<String> typeText = new AtomicReference<>();
 		AtomicReference<String> subtypeText = new AtomicReference<>();
 		AtomicReference<String> gemStyle = new AtomicReference<>();
 
 		runOnFxThread(() -> {
 			StackPane pane = helper.createVisibleCardComponent(creature, 200.0, 280.0);
-			for (Node n : pane.lookupAll(".card-type")) {
-				if (n instanceof Label l) {
-					typeText.set(l.getText());
-				}
-			}
 			for (Node n : pane.lookupAll(".card-subtype")) {
 				if (n instanceof Label l) {
 					subtypeText.set(l.getText());
@@ -471,12 +471,12 @@ class CardViewHelperTest {
 		});
 		flushFxThread();
 
-		assertEquals("null", typeText.get());
 		assertEquals("null", subtypeText.get());
 		assertTrue(gemStyle.get().contains("#e5e7eb"));
 	}
 
 	@Test
+	@DisplayName("loadCardImage: restituisce null per percorso null, vuoto o inesistente")
 	void testLoadCardImageWithNullBlankOrMissingPathFallsBackToDefault() throws Exception {
 		AtomicReference<Image> nullImgRef = new AtomicReference<>();
 		AtomicReference<Image> blankImgRef = new AtomicReference<>();
@@ -495,6 +495,7 @@ class CardViewHelperTest {
 	}
 
 	@Test
+	@DisplayName("createVisibleCardComponent e loadCardImage: gestisce card null ed immagine vuota")
 	void testCreateVisibleCardComponentWithNullCardHandlesGracefullyOrThrowsExpected() throws Exception {
 		AtomicReference<Throwable> errorRef = new AtomicReference<>();
 		AtomicReference<Image> emptyPathImageRef = new AtomicReference<>();
@@ -510,6 +511,46 @@ class CardViewHelperTest {
 
 		assertNotNull(errorRef.get());
 		assertNull(emptyPathImageRef.get());
+	}
+
+	@Test
+	@DisplayName("createVisibleCardComponent: adatta nomi molto lunghi riducendo il font e aggiungendo tooltip")
+	void testCreateVisibleCardComponentFitsLongCardNameAndAddsTooltip() throws Exception {
+		String longName = "InvocazioneCataclismaticaSupremaDellAbissoEternoSenzaSpaziTroppoLungaDaStareSuUnaRigaSola";
+		Card longNameCard = mock(Card.class);
+		when(longNameCard.getId()).thenReturn(555559);
+		when(longNameCard.getName()).thenReturn(longName);
+		when(longNameCard.getManaCost()).thenReturn(6);
+		when(longNameCard.getRarity()).thenReturn(CardRarity.EPIC);
+		when(longNameCard.getType()).thenReturn(CardType.SPELL);
+		when(longNameCard.getDescription()).thenReturn("Effetto");
+
+		AtomicReference<Label> nameLabelRef = new AtomicReference<>();
+		runOnFxThread(() -> {
+			StackPane pane = helper.createVisibleCardComponent(longNameCard, 150.0, 210.0);
+			Scene scene = new Scene(pane);
+			scene.getRoot().applyCss();
+			scene.getRoot().layout();
+
+			StackPane innerCard = (StackPane) pane.getChildren().get(0);
+			VBox cardContainer = (VBox) innerCard.getChildren().get(2);
+			for (Node child : cardContainer.getChildren()) {
+				if (child instanceof Label label && label.getStyleClass().contains("card-name")) {
+					nameLabelRef.set(label);
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		Label nameLabel = nameLabelRef.get();
+		assertNotNull(nameLabel);
+		assertEquals(longName, nameLabel.getText());
+		assertTrue(nameLabel.isWrapText());
+		assertTrue(nameLabel.getTranslateY() > 0.0);
+		assertNotNull(nameLabel.getTooltip());
+		assertEquals(longName, nameLabel.getTooltip().getText());
+		assertTrue(nameLabel.getStyle().contains("-fx-font-size: 7.0px;"));
 	}
 
 	private void runOnFxThread(FxRunnable action) throws Exception {

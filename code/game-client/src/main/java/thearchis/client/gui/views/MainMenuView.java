@@ -15,7 +15,7 @@ public class MainMenuView {
 	private static final String BACKGROUND_PATH = "/images/game/backgrounds/mainMenuBackground";
 
 	private final Client client;
-	
+
 	private final ViewStageHelper stageHelper;
 
 	private Button findMatchButton;
@@ -53,11 +53,10 @@ public class MainMenuView {
 
 		// findMatchButton.setOnAction(event -> navigateToMatchmaking());
 		collectionButton.setOnAction(event -> client.sendCollectionRequest());
-		// decksButton.setOnAction(event -> navigateToDecks());
+		decksButton.setOnAction(event -> client.sendDeckBuilderRequest());
 		shopButton.setOnAction(event -> client.sendShopRequest());
 
-		VBox centerBox = new VBox(centerSpacing, findMatchButton, collectionButton, decksButton,
-				shopButton);
+		VBox centerBox = new VBox(centerSpacing, findMatchButton, collectionButton, decksButton, shopButton);
 		centerBox.setAlignment(Pos.TOP_CENTER);
 		BorderPane.setMargin(centerBox, new Insets(-(height * 0.04), 0, 0, 0));
 

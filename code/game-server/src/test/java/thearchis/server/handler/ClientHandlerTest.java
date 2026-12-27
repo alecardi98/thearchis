@@ -9,7 +9,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import thearchis.common.game.state.ClientState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 
 import java.io.ByteArrayInputStream;
@@ -57,11 +57,12 @@ class ClientHandlerTest {
 	}
 
 	@Test
-	@DisplayName("Costruttore: inizializza clientId e stato NOT_AUTHENTICATED")
+	@DisplayName("Costruttore: inizializza clientId, stato NOT_AUTHENTICATED e defaultUser")
 	void testConstructor() {
 		assertEquals(CLIENT_ID, clientHandler.getClientId());
 		assertEquals(ClientState.NOT_AUTHENTICATED, clientHandler.getGameState().getState());
-		assertNull(clientHandler.getGameState().getUser());
+		assertNotNull(clientHandler.getGameState().getUser());
+		assertEquals("defaultUser", clientHandler.getGameState().getUser().getNickname());
 	}
 
 	@Test
@@ -190,15 +191,19 @@ class ClientHandlerTest {
 	}
 
 	@Test
-	@DisplayName("clearUser: azzera l'utente associato al ClientHandler impostandolo a null")
+	@DisplayName("clearUser: ripristina un nuovo GameState con defaultUser e stato NOT_AUTHENTICATED")
 	void testClearUser() {
 		User mockUser = mock(User.class);
 		clientHandler.getGameState().setUser(mockUser);
-		assertNotNull(clientHandler.getGameState().getUser());
+		clientHandler.getGameState().setState(ClientState.MAIN_MENU);
+		assertSame(mockUser, clientHandler.getGameState().getUser());
 
 		clientHandler.clearUser();
 
-		assertNull(clientHandler.getGameState().getUser());
+		assertEquals(ClientState.NOT_AUTHENTICATED, clientHandler.getGameState().getState());
+		assertNotNull(clientHandler.getGameState().getUser());
+		assertNotSame(mockUser, clientHandler.getGameState().getUser());
+		assertEquals("defaultUser", clientHandler.getGameState().getUser().getNickname());
 	}
 
 }

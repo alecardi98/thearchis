@@ -4,12 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Field;
+import java.util.List;
+
 import static org.mockito.Mockito.times;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,14 +23,25 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import thearchis.client.gui.ClientObserver;
+import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
-import thearchis.common.game.user.User;
+import thearchis.common.game.deck.Deck;
+import thearchis.common.game.hero.HeroName;
+import thearchis.common.game.state.GameState;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.DeckList;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
 import thearchis.common.message.request.AuthenticationRequest;
 import thearchis.common.message.request.BackNavigationRequest;
-import thearchis.common.message.request.CollectionRequest;
-import thearchis.common.message.request.ShopRequest;
+import thearchis.common.message.request.collection.CollectionRequest;
+import thearchis.common.message.request.collection.CraftDisenchantRequest;
+import thearchis.common.message.request.deckbuilder.BattleDeckRequest;
+import thearchis.common.message.request.deckbuilder.DeckBuilderRequest;
+import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
+import thearchis.common.message.request.shop.BuyRequest;
+import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
 
@@ -51,6 +67,12 @@ class ClientTest {
 	}
 
 	@Test
+	@DisplayName("sendMessage: non invia Message null")
+	void testSendMessageNullMessage() {
+		assertDoesNotThrow(() -> client.sendMessage(null));
+	}
+
+	@Test
 	@DisplayName("Tutti i metodi sendRequest: non sollevano eccezioni anche senza connessione attiva")
 	void testSendRequestsNotConnected() {
 		client.getGameState().setUser(mock(User.class));
@@ -63,6 +85,9 @@ class ClientTest {
 			client.sendBackNavigationRequest();
 			client.sendShopRequest();
 			client.sendBuyRequest(CardSet.CLASSIC_SET);
+			client.sendDeckBuilderRequest();
+			client.sendModifyDeckRequest(mock(Deck.class));
+			client.sendBattleDeckRequest(HeroName.AETHELGARD);
 		});
 	}
 
@@ -75,8 +100,15 @@ class ClientTest {
 
 	@Test
 	@DisplayName("Richieste post-login: con user null non chiamano sendMessage")
-	void testPostLoginRequestsWithNullUser() {
+	void testPostLoginRequestsWithNullUser() throws Exception {
 		Client spyClient = spy(new Client());
+
+		GameState mockGameState = mock(GameState.class);
+		when(mockGameState.getUser()).thenReturn(null);
+
+		Field gameStateField = Client.class.getDeclaredField("gameState");
+		gameStateField.setAccessible(true);
+		gameStateField.set(spyClient, mockGameState);
 
 		spyClient.sendCollectionRequest();
 		spyClient.sendCraftRequest(42);
@@ -84,6 +116,9 @@ class ClientTest {
 		spyClient.sendBackNavigationRequest();
 		spyClient.sendShopRequest();
 		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
+		spyClient.sendDeckBuilderRequest();
+		spyClient.sendModifyDeckRequest(mock(Deck.class));
+		spyClient.sendBattleDeckRequest(HeroName.AETHELGARD);
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -171,12 +206,11 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendCraftRequest: con cardId <= 0 non chiama sendMessage")
+	@DisplayName("sendCraftRequest: con cardId < Card.MINIMUM_ID non chiama sendMessage")
 	void testSendCraftRequestsInvalidCardId() {
 		Client spyClient = createAuthenticatedSpyClient();
 
-		spyClient.sendCraftRequest(0);
-		spyClient.sendCraftRequest(-1);
+		spyClient.sendCraftRequest(Card.MINIMUM_ID - 1);
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -187,23 +221,22 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendCraftRequest(42);
+		spyClient.sendCraftRequest(Card.MINIMUM_ID);
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.CRAFT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionRequest.class, sent.getData());
+		assertInstanceOf(CraftDisenchantRequest.class, sent.getData());
 	}
 
 	@Test
-	@DisplayName("sendDisenchantRequest: con cardId <= 0 non chiama sendMessage")
+	@DisplayName("sendDisenchantRequest: con cardId < Card.MINIMUM_ID non chiama sendMessage")
 	void testSendDisenchantRequestsInvalidCardId() {
 		Client spyClient = createAuthenticatedSpyClient();
 
-		spyClient.sendDisenchantRequest(0);
-		spyClient.sendDisenchantRequest(-1);
+		spyClient.sendDisenchantRequest(Card.MINIMUM_ID - 1);
 
 		verify(spyClient, never()).sendMessage(any());
 	}
@@ -214,14 +247,14 @@ class ClientTest {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendDisenchantRequest(42);
+		spyClient.sendDisenchantRequest(Card.MINIMUM_ID);
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
 
 		Message sent = (Message) msgCaptor.getValue();
 		assertEquals(MessageType.DISENCHANT_REQUEST, sent.getType());
-		assertInstanceOf(CollectionRequest.class, sent.getData());
+		assertInstanceOf(CraftDisenchantRequest.class, sent.getData());
 	}
 
 	@Test
@@ -241,31 +274,117 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("sendBuyRequest: con set null o BASE_SET non chiama sendMessage")
+	@DisplayName("sendBuyRequest: con set null o non acquistabile non chiama sendMessage")
 	void testSendBuyRequestsInvalidSet() {
 		Client spyClient = createAuthenticatedSpyClient();
 
 		spyClient.sendBuyRequest(null);
-		spyClient.sendBuyRequest(CardSet.BASE_SET);
+		for (CardSet set : CardSet.values()) {
+			if (!set.isSetBuyable()) {
+				spyClient.sendBuyRequest(set);
+			}
+		}
 
 		verify(spyClient, never()).sendMessage(any());
 	}
 
 	@Test
-	@DisplayName("sendBuyRequest: con set valido costruisce il Message BUY_REQUEST corretto")
+	@DisplayName("sendBuyRequest: con set validi costruisce i Message BUY_REQUEST corretti")
 	void testSendBuyRequestSuccess() {
 		Client spyClient = createAuthenticatedSpyClient();
 		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
 
-		spyClient.sendBuyRequest(CardSet.CLASSIC_SET);
+		List<CardSet> buyableSets = java.util.Arrays.stream(CardSet.values()).filter(CardSet::isSetBuyable).toList();
+
+		for (CardSet set : buyableSets) {
+			spyClient.sendBuyRequest(set);
+		}
+
+		verify(spyClient, times(buyableSets.size())).sendMessage(msgCaptor.capture());
+		List<Object> sentMessages = msgCaptor.getAllValues();
+		assertEquals(buyableSets.size(), sentMessages.size());
+
+		for (int i = 0; i < buyableSets.size(); i++) {
+			assertInstanceOf(Message.class, sentMessages.get(i));
+			Message sent = (Message) sentMessages.get(i);
+			assertEquals(MessageType.BUY_REQUEST, sent.getType());
+			assertInstanceOf(BuyRequest.class, sent.getData());
+			assertEquals(buyableSets.get(i), ((BuyRequest) sent.getData()).getSet());
+		}
+	}
+
+	@Test
+	@DisplayName("sendDeckBuilderRequest: con user autenticato costruisce il Message DECKBUILDER_REQUEST corretto")
+	void testSendDeckBuilderRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendDeckBuilderRequest();
 
 		verify(spyClient).sendMessage(msgCaptor.capture());
 		assertInstanceOf(Message.class, msgCaptor.getValue());
 
 		Message sent = (Message) msgCaptor.getValue();
-		assertEquals(MessageType.BUY_REQUEST, sent.getType());
-		assertInstanceOf(ShopRequest.class, sent.getData());
-		assertEquals(CardSet.CLASSIC_SET, ((ShopRequest) sent.getData()).getSet());
+		assertEquals(MessageType.DECKBUILDER_REQUEST, sent.getType());
+		assertInstanceOf(DeckBuilderRequest.class, sent.getData());
+	}
+
+	@Test
+	@DisplayName("sendModifyDeckRequest: con deck null non chiama sendMessage")
+	void testSendModifyDeckRequestNullDeck() {
+		Client spyClient = createAuthenticatedSpyClient();
+
+		spyClient.sendModifyDeckRequest(null);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendModifyDeckRequest: con deck valido costruisce il Message MODIFYDECK_REQUEST corretto")
+	void testSendModifyDeckRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		Deck mockDeck = mock(Deck.class);
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendModifyDeckRequest(mockDeck);
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.MODIFYDECK_REQUEST, sent.getType());
+		assertInstanceOf(ModifyDeckRequest.class, sent.getData());
+		assertEquals(mockDeck, ((ModifyDeckRequest) sent.getData()).getDeck());
+	}
+
+	@Test
+	@DisplayName("sendBattleDeckRequest: con hero null o non giocabile non chiama sendMessage")
+	void testSendBattleDeckRequestInvalidHero() {
+		Client spyClient = createAuthenticatedSpyClient();
+
+		spyClient.sendBattleDeckRequest(null);
+		spyClient.sendBattleDeckRequest(HeroName.NONE);
+
+		verify(spyClient, never()).sendMessage(any());
+	}
+
+	@Test
+	@DisplayName("sendBattleDeckRequest: con hero valido costruisce il Message BATTLEDECK_REQUEST corretto")
+	void testSendBattleDeckRequestSuccess() {
+		Client spyClient = createAuthenticatedSpyClient();
+		HeroName playableHero = java.util.Arrays.stream(HeroName.values()).filter(HeroName::isPlayable).findFirst()
+				.orElseThrow();
+		ArgumentCaptor<Object> msgCaptor = ArgumentCaptor.forClass(Object.class);
+
+		spyClient.sendBattleDeckRequest(playableHero);
+
+		verify(spyClient).sendMessage(msgCaptor.capture());
+		assertInstanceOf(Message.class, msgCaptor.getValue());
+
+		Message sent = (Message) msgCaptor.getValue();
+		assertEquals(MessageType.BATTLEDECK_REQUEST, sent.getType());
+		assertInstanceOf(BattleDeckRequest.class, sent.getData());
+		assertEquals(playableHero, ((BattleDeckRequest) sent.getData()).getHero());
 	}
 
 	@Test
@@ -285,15 +404,17 @@ class ClientTest {
 	}
 
 	@Test
-	@DisplayName("clearUser: azzera l'utente locale del Client impostandolo a null")
+	@DisplayName("clearUser: ripristina il GameState con defaultUser")
 	void testClearUser() {
-		User mockUser = mock(User.class);
-		client.getGameState().setUser(mockUser);
-		assertNotNull(client.getGameState().getUser());
+		GameState previousGameState = client.getGameState();
+		User customUser = new User("custom", 10, new Collection(0), new DeckList(), 1, 0);
+		previousGameState.setUser(customUser);
 
 		client.clearUser();
 
-		assertNull(client.getGameState().getUser());
+		assertNotSame(previousGameState, client.getGameState());
+		assertNotNull(client.getGameState().getUser());
+		assertEquals("defaultUser", client.getGameState().getUser().getNickname());
 	}
 
 	@Test
@@ -320,6 +441,16 @@ class ClientTest {
 			client.addObserver(null);
 			client.notifyObservers(result);
 		});
+	}
+
+	@Test
+	@DisplayName("notifyObservers: con result null non notifica gli observer")
+	void testNotifyObserversNullResult() {
+		ClientObserver observer = mock(ClientObserver.class);
+		client.addObserver(observer);
+
+		assertDoesNotThrow(() -> client.notifyObservers(null));
+		verify(observer, never()).onServerResponse(any());
 	}
 
 	@Test

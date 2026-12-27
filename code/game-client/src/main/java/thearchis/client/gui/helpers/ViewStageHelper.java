@@ -318,4 +318,11 @@ public class ViewStageHelper {
 		});
 	}
 
+	/*
+	 * Getter & Setter
+	 */
+	public Stage getStage() {
+		return stage;
+	}
+
 }

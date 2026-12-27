@@ -52,6 +52,7 @@ public class MessageDispatcher {
 		this.deckBuilderController = new DeckBuilderController(deckBuilderRepository);
 
 		this.matchController = new MatchController();
+
 		this.backNavigationController = new BackNavigationController();
 	}
 
@@ -68,7 +69,7 @@ public class MessageDispatcher {
 
 		if (!(msg.getType() instanceof MessageType type)) {
 			logger.warn("Client #{} : dispatch : Messaggio non di tipo " + MessageType.class.getSimpleName()
-					+ "ricevuto. Non Processato.", clientId);
+					+ " ricevuto. Non Processato.", clientId);
 			sendBadRequestResponse(clientHandler, null);
 			return;
 		}
@@ -85,12 +86,19 @@ public class MessageDispatcher {
 		switch (type) {
 		case REGISTER_REQUEST -> authenticationController.handleRegister(clientHandler, msg);
 		case LOGIN_REQUEST -> authenticationController.handleLogin(clientHandler, msg);
+
 		case COLLECTION_REQUEST -> collectionController.handleCollectionRequest(clientHandler, msg);
 		case CRAFT_REQUEST -> collectionController.handleCraftRequest(clientHandler, msg);
 		case DISENCHANT_REQUEST -> collectionController.handleDisenchantRequest(clientHandler, msg);
+
 		case BACKNAVIGATION_REQUEST -> backNavigationController.handleBackNavigationRequest(clientHandler, msg);
+
 		case SHOP_REQUEST -> shopController.handleShopRequest(clientHandler, msg);
 		case BUY_REQUEST -> shopController.handleBuyRequest(clientHandler, msg);
+
+		case DECKBUILDER_REQUEST -> deckBuilderController.handleDeckBuilderRequest(clientHandler, msg);
+		case MODIFYDECK_REQUEST -> deckBuilderController.handleModifyDeckRequest(clientHandler, msg);
+		case BATTLEDECK_REQUEST -> deckBuilderController.handleBattleDeckRequest(clientHandler, msg);
 
 		default ->
 			logger.error("Client #{} : dispatch : tipo di messaggio {} sconosciuto. Non processato.", clientId, type);
@@ -103,15 +111,17 @@ public class MessageDispatcher {
 	 */
 	private boolean isAllowedInState(MessageType type, ClientState state) {
 		return switch (state) {
-		case NOT_AUTHENTICATED -> type == MessageType.REGISTER_REQUEST || type == MessageType.LOGIN_REQUEST ;
+		case NOT_AUTHENTICATED -> type == MessageType.REGISTER_REQUEST || type == MessageType.LOGIN_REQUEST;
 		case MAIN_MENU -> type == MessageType.COLLECTION_REQUEST || type == MessageType.SHOP_REQUEST
-				|| type == MessageType.BACKNAVIGATION_REQUEST;
+				|| type == MessageType.DECKBUILDER_REQUEST || type == MessageType.BACKNAVIGATION_REQUEST;
 		case IN_COLLECTION -> type == MessageType.CRAFT_REQUEST || type == MessageType.DISENCHANT_REQUEST
 				|| type == MessageType.BACKNAVIGATION_REQUEST;
 		case IN_SHOP -> type == MessageType.BUY_REQUEST || type == MessageType.BACKNAVIGATION_REQUEST;
+		case IN_DECKBUILDER -> type == MessageType.MODIFYDECK_REQUEST || type == MessageType.BATTLEDECK_REQUEST
+				|| type == MessageType.BACKNAVIGATION_REQUEST;
 
-		// TODO aggiungere BACKNAVIGATION_REQUEST ai menu che lo consentono, aggiungere
-		// IN_DECK_BUILDER, IN_QUEUE, IN_GAME
+		// TODO aggiungere IN_QUEUE, IN_GAME
+		// TODO aggiungere BACKNAVIGATION_REQUEST ai menu che lo consentono
 
 		default -> false;
 		};
@@ -121,11 +131,17 @@ public class MessageDispatcher {
 		MessageType responseType = switch (type) {
 		case REGISTER_REQUEST -> MessageType.REGISTER_RESPONSE;
 		case LOGIN_REQUEST -> MessageType.LOGIN_RESPONSE;
+
 		case COLLECTION_REQUEST -> MessageType.COLLECTION_RESPONSE;
 		case CRAFT_REQUEST -> MessageType.CRAFT_RESPONSE;
 		case DISENCHANT_REQUEST -> MessageType.DISENCHANT_RESPONSE;
+
 		case SHOP_REQUEST -> MessageType.SHOP_RESPONSE;
 		case BUY_REQUEST -> MessageType.BUY_RESPONSE;
+
+		case DECKBUILDER_REQUEST -> MessageType.DECKBUILDER_RESPONSE;
+		case MODIFYDECK_REQUEST -> MessageType.MODIFYDECK_RESPONSE;
+		case BATTLEDECK_REQUEST -> MessageType.BATTLEDECK_RESPONSE;
 
 		case BACKNAVIGATION_REQUEST -> MessageType.BACKNAVIGATION_RESPONSE;
 

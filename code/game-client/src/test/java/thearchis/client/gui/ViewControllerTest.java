@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -31,10 +32,10 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import thearchis.client.handler.Client;
-import thearchis.common.game.card.Card;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
-import thearchis.common.game.user.User;
+import thearchis.common.game.state.user.Collection;
+import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
 import thearchis.common.message.response.OperationStatus;
@@ -104,6 +105,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("Costruttore: con stage null crea uno Stage e registra il controller come observer")
 	void testConstructorWithNullStageCreatesStageAndRegistersObserver() throws Exception {
 		Client localClient = mock(Client.class);
 		AtomicReference<ViewController> controllerRef = new AtomicReference<>();
@@ -118,6 +120,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("BACKNAVIGATION_OK: torna al menu principale quando lo stato è MAIN_MENU")
 	void testBackNavigationToMainMenu() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.MAIN_MENU);
@@ -131,6 +134,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("BACKNAVIGATION_OK: torna alla schermata di accesso quando lo stato è NOT_AUTHENTICATED")
 	void testBackNavigationToNotAuthenticated() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
@@ -145,6 +149,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("LOGIN_OK: passa alla vista del menu principale mostrando il pulsante Logout")
 	void testLoginOkSwitchesToMainMenuControls() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.LOGIN_OK, null));
 		flushFxThread();
@@ -164,6 +169,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("REGISTER_OK: mostra il dialogo di conferma registrazione")
 	void testRegisterOkShowsSuccessMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.REGISTER_OK, null));
 		flushFxThread();
@@ -173,6 +179,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("NICKNAME_ALREADY_EXISTS: mostra il dialogo di errore nickname già esistente")
 	void testNicknameAlreadyExistsShowsErrorMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.NICKNAME_ALREADY_EXISTS, null));
 		flushFxThread();
@@ -182,6 +189,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("INVALID_CREDENTIALS: mostra il dialogo di errore credenziali non valide")
 	void testInvalidCredentialsShowsErrorMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.INVALID_CREDENTIALS, null));
 		flushFxThread();
@@ -191,6 +199,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("ALREADY_LOGGED_IN: mostra il dialogo di errore utente già loggato")
 	void testAlreadyLoggedInShowsErrorMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.ALREADY_LOGGED_IN, null));
 		flushFxThread();
@@ -200,6 +209,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("BAD_REQUEST: mostra il dialogo di errore richiesta non valida")
 	void testBadRequestShowsErrorMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.BAD_REQUEST, null));
 		flushFxThread();
@@ -209,6 +219,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("DB_ERROR: mostra il dialogo di errore del server")
 	void testDbErrorShowsErrorMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.DB_ERROR, null));
 		flushFxThread();
@@ -218,6 +229,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("BACKNAVIGATION_OK: mostra errore per stato non gestito come IN_SHOP")
 	void testBackNavigationUnhandledStateShowsErrorMessage() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.IN_SHOP);
@@ -229,6 +241,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("Chiusura finestra: in MAIN_MENU disconnette il client senza consumare l'evento")
 	void testCloseWindowWhenInMainMenuDisconnectsClient() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.MAIN_MENU);
@@ -246,6 +259,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("Chiusura finestra: in IN_SHOP consuma l'evento e non disconnette il client")
 	void testCloseWindowWhenInShopConsumesEventAndDoesNotDisconnect() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.IN_SHOP);
@@ -264,6 +278,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("Chiusura finestra: con GameState null disconnette il client")
 	void testCloseWindowWhenGameStateIsNullDisconnectsClient() throws Exception {
 		when(client.getGameState()).thenReturn(null);
 		WindowEvent closeEvent = new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST);
@@ -280,6 +295,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("BACKNAVIGATION_OK: dal menu principale torna alla schermata di accesso con pulsante Login")
 	void testBackNavigationFromMainMenuToAuthenticationSwitchesControls() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.LOGIN_OK, null));
 		flushFxThread();
@@ -305,6 +321,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("Chiusura finestra: in NOT_AUTHENTICATED disconnette il client")
 	void testCloseWindowWhenNotAuthenticatedDisconnectsClient() throws Exception {
 		when(client.getGameState()).thenReturn(gameState);
 		when(gameState.getState()).thenReturn(ClientState.NOT_AUTHENTICATED);
@@ -322,6 +339,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("SHOP_OK: passa alla vista negozio mostrando saldo monete e pulsante Indietro")
 	void testShopOkSwitchesToShopViewControls() throws Exception {
 		User user = mock(User.class);
 		when(user.getCoins()).thenReturn(150);
@@ -353,6 +371,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("NOT_ENOUGH_COINS: mostra il dialogo di errore monete non sufficienti")
 	void testNotEnoughCoinsShowsErrorMessage() throws Exception {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null));
 		flushFxThread();
@@ -362,6 +381,7 @@ class ViewControllerTest {
 	}
 
 	@Test
+	@DisplayName("BUY_OK: aggiorna il saldo monete e apre il dialogo con gli ID delle carte sbustate")
 	void testBuyOkUpdatesCoinsAndOpensPackDialog() throws Exception {
 		User user = mock(User.class);
 		when(user.getCoins()).thenReturn(150, 250);
@@ -371,9 +391,7 @@ class ViewControllerTest {
 		viewController.onServerResponse(new OperationResult<>(OperationStatus.SHOP_OK, null));
 		flushFxThread();
 
-		Card openedCard = mock(Card.class);
-		List<Card> openedCards = new ArrayList<>();
-		openedCards.add(openedCard);
+		List<Integer> openedCards = List.of(10, 25);
 		BuyResponse buyResponse = mock(BuyResponse.class);
 		when(buyResponse.getCards()).thenReturn(openedCards);
 
@@ -393,6 +411,158 @@ class ViewControllerTest {
 
 		closeSecondaryWindows();
 		assertTrue(updatedCoinsRef.get());
+	}
+
+	@Test
+	@DisplayName("COLLECTION_OK: passa alla vista collezione mostrando il pulsante Indietro")
+	void testCollectionOkSwitchesToCollectionViewControls() throws Exception {
+		User user = mock(User.class);
+		Collection collection = mock(Collection.class);
+		when(collection.getDust()).thenReturn(200);
+		when(user.getCollection()).thenReturn(collection);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.COLLECTION_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof Button button && "Indietro".equals(button.getText())) {
+					hasBackButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasBackButtonRef.get());
+	}
+
+	@Test
+	@DisplayName("CRAFT_OK e DISENCHANT_OK: aggiornano la vista collezione senza errori")
+	void testCraftAndDisenchantOkRefreshCollectionView() throws Exception {
+		User user = mock(User.class);
+		Collection collection = mock(Collection.class);
+		when(collection.getDust()).thenReturn(200);
+		when(user.getCollection()).thenReturn(collection);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.COLLECTION_OK, null));
+		flushFxThread();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.CRAFT_OK, null));
+		flushFxThread();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DISENCHANT_OK, null));
+		flushFxThread();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	@Test
+	@DisplayName("NOT_ENOUGH_DUST e CARD_NOT_OWNED: mostrano i rispettivi dialoghi di errore")
+	void testCollectionErrorsShowDialogs() throws Exception {
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.NOT_ENOUGH_DUST, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	@Test
+	@DisplayName("DECKBUILDER_OK: passa alla vista deck builder mostrando il pulsante Indietro")
+	void testDeckBuilderOkSwitchesToDeckBuilderViewControls() throws Exception {
+		User user = mock(User.class);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof Button button && "Indietro".equals(button.getText())) {
+					hasBackButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasBackButtonRef.get());
+	}
+
+	@Test
+	@DisplayName("MODIFYDECK_OK: mostra il dialogo di conferma e ricarica il working deck")
+	void testModifyDeckOkShowsDialogAndReloadsWorkingDeck() throws Exception {
+		User user = mock(User.class);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> foundDialogRef = new AtomicReference<>(false);
+		Thread closer = startSecondaryWindowCloser(foundDialogRef);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.MODIFYDECK_OK, null));
+		flushFxThread();
+		closer.join(2000);
+
+		assertTrue(foundDialogRef.get());
+	}
+
+	@Test
+	@DisplayName("BATTLEDECK_OK: mostra il dialogo di conferma e aggiorna l'editor")
+	void testBattleDeckOkShowsDialogAndRefreshesEditor() throws Exception {
+		User user = mock(User.class);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> foundDialogRef = new AtomicReference<>(false);
+		Thread closer = startSecondaryWindowCloser(foundDialogRef);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BATTLEDECK_OK, null));
+		flushFxThread();
+		closer.join(2000);
+
+		assertTrue(foundDialogRef.get());
+	}
+
+	@Test
+	@DisplayName("DECK_NOT_VALID e BATTLEDECK_NOT_VALID: mostrano i dialoghi di errore")
+	void testDeckValidationErrorsShowDialogs() throws Exception {
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECK_NOT_VALID, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BATTLEDECK_NOT_VALID, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	private void closeSecondaryWindowsWithFlag(AtomicReference<Boolean> foundRef) {
+		List<Window> openWindows = new ArrayList<>(Window.getWindows());
+		for (int i = openWindows.size() - 1; i >= 0; i--) {
+			Window window = openWindows.get(i);
+			if (window != null && window != stage && window.isShowing()) {
+				foundRef.set(true);
+				window.hide();
+			}
+		}
 	}
 
 	private void closeSecondaryWindows() throws Exception {
@@ -429,6 +599,32 @@ class ViewControllerTest {
 			}
 			throw new RuntimeException(errorRef.get());
 		}
+	}
+
+	private Thread startSecondaryWindowCloser(AtomicReference<Boolean> foundRef) {
+		Thread closer = new Thread(() -> {
+			long deadline = System.currentTimeMillis() + 2000;
+			while (System.currentTimeMillis() < deadline && !foundRef.get()) {
+				CountDownLatch stepLatch = new CountDownLatch(1);
+				Platform.runLater(() -> {
+					try {
+						closeSecondaryWindowsWithFlag(foundRef);
+					} finally {
+						stepLatch.countDown();
+					}
+				});
+				try {
+					stepLatch.await(100, TimeUnit.MILLISECONDS);
+					Thread.sleep(25);
+				} catch (InterruptedException ignored) {
+					Thread.currentThread().interrupt();
+					break;
+				}
+			}
+		});
+		closer.setDaemon(true);
+		closer.start();
+		return closer;
 	}
 
 	private void flushFxThread() throws Exception {
