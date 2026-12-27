@@ -117,6 +117,10 @@ public class Deck implements Serializable {
 	/*
 	 * Getter & Setter
 	 */
+	public int getMaxDeckSize() {
+		return MAX_DECK_SIZE;
+	}
+
 	public HeroName getHero() {
 		return hero;
 	}

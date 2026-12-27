@@ -192,3 +192,41 @@
 .dialog-pane.auth-root {
     -fx-background-color: rgba(38, 43, 54, 0.92);
 }
+
+.deck-list-scroll,
+.deck-list-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-control-inner-background: transparent;
+    -fx-box-background: transparent;
+}
+
+.deck-list-container {
+    -fx-background-color: transparent;
+    -fx-padding: 8px;
+}
+
+.deck-card-row {
+    -fx-alignment: CENTER_LEFT;
+    -fx-max-width: Infinity;
+}
+
+.hero-sword-fallback {
+    -fx-text-fill: #f0b90b;
+    -fx-font-weight: bold;
+}
+
+.preview-popup-root {
+    -fx-background-color: transparent;
+}
+
+.deck-card-row {
+	-fx-background-size: 100% 100%;
+	-fx-background-position: center center;
+	-fx-background-repeat: no-repeat;
+}
+
+.deck-card-disabled,
+.button:disabled {
+	-fx-opacity: 0.42;
+}

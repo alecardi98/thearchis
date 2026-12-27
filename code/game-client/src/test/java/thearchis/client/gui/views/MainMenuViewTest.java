@@ -140,6 +140,38 @@ class MainMenuViewTest {
 	}
 
 	@Test
+	@DisplayName("Collezione: invia richiesta collezione al client")
+	void testCollectionButtonSendsCollectionRequest() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && "Collezione".equals(btn.getText())) {
+					btn.fire();
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		verify(client, times(1)).sendCollectionRequest();
+	}
+
+	@Test
+	@DisplayName("Mazzi: invia richiesta deck builder al client")
+	void testDecksButtonSendsDeckBuilderRequest() throws Exception {
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && "Mazzi".equals(btn.getText())) {
+					btn.fire();
+					break;
+				}
+			}
+		});
+		flushFxThread();
+
+		verify(client, times(1)).sendDeckBuilderRequest();
+	}
+
+	@Test
 	@DisplayName("Shop: invia richiesta shop al client")
 	void testShopButtonSendsShopRequest() throws Exception {
 		runOnFxThread(() -> {
@@ -175,11 +207,8 @@ class MainMenuViewTest {
 	void testUnwiredMenuButtonsDoNotThrowOrCallClient() throws Exception {
 		runOnFxThread(() -> {
 			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
-				if (node instanceof Button btn) {
-					String text = btn.getText();
-					if ("Cerca Partita".equals(text) || "Mazzi".equals(text)) {
-						btn.fire();
-					}
+				if (node instanceof Button btn && "Cerca Partita".equals(btn.getText())) {
+					btn.fire();
 				}
 			}
 		});

@@ -3,10 +3,14 @@ package thearchis.client.gui;
 import java.util.List;
 
 import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonType;
 import javafx.stage.Stage;
 import thearchis.client.gui.helpers.ViewStageHelper;
 import thearchis.client.gui.views.AuthenticationView;
 import thearchis.client.gui.views.CollectionView;
+import thearchis.client.gui.views.DeckBuilderView;
 import thearchis.client.gui.helpers.CardViewHelper;
 import thearchis.client.gui.views.MainMenuView;
 import thearchis.client.gui.views.ShopView;
@@ -22,6 +26,7 @@ public class ViewController implements ClientObserver {
 	private final MainMenuView mainMenuView;
 	private final ShopView shopView;
 	private final CollectionView collectionView;
+	private final DeckBuilderView deckBuilderView;
 
 	private final Client client;
 	private final Stage stage;
@@ -42,6 +47,7 @@ public class ViewController implements ClientObserver {
 		this.mainMenuView = new MainMenuView(this.client, this.viewStageHelper);
 		this.shopView = new ShopView(this.client, this.viewStageHelper, cardViewHelper);
 		this.collectionView = new CollectionView(this.client, this.viewStageHelper, cardViewHelper);
+		this.deckBuilderView = new DeckBuilderView(this.client, this.viewStageHelper, cardViewHelper);
 
 		this.client.addObserver(this);
 	}
@@ -75,6 +81,12 @@ public class ViewController implements ClientObserver {
 		});
 	}
 
+	public void showDeckBuilderView() {
+		Platform.runLater(() -> {
+			deckBuilderView.start();
+		});
+	}
+
 	@Override
 	public void onServerResponse(OperationResult<?> result) {
 		switch (result.getStatus()) {
@@ -101,6 +113,29 @@ public class ViewController implements ClientObserver {
 		case NOT_ENOUGH_DUST -> viewStageHelper.showErrorDialog("Polvere non sufficiente.");
 		case DISENCHANT_OK -> Platform.runLater(() -> collectionView.refreshCollectionView());
 		case CARD_NOT_OWNED -> viewStageHelper.showErrorDialog("Carta non posseduta.");
+
+		case DECKBUILDER_OK -> showDeckBuilderView();
+		case MODIFYDECK_OK -> Platform.runLater(() -> {
+			ButtonType okButton = new ButtonType("Ok");
+			Alert alert = new Alert(AlertType.INFORMATION, "Mazzo aggiornato con successo.", okButton);
+			alert.setTitle("Successo");
+			alert.setHeaderText(null);
+			viewStageHelper.configureAlert(alert);
+			alert.showAndWait();
+			deckBuilderView.reloadWorkingDeck();
+		});
+		case DECK_NOT_VALID -> viewStageHelper.showErrorDialog("Mazzo non valido.");
+		case BATTLEDECK_OK -> Platform.runLater(() -> {
+			ButtonType okButton = new ButtonType("Ok");
+			Alert alert = new Alert(AlertType.INFORMATION, "Mazzo da battaglia impostato con successo.", okButton);
+			alert.setTitle("Successo");
+			alert.setHeaderText(null);
+			viewStageHelper.configureAlert(alert);
+			alert.showAndWait();
+			deckBuilderView.refreshDeckEditor();
+		});
+		case BATTLEDECK_NOT_VALID -> viewStageHelper.showErrorDialog("Mazzo non valido come mazzo da battaglia.");
+
 		case BACKNAVIGATION_OK -> handleBackNavigation();
 
 		case BAD_REQUEST -> viewStageHelper.showErrorDialog("Richiesta non valida.");
@@ -115,7 +150,7 @@ public class ViewController implements ClientObserver {
 			if (!canCloseWindow()) {
 				event.consume();
 				viewStageHelper.showErrorDialog(
-						"Puoi chiudere il gioco solo dalla schermata di accesso o dal menu principale.");
+						"Puoi chiudere il gioco solo dalla schermata di accesso e dal menu principale.");
 				return;
 			}
 			client.serverDisconnection();

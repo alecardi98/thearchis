@@ -34,6 +34,7 @@ import javafx.stage.WindowEvent;
 import thearchis.client.handler.Client;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.game.state.GameState;
+import thearchis.common.game.state.user.Collection;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;
@@ -412,6 +413,158 @@ class ViewControllerTest {
 		assertTrue(updatedCoinsRef.get());
 	}
 
+	@Test
+	@DisplayName("COLLECTION_OK: passa alla vista collezione mostrando il pulsante Indietro")
+	void testCollectionOkSwitchesToCollectionViewControls() throws Exception {
+		User user = mock(User.class);
+		Collection collection = mock(Collection.class);
+		when(collection.getDust()).thenReturn(200);
+		when(user.getCollection()).thenReturn(collection);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.COLLECTION_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof Button button && "Indietro".equals(button.getText())) {
+					hasBackButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasBackButtonRef.get());
+	}
+
+	@Test
+	@DisplayName("CRAFT_OK e DISENCHANT_OK: aggiornano la vista collezione senza errori")
+	void testCraftAndDisenchantOkRefreshCollectionView() throws Exception {
+		User user = mock(User.class);
+		Collection collection = mock(Collection.class);
+		when(collection.getDust()).thenReturn(200);
+		when(user.getCollection()).thenReturn(collection);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.COLLECTION_OK, null));
+		flushFxThread();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.CRAFT_OK, null));
+		flushFxThread();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DISENCHANT_OK, null));
+		flushFxThread();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	@Test
+	@DisplayName("NOT_ENOUGH_DUST e CARD_NOT_OWNED: mostrano i rispettivi dialoghi di errore")
+	void testCollectionErrorsShowDialogs() throws Exception {
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.NOT_ENOUGH_DUST, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.CARD_NOT_OWNED, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	@Test
+	@DisplayName("DECKBUILDER_OK: passa alla vista deck builder mostrando il pulsante Indietro")
+	void testDeckBuilderOkSwitchesToDeckBuilderViewControls() throws Exception {
+		User user = mock(User.class);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> hasBackButtonRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			var root = stage.getScene().getRoot();
+			for (var node : root.lookupAll(".button")) {
+				if (node instanceof Button button && "Indietro".equals(button.getText())) {
+					hasBackButtonRef.set(true);
+					break;
+				}
+			}
+		});
+
+		assertTrue(hasBackButtonRef.get());
+	}
+
+	@Test
+	@DisplayName("MODIFYDECK_OK: mostra il dialogo di conferma e ricarica il working deck")
+	void testModifyDeckOkShowsDialogAndReloadsWorkingDeck() throws Exception {
+		User user = mock(User.class);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> foundDialogRef = new AtomicReference<>(false);
+		Thread closer = startSecondaryWindowCloser(foundDialogRef);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.MODIFYDECK_OK, null));
+		flushFxThread();
+		closer.join(2000);
+
+		assertTrue(foundDialogRef.get());
+	}
+
+	@Test
+	@DisplayName("BATTLEDECK_OK: mostra il dialogo di conferma e aggiorna l'editor")
+	void testBattleDeckOkShowsDialogAndRefreshesEditor() throws Exception {
+		User user = mock(User.class);
+		when(client.getGameState()).thenReturn(gameState);
+		when(gameState.getUser()).thenReturn(user);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECKBUILDER_OK, null));
+		flushFxThread();
+
+		AtomicReference<Boolean> foundDialogRef = new AtomicReference<>(false);
+		Thread closer = startSecondaryWindowCloser(foundDialogRef);
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BATTLEDECK_OK, null));
+		flushFxThread();
+		closer.join(2000);
+
+		assertTrue(foundDialogRef.get());
+	}
+
+	@Test
+	@DisplayName("DECK_NOT_VALID e BATTLEDECK_NOT_VALID: mostrano i dialoghi di errore")
+	void testDeckValidationErrorsShowDialogs() throws Exception {
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.DECK_NOT_VALID, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		viewController.onServerResponse(new OperationResult<>(OperationStatus.BATTLEDECK_NOT_VALID, null));
+		flushFxThread();
+		closeSecondaryWindows();
+
+		assertEquals("Thearchis®", stage.getTitle());
+	}
+
+	private void closeSecondaryWindowsWithFlag(AtomicReference<Boolean> foundRef) {
+		List<Window> openWindows = new ArrayList<>(Window.getWindows());
+		for (int i = openWindows.size() - 1; i >= 0; i--) {
+			Window window = openWindows.get(i);
+			if (window != null && window != stage && window.isShowing()) {
+				foundRef.set(true);
+				window.hide();
+			}
+		}
+	}
+
 	private void closeSecondaryWindows() throws Exception {
 		runOnFxThread(() -> {
 			List<Window> openWindows = new ArrayList<>(Window.getWindows());
@@ -446,6 +599,32 @@ class ViewControllerTest {
 			}
 			throw new RuntimeException(errorRef.get());
 		}
+	}
+
+	private Thread startSecondaryWindowCloser(AtomicReference<Boolean> foundRef) {
+		Thread closer = new Thread(() -> {
+			long deadline = System.currentTimeMillis() + 2000;
+			while (System.currentTimeMillis() < deadline && !foundRef.get()) {
+				CountDownLatch stepLatch = new CountDownLatch(1);
+				Platform.runLater(() -> {
+					try {
+						closeSecondaryWindowsWithFlag(foundRef);
+					} finally {
+						stepLatch.countDown();
+					}
+				});
+				try {
+					stepLatch.await(100, TimeUnit.MILLISECONDS);
+					Thread.sleep(25);
+				} catch (InterruptedException ignored) {
+					Thread.currentThread().interrupt();
+					break;
+				}
+			}
+		});
+		closer.setDaemon(true);
+		closer.start();
+		return closer;
 	}
 
 	private void flushFxThread() throws Exception {

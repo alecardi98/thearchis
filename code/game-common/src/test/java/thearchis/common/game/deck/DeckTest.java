@@ -219,6 +219,14 @@ class DeckTest {
 	}
 
 	@Test
+	@DisplayName("getMaxGetSize: restituisce MAX_GET_SIZE")
+	void testGetMaxDeckSize() {
+		HeroName hero = getPlayableHero();
+		Deck deck = new Deck(hero);
+		assertEquals(30, deck.getMaxDeckSize());
+	}
+
+	@Test
 	@DisplayName("getHero: restituisce l'eroe del mazzo")
 	void testGetHero() {
 		HeroName hero = getPlayableHero();
