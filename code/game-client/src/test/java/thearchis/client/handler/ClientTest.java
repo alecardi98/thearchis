@@ -22,7 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.Card;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;

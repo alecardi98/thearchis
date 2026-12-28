@@ -73,7 +73,8 @@ public class ShopRepository {
 		try {
 			if (nickname == null || nickname.isBlank() || drawnCards == null || cost < 0) {
 				logger.warn("buyPack : Acquisto pacchetto fallito (parametri non validi).");
-				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
 			}
 
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
@@ -81,31 +82,36 @@ public class ShopRepository {
 
 			if (userDoc == null) {
 				logger.warn("Utente {} : buyPack : Utente non trovato nel DB.", nickname);
-				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
 			}
 
 			User user = documentMapper.fromDocToUser(userDoc);
 			if (user == null) {
 				logger.error("Utente {} : buyPack : Documento utente corrotto o non valido.", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
 			if (!user.alterCoins(-cost)) {
 				logger.warn("Utente {} : buyPack : Monete insufficienti (costo richiesto: {}, possedute: {}).",
 						nickname, cost, user.getCoins());
-				return new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null);
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.NOT_ENOUGH_COINS, null);
+				return result;
 			}
 
 			Collection collection = user.getCollection();
 			if (collection == null) {
 				logger.error("Utente {} : buyPack : Collezione utente nulla.", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
 			for (Integer card : drawnCards) {
 				if (card == null) {
 					logger.error("Utente {} : buyPack : Carta nulla nella lista sbustata.", nickname);
-					return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+					OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+					return result;
 				}
 				collection.addCard(card);
 			}
@@ -113,7 +119,8 @@ public class ShopRepository {
 			Document updatedCollectionDoc = documentMapper.fromCollectionToDoc(collection);
 			if (updatedCollectionDoc == null) {
 				logger.error("Utente {} : buyPack : Errore durante la serializzazione della collezione.", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
 			usersCollection.updateOne(Filters.eq("nickname", nickname), Updates
@@ -121,14 +128,16 @@ public class ShopRepository {
 
 			BuyResponse buyResponse = new BuyResponse(user.getCoins(), collection, drawnCards);
 			logger.info("Utente {} : buyPack : Pacchetto acquistato (nuove monete: {}).", nickname, user.getCoins());
-			return new OperationResult<>(OperationStatus.BUY_OK, buyResponse);
-
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.BUY_OK, buyResponse);
+			return result;
 		} catch (ClassCastException e) {
 			logger.error("Utente {} : buyPack : Tipo campo non valido ({}).", nickname, e.getMessage());
-			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			return result;
 		} catch (MongoException e) {
 			logger.error("Utente {} : buyPack : Errore database ({}).", nickname, e.getMessage());
-			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<BuyResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			return result;
 		}
 	}
 

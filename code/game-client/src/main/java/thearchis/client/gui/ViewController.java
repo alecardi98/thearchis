@@ -15,6 +15,7 @@ import thearchis.client.gui.helpers.CardViewHelper;
 import thearchis.client.gui.views.MainMenuView;
 import thearchis.client.gui.views.ShopView;
 import thearchis.client.handler.Client;
+import thearchis.client.handler.ClientObserver;
 import thearchis.common.game.state.ClientState;
 import thearchis.common.message.response.BuyResponse;
 import thearchis.common.message.response.OperationResult;

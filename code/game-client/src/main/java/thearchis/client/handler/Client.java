@@ -23,7 +23,6 @@ import thearchis.common.message.request.deckbuilder.ModifyDeckRequest;
 import thearchis.common.message.request.shop.BuyRequest;
 import thearchis.common.message.request.shop.ShopRequest;
 import thearchis.common.message.response.OperationResult;
-import thearchis.client.gui.ClientObserver;
 import thearchis.common.game.card.CardSet;
 import thearchis.common.game.deck.Deck;
 import thearchis.common.game.hero.HeroName;

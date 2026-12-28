@@ -88,7 +88,8 @@ public class DeckBuilderRepository {
 		try {
 			if (nickname == null || nickname.isBlank() || deck == null) {
 				logger.warn("modifyDeck : Modifica mazzo fallita (parametri non validi).");
-				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
 			}
 
 			MongoCollection<Document> usersCollection = mongoDBManager.getUsersCollection();
@@ -98,7 +99,8 @@ public class DeckBuilderRepository {
 
 			if (userDoc == null) {
 				logger.warn("Utente {} : modifyDeck : Utente non trovato nel DB.", nickname);
-				return new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.BAD_REQUEST, null);
+				return result;
 			}
 
 			Document collectionDoc = userDoc.get("collection", Document.class);
@@ -109,24 +111,29 @@ public class DeckBuilderRepository {
 			Collection collection = documentMapper.fromDocToCollection(collectionDoc);
 			if (collection == null) {
 				logger.error("Utente {} : modifyDeck : Sotto-documento 'collection' corrotto.", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
 			List<Document> deckListDoc = userDoc.getList("deckList", Document.class);
 			if (deckListDoc == null) {
 				logger.error("Utente {} : modifyDeck : Documento corrotto ('deckList' mancante).", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 			DeckList deckList = documentMapper.fromDocToDeckList(deckListDoc);
 			if (deckList == null) {
 				logger.error("Utente {} : modifyDeck : Sotto-documento 'deckList' corrotto.", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
 			if (!deck.isValid() || !hasRequiredCards(deck, collection)) {
 				logger.warn("Utente {} : modifyDeck : Mazzo {} non valido.", nickname, deck.getHero());
 				DeckBuilderResponse response = new DeckBuilderResponse(deckList);
-				return new OperationResult<>(OperationStatus.DECK_NOT_VALID, response);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DECK_NOT_VALID,
+						response);
+				return result;
 			}
 
 			deckList.modifyDeck(deck);
@@ -134,22 +141,26 @@ public class DeckBuilderRepository {
 			List<Document> updatedDeckListDoc = documentMapper.fromDeckListToDoc(deckList);
 			if (updatedDeckListDoc == null) {
 				logger.error("Utente {} : modifyDeck : Errore durante la serializzazione di 'deckList'.", nickname);
-				return new OperationResult<>(OperationStatus.DB_ERROR, null);
+				OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+				return result;
 			}
 
 			usersCollection.updateOne(filter, Updates.set("deckList", updatedDeckListDoc));
 
 			logger.info("Utente {} : modifyDeck : Mazzo {} aggiornato con successo.", nickname, deck.getHero());
 			DeckBuilderResponse response = new DeckBuilderResponse(deckList);
-			return new OperationResult<>(OperationStatus.MODIFYDECK_OK, response);
-
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.MODIFYDECK_OK,
+					response);
+			return result;
 		} catch (ClassCastException e) {
 			logger.error("Utente {} : modifyDeck : Tipo campo non valido ({}).", nickname, e.getMessage());
-			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			return result;
 		} catch (MongoException e) {
 			logger.error("Utente {} : modifyDeck : Errore MongoDB durante il salvataggio del mazzo ({}).", nickname,
 					e.getMessage());
-			return new OperationResult<>(OperationStatus.DB_ERROR, null);
+			OperationResult<DeckBuilderResponse> result = new OperationResult<>(OperationStatus.DB_ERROR, null);
+			return result;
 		}
 	}
 

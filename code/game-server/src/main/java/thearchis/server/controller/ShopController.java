@@ -9,6 +9,7 @@ import thearchis.common.game.card.CardSet;
 import thearchis.common.game.shop.Pack;
 import thearchis.common.game.shop.ShopCatalog;
 import thearchis.common.game.state.ClientState;
+import thearchis.common.game.state.user.Collection;
 import thearchis.common.game.state.user.User;
 import thearchis.common.message.Message;
 import thearchis.common.message.MessageType;
@@ -65,8 +66,9 @@ public class ShopController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.SHOP_OK && result.getData() != null) {
+			int coins = result.getData();
 			clientHandler.getGameState().setState(ClientState.IN_SHOP);
-			clientHandler.getGameState().getUser().setCoins(result.getData());
+			clientHandler.getGameState().getUser().setCoins(coins);
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.SHOP_RESPONSE, result));
@@ -135,8 +137,10 @@ public class ShopController {
 		OperationStatus status = result.getStatus();
 
 		if (status == OperationStatus.BUY_OK && result.getData() != null) {
-			clientHandler.getGameState().getUser().setCoins(result.getData().getCoins());
-			clientHandler.getGameState().getUser().setCollection(result.getData().getCollection());
+			int coins = result.getData().getCoins();
+			Collection collection = result.getData().getCollection();
+			clientHandler.getGameState().getUser().setCoins(coins);
+			clientHandler.getGameState().getUser().setCollection(collection);
 		}
 
 		clientHandler.sendMessage(new Message(MessageType.BUY_RESPONSE, result));

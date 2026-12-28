@@ -1,4 +1,4 @@
-package thearchis.client.gui;
+package thearchis.client.handler;
 
 import thearchis.common.message.response.OperationResult;
 
