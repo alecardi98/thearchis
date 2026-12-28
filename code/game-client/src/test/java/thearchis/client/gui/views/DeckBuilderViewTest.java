@@ -294,8 +294,9 @@ class DeckBuilderViewTest {
 	}
 
 	@Test
-	@DisplayName("Mazzo da battaglia: invia richiesta quando il mazzo è salvato")
+	@DisplayName("Mazzo da battaglia: invia richiesta quando il mazzo è valido da 30 carte e salvato")
 	void testBattleDeckButtonSendsRequestWhenSaved() throws Exception {
+		fillDeckToBattleReady(savedHeroDeck, playableHero);
 		openPlayableHeroEditor();
 
 		runOnFxThread(() -> {
@@ -315,24 +316,27 @@ class DeckBuilderViewTest {
 	@Test
 	@DisplayName("reloadWorkingDeck: riallinea il mazzo di lavoro al deck salvato e riabilita il pulsante battaglia")
 	void testReloadWorkingDeckSyncsWithSavedDeck() throws Exception {
-		List<Card> heroCards = findCardsForHero(playableHero);
-		if (heroCards.isEmpty()) {
+		fillDeckToBattleReady(savedHeroDeck, playableHero);
+		List<Card> removableCards = new ArrayList<>();
+		for (Map.Entry<Integer, Integer> entry : savedHeroDeck.getCards().entrySet()) {
+			Card card = MasterSet.getInstance().getCardById(entry.getKey());
+			if (card != null && entry.getValue() != null && entry.getValue() > 0) {
+				removableCards.add(card);
+			}
+		}
+		if (removableCards.isEmpty()) {
 			return;
 		}
-		int cardId = heroCards.get(0).getId();
-		ownedCardsMap.put(cardId, 2);
+		int removableCardId = removableCards.get(0).getId();
 
 		openPlayableHeroEditor();
 
 		runOnFxThread(() -> {
-			GridPane grid = findCardsGrid();
-			for (Node child : grid.getChildren()) {
-				if (child instanceof VBox entry && !entry.getChildren().isEmpty()) {
-					Node cardVisual = entry.getChildren().get(0);
-					if (cardVisual.getOnMouseClicked() != null) {
-						cardVisual.getOnMouseClicked().handle(null);
-						break;
-					}
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && btn.getStyleClass().contains("deck-card-row")
+						&& btn.getText().startsWith(removableCards.get(0).getName())) {
+					btn.fire();
+					break;
 				}
 			}
 			deckBuilderView.reloadWorkingDeck();
@@ -357,7 +361,41 @@ class DeckBuilderViewTest {
 		});
 
 		assertFalse(battleDisabledRef.get());
-		assertEquals("Carte: 0", deckCountRef.get());
+		assertEquals("Carte: " + savedHeroDeck.getSize(), deckCountRef.get());
+		assertTrue(savedHeroDeck.getCards().containsKey(removableCardId));
+	}
+
+	@Test
+	@DisplayName("Mazzo da battaglia: resta disabilitato se il mazzo salvato non è pronto per la battaglia")
+	void testBattleDeckButtonDisabledWhenDeckNotBattleReady() throws Exception {
+		openPlayableHeroEditor();
+
+		AtomicReference<Boolean> battleDisabledRef = new AtomicReference<>(false);
+		runOnFxThread(() -> {
+			for (Node node : stage.getScene().getRoot().lookupAll(".button")) {
+				if (node instanceof Button btn && "Mazzo da battaglia".equals(btn.getText())) {
+					battleDisabledRef.set(btn.isDisabled());
+					break;
+				}
+			}
+		});
+
+		assertTrue(battleDisabledRef.get());
+	}
+
+	private void fillDeckToBattleReady(Deck targetDeck, HeroName hero) {
+		List<Card> pool = new ArrayList<>();
+		pool.addAll(findCardsForHero(hero));
+		pool.addAll(findCardsForHero(HeroName.NONE));
+
+		for (Card card : pool) {
+			if (card == null || targetDeck.getSize() >= targetDeck.getMaxDeckSize()) {
+				break;
+			}
+			while (targetDeck.getSize() < targetDeck.getMaxDeckSize() && targetDeck.addCard(card.getId())) {
+				ownedCardsMap.merge(card.getId(), 1, Integer::sum);
+			}
+		}
 	}
 
 	@Test

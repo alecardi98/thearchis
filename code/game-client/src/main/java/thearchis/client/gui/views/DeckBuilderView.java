@@ -37,7 +37,6 @@ public class DeckBuilderView {
 	private static final String BACKGROUND_PATH = "/images/game/backgrounds/deckBuilderBackground";
 	private static final String HERO_IMAGE_BASE_PATH = "/images/game/heroes/";
 	private static final String SWORD_IMAGE_PATH = "/images/game/sword";
-	private static final String DISABLED_STYLE_CLASS = "deck-card-disabled";
 
 	private static final int CARDS_PER_PAGE = 10;
 	private static final int GRID_ROWS = 2;
@@ -230,6 +229,11 @@ public class DeckBuilderView {
 				stageHelper.showErrorDialog("Salva prima le modifiche al mazzo.");
 				return;
 			}
+			if (!canSetBattleDeck()) {
+				stageHelper.showErrorDialog(
+						"Il mazzo deve contenere 30 carte valide per essere impostato come mazzo da battaglia.");
+				return;
+			}
 			client.sendBattleDeckRequest(selectedHero);
 		});
 
@@ -340,7 +344,7 @@ public class DeckBuilderView {
 
 		StackPane cardVisual = cardViewHelper.createVisibleCardComponent(card, cardWidth, cardHeight);
 		if (remainingVisualQty <= 0 || reachedDeckLimit || isDeckFull) {
-			cardVisual.getStyleClass().add(DISABLED_STYLE_CLASS);
+			cardVisual.getStyleClass().add("deck-card-disabled");
 		} else {
 			cardVisual.setOnMouseClicked(event -> {
 				if (workingDeck.addCard(card.getId())) {
@@ -502,11 +506,23 @@ public class DeckBuilderView {
 		return !savedCards.equals(workingDeck.getCards());
 	}
 
+	private boolean canSetBattleDeck() {
+		if (selectedHero == null || workingDeck == null) {
+			return false;
+		}
+		if (hasUnsavedDeckChanges()) {
+			return false;
+		}
+		DeckList deckList = getDeckList();
+		Deck savedDeck = deckList != null ? deckList.getDeckByHero(selectedHero) : null;
+		return workingDeck.isBattleDeckReady() && (savedDeck == null || savedDeck.isBattleDeckReady());
+	}
+
 	private void updateBattleDeckButtonState() {
 		if (battleDeckButton == null) {
 			return;
 		}
-		battleDeckButton.setDisable(hasUnsavedDeckChanges());
+		battleDeckButton.setDisable(!canSetBattleDeck());
 	}
 
 	private DeckList getDeckList() {
